@@ -518,6 +518,7 @@ describe('Presets (Simple, Detailed) and Toolkit (TextBox, CoupleAssembler)', ()
       }),
     );
     expect(fancyLimited.nodes.map((n) => n.indiId)).toEqual(['I1']);
+    expect(fancyLimited.nodes.map((n) => n.spouseId)).toEqual(['I2']);
 
     const c1 = createChart({ svg: '#fancy1', config: fancyCfg1 });
     const c2 = createChart({

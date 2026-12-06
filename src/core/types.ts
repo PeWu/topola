@@ -491,11 +491,11 @@ export interface ChartConfig<TTheme extends CoreTheme = CoreTheme> {
   maxAncestorGenerations?: number | undefined;
   /**
    * How many generations of descendants below the start person are shown; 0
-   * for none. Default: all. In a `relatives` chart this limit is also
-   * measured relative to the start person for descendants of ancestors
-   * (e.g. `0` includes siblings and cousins at the start person's generation
-   * and omits nephews and further descendants). No expander is drawn where
-   * the limit cuts the chart off.
+   * for none (keeping the start person's spouse(s) at generation 0). Default:
+   * all. In a `relatives` chart this limit is also measured relative to the
+   * start person for descendants of ancestors (e.g. `0` includes siblings and
+   * cousins at the start person's generation and omits nephews and further
+   * descendants). No expander is drawn where the limit cuts the chart off.
    */
   maxDescendantGenerations?: number | undefined;
   /**

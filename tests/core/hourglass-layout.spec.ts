@@ -46,7 +46,7 @@ describe('Hourglass layout (Stage 1-3) & V3 Oracle Parity', () => {
     return cached;
   };
 
-  it('matches V3 seam coordinates, size, and origin across all 148 scenarios x 3 Hourglass modes (444 layouts)', () => {
+  it('matches V3 seam coordinates, size, and origin across all 148 scenarios x 2 Hourglass modes (296 layouts) and preserves invariants for maxDescendantGenerations: 0', () => {
     const measurer = createFixedTextMeasurer(0.6);
 
     for (const scenario of snapshots.scenarios) {
@@ -61,11 +61,6 @@ describe('Hourglass layout (Stage 1-3) & V3 Oracle Parity', () => {
 
       const modes = [
         {
-          v3Key: 'ancestor' as const,
-          maxAncestorGenerations: undefined,
-          maxDescendantGenerations: 0,
-        },
-        {
           v3Key: 'descendant' as const,
           maxAncestorGenerations: 0,
           maxDescendantGenerations: undefined,
@@ -76,6 +71,8 @@ describe('Hourglass layout (Stage 1-3) & V3 Oracle Parity', () => {
           maxDescendantGenerations: undefined,
         },
       ];
+
+      let fullHourglass: ReturnType<typeof computeLayout> | undefined;
 
       for (const mode of modes) {
         const expected = scenario.charts[mode.v3Key];
@@ -91,6 +88,9 @@ describe('Hourglass layout (Stage 1-3) & V3 Oracle Parity', () => {
             textMeasurer: measurer,
           },
         );
+        if (mode.v3Key === 'hourglass') {
+          fullHourglass = actual;
+        }
 
         assertNoNodeOverlaps(actual.nodes);
         expect(actual.nodes.length, `${scenario.id} (${mode.v3Key}) node count`).toBe(
@@ -164,6 +164,90 @@ describe('Hourglass layout (Stage 1-3) & V3 Oracle Parity', () => {
             2,
           );
         }
+      }
+
+      // maxDescendantGenerations: 0 keeps generation-0 root couple / extra
+      // marriages and the full ancestor half while omitting descendants and
+      // suppressing children expanders.
+      const zeroDesc = computeLayout(
+        { startIndi: scenario.startIndi },
+        {
+          graph,
+          chart: 'hourglass',
+          direction: 'down',
+          maxDescendantGenerations: 0,
+          nodePlugin,
+          textMeasurer: measurer,
+        },
+      );
+      assertNoNodeOverlaps(zeroDesc.nodes);
+      const zeroDescNodeIds = new Set(zeroDesc.nodes.map((n) => n.id));
+      expect(zeroDescNodeIds.size, `${scenario.id} (zeroDesc) unique node ids`).toBe(
+        zeroDesc.nodes.length,
+      );
+      expect(
+        new Set(zeroDesc.links.map((l) => l.id)).size,
+        `${scenario.id} (zeroDesc) unique link ids`,
+      ).toBe(zeroDesc.links.length);
+      for (const link of zeroDesc.links) {
+        expect(zeroDescNodeIds.has(link.fromNodeId)).toBe(true);
+        expect(zeroDescNodeIds.has(link.toNodeId)).toBe(true);
+      }
+
+      const fullGen0 = fullHourglass!.nodes.filter((n) => n.generation === 0);
+      const zeroDescGen0 = zeroDesc.nodes.filter((n) => n.generation === 0);
+      expect(zeroDesc.nodes.every((n) => n.generation <= 0)).toBe(true);
+      expect(zeroDescGen0.length, `${scenario.id} (zeroDesc) gen-0 count`).toBe(
+        fullGen0.length,
+      );
+      for (let i = 0; i < fullGen0.length; i++) {
+        expect(zeroDescGen0[i]!.id).toBe(fullGen0[i]!.id);
+        expect(zeroDescGen0[i]!.indiId).toBe(fullGen0[i]!.indiId);
+        expect(zeroDescGen0[i]!.spouseId).toBe(fullGen0[i]!.spouseId);
+        expect(zeroDescGen0[i]!.familyId).toBe(fullGen0[i]!.familyId);
+        expect(zeroDescGen0[i]!.isRoot).toBe(fullGen0[i]!.isRoot);
+        expect(zeroDescGen0[i]!.expanders.children).toBeUndefined();
+        expect(zeroDescGen0[i]!.expanders.indiParents).toBe(
+          fullGen0[i]!.expanders.indiParents,
+        );
+        expect(zeroDescGen0[i]!.expanders.spouseParents).toBe(
+          fullGen0[i]!.expanders.spouseParents,
+        );
+      }
+
+      const fullAnc = fullHourglass!.nodes.filter((n) => n.generation < 0);
+      const zeroDescAnc = zeroDesc.nodes.filter((n) => n.generation < 0);
+      expect(zeroDescAnc.length, `${scenario.id} (zeroDesc) ancestor count`).toBe(
+        fullAnc.length,
+      );
+      for (let i = 0; i < fullAnc.length; i++) {
+        expect(zeroDescAnc[i]!.indiId).toBe(fullAnc[i]!.indiId);
+        expect(zeroDescAnc[i]!.spouseId).toBe(fullAnc[i]!.spouseId);
+        expect(zeroDescAnc[i]!.familyId).toBe(fullAnc[i]!.familyId);
+        expect(zeroDescAnc[i]!.generation).toBe(fullAnc[i]!.generation);
+        expect(zeroDescAnc[i]!.x).toBeCloseTo(fullAnc[i]!.x, 2);
+        expect(zeroDescAnc[i]!.y).toBeCloseTo(fullAnc[i]!.y, 2);
+      }
+
+      // Unmarried start persons still match V3's pure ancestor layout geometry.
+      if (graph.getPersonSpouseFamilies(scenario.startIndi).length === 0) {
+        const expAnc = scenario.charts.ancestor;
+        expect(zeroDesc.size[0], `${scenario.id} (zeroDesc unmarried) width`).toBeCloseTo(
+          expAnc.size[0],
+          2,
+        );
+        expect(zeroDesc.size[1], `${scenario.id} (zeroDesc unmarried) height`).toBeCloseTo(
+          expAnc.size[1],
+          2,
+        );
+        expect(zeroDesc.origin[0], `${scenario.id} (zeroDesc unmarried) originX`).toBeCloseTo(
+          expAnc.origin[0],
+          2,
+        );
+        expect(zeroDesc.origin[1], `${scenario.id} (zeroDesc unmarried) originY`).toBeCloseTo(
+          expAnc.origin[1],
+          2,
+        );
       }
     }
   });
@@ -379,9 +463,14 @@ describe('Hourglass layout (Stage 1-3) & V3 Oracle Parity', () => {
           textMeasurer: measurer,
         },
       );
-      expect(res.nodes.map((n) => n.indiId)).toEqual(
-        ['I4', 'I3', 'I2', 'I1'].slice(0, limit === undefined ? 4 : limit + 1),
+      const expectedAncestors = ['I3', 'I2', 'I1'].slice(
+        0,
+        limit === undefined ? 3 : limit,
       );
+      expect(res.nodes.map((n) => n.indiId)).toEqual([
+        ...expectedAncestors,
+        'I4',
+      ]);
     }
 
     // A zero ancestor limit leaves the omitted parent family ID unused in IdGenerator
@@ -443,5 +532,224 @@ describe('Hourglass layout (Stage 1-3) & V3 Oracle Parity', () => {
     expect(multiMarriage.nodes.some((n) => n.indiId === 'I3')).toBe(true);
     expect(multiMarriage.nodes.some((n) => n.indiId === 'I4')).toBe(false);
     expect(multiMarriage.nodes.some((n) => n.spouseId === 'I5')).toBe(true);
+  });
+
+  it('keeps root spouse(s) and climbs spouse ancestors at maxDescendantGenerations: 0, matching relatives', () => {
+    const data: ModelData = {
+      indis: [
+        { id: 'S', famc: 'F_SP', fams: ['F_ROOT'] },
+        { id: 'W', famc: 'F_WP', fams: ['F_ROOT'] },
+        { id: 'C', famc: 'F_ROOT', fams: ['F_C'] },
+        { id: 'GC', famc: 'F_C' },
+        { id: 'SP1', famc: 'F_SGP', fams: ['F_SP'] },
+        { id: 'SP2', fams: ['F_SP'] },
+        { id: 'SGP', fams: ['F_SGP'] },
+        { id: 'WP1', famc: 'F_WGP', fams: ['F_WP'] },
+        { id: 'WP2', fams: ['F_WP'] },
+        { id: 'WGP', fams: ['F_WGP'] },
+      ],
+      fams: [
+        { id: 'F_ROOT', husb: 'S', wife: 'W', children: ['C'] },
+        { id: 'F_C', husb: 'C', children: ['GC'] },
+        { id: 'F_SP', husb: 'SP1', wife: 'SP2', children: ['S'] },
+        { id: 'F_SGP', husb: 'SGP', children: ['SP1'] },
+        { id: 'F_WP', husb: 'WP1', wife: 'WP2', children: ['W'] },
+        { id: 'F_WGP', husb: 'WGP', children: ['WP1'] },
+      ],
+    };
+    const graph = createModelGraph(data);
+    const plugin = createSimpleNodePlugin({ model: graph });
+    const measurer = createFixedTextMeasurer();
+
+    // Single-marriage root with maxDescendantGenerations: 0
+    for (const startIndi of ['S', 'W'] as const) {
+      const hg = computeLayout(
+        { startIndi },
+        {
+          graph,
+          chart: 'hourglass',
+          maxDescendantGenerations: 0,
+          nodePlugin: plugin,
+          textMeasurer: measurer,
+        },
+      );
+      const rel = computeLayout(
+        { startIndi },
+        {
+          graph,
+          chart: 'relatives',
+          maxDescendantGenerations: 0,
+          nodePlugin: plugin,
+          textMeasurer: measurer,
+        },
+      );
+      assertNoNodeOverlaps(hg.nodes);
+
+      const hgRoot = hg.nodes.find((n) => n.id === 'F_ROOT')!;
+      const relRoot = rel.nodes.find((n) => n.id === 'F_ROOT')!;
+      expect(hgRoot.indiId).toBe(startIndi);
+      expect(hgRoot.spouseId).toBe(startIndi === 'S' ? 'W' : 'S');
+      expect(hgRoot.indiId).toBe(relRoot.indiId);
+      expect(hgRoot.spouseId).toBe(relRoot.spouseId);
+      expect(hgRoot.expanders).toEqual({
+        indiParents: 'minus',
+        spouseParents: 'minus',
+      });
+      expect(hgRoot.expanders).toEqual(relRoot.expanders);
+
+      const hgPeople = new Set(
+        hg.nodes.flatMap((n) => [n.indiId, n.spouseId].filter(Boolean)),
+      );
+      expect(hgPeople).toEqual(
+        new Set(['S', 'W', 'SP1', 'SP2', 'SGP', 'WP1', 'WP2', 'WGP']),
+      );
+      expect(hgPeople).toEqual(
+        new Set(
+          rel.nodes.flatMap((n) => [n.indiId, n.spouseId].filter(Boolean)),
+        ),
+      );
+      expect(hg.nodes.every((n) => n.generation <= 0)).toBe(true);
+    }
+
+    // Combined maxAncestorGenerations: 1 + maxDescendantGenerations: 0
+    const anc1Desc0 = computeLayout(
+      { startIndi: 'S' },
+      {
+        graph,
+        chart: 'hourglass',
+        maxAncestorGenerations: 1,
+        maxDescendantGenerations: 0,
+        nodePlugin: plugin,
+        textMeasurer: measurer,
+      },
+    );
+    assertNoNodeOverlaps(anc1Desc0.nodes);
+    expect(new Set(anc1Desc0.nodes.map((n) => n.id))).toEqual(
+      new Set(['F_ROOT', 'F_SP', 'F_WP']),
+    );
+    expect(anc1Desc0.nodes.find((n) => n.id === 'F_ROOT')!.expanders).toEqual({
+      indiParents: 'minus',
+      spouseParents: 'minus',
+    });
+    expect(anc1Desc0.nodes.find((n) => n.id === 'F_SP')!.expanders).toEqual({});
+    expect(anc1Desc0.nodes.find((n) => n.id === 'F_WP')!.expanders).toEqual({});
+
+    // Both limits at 0: keep start couple, no ancestors, no children, no expanders
+    const zeroBothHg = computeLayout(
+      { startIndi: 'S' },
+      {
+        graph,
+        chart: 'hourglass',
+        maxAncestorGenerations: 0,
+        maxDescendantGenerations: 0,
+        nodePlugin: plugin,
+        textMeasurer: measurer,
+      },
+    );
+    const zeroBothRel = computeLayout(
+      { startIndi: 'S' },
+      {
+        graph,
+        chart: 'relatives',
+        maxAncestorGenerations: 0,
+        maxDescendantGenerations: 0,
+        nodePlugin: plugin,
+        textMeasurer: measurer,
+      },
+    );
+    expect(zeroBothHg.nodes.map((n) => n.id)).toEqual(['F_ROOT']);
+    expect(zeroBothHg.nodes[0]!.indiId).toBe('S');
+    expect(zeroBothHg.nodes[0]!.spouseId).toBe('W');
+    expect(zeroBothHg.nodes[0]!.expanders).toEqual({});
+    expect(zeroBothHg.links).toEqual([]);
+    expect(zeroBothHg.nodes.map((n) => [n.id, n.indiId, n.spouseId])).toEqual(
+      zeroBothRel.nodes.map((n) => [n.id, n.indiId, n.spouseId]),
+    );
+
+    // Multi-marriage root: keeps extra marriages at gen 0, climbs only startIndi's ancestors
+    const multiData: ModelData = {
+      indis: [
+        { id: 'S', famc: 'F_SP', fams: ['F1', 'F2'] },
+        { id: 'W1', famc: 'F_W1P', fams: ['F1'] },
+        { id: 'W2', famc: 'F_W2P', fams: ['F2'] },
+        { id: 'C1', famc: 'F1' },
+        { id: 'C2', famc: 'F2' },
+        { id: 'SP', fams: ['F_SP'] },
+        { id: 'W1P', fams: ['F_W1P'] },
+        { id: 'W2P', fams: ['F_W2P'] },
+      ],
+      fams: [
+        { id: 'F1', husb: 'S', wife: 'W1', children: ['C1'] },
+        { id: 'F2', husb: 'S', wife: 'W2', children: ['C2'] },
+        { id: 'F_SP', husb: 'SP', children: ['S'] },
+        { id: 'F_W1P', husb: 'W1P', children: ['W1'] },
+        { id: 'F_W2P', husb: 'W2P', children: ['W2'] },
+      ],
+    };
+    const multiGraph = createModelGraph(multiData);
+    const multiPlugin = createSimpleNodePlugin({ model: multiGraph });
+
+    const multiHg = computeLayout(
+      { startIndi: 'S' },
+      {
+        graph: multiGraph,
+        chart: 'hourglass',
+        maxDescendantGenerations: 0,
+        nodePlugin: multiPlugin,
+        textMeasurer: measurer,
+      },
+    );
+    const multiRel = computeLayout(
+      { startIndi: 'S' },
+      {
+        graph: multiGraph,
+        chart: 'relatives',
+        maxDescendantGenerations: 0,
+        nodePlugin: multiPlugin,
+        textMeasurer: measurer,
+      },
+    );
+    assertNoNodeOverlaps(multiHg.nodes);
+    expect(new Set(multiHg.nodes.map((n) => n.id))).toEqual(
+      new Set(['F_SP', 'F1', 'F2']),
+    );
+    expect(new Set(multiHg.nodes.map((n) => n.id))).toEqual(
+      new Set(multiRel.nodes.map((n) => n.id)),
+    );
+    expect(multiHg.nodes.find((n) => n.id === 'F1')!.expanders).toEqual({
+      indiParents: 'minus',
+    });
+    expect(multiHg.nodes.find((n) => n.id === 'F2')!.expanders).toEqual({});
+    expect(
+      multiHg.links.some((l) => l.kind === 'additionalMarriage'),
+    ).toBe(true);
+
+    // Multi-marriage root with both limits at 0: keeps both marriages and additionalMarriage link
+    const multiZeroBoth = computeLayout(
+      { startIndi: 'S' },
+      {
+        graph: multiGraph,
+        chart: 'hourglass',
+        maxAncestorGenerations: 0,
+        maxDescendantGenerations: 0,
+        nodePlugin: multiPlugin,
+        textMeasurer: measurer,
+      },
+    );
+    const multiZeroBothRel = computeLayout(
+      { startIndi: 'S' },
+      {
+        graph: multiGraph,
+        chart: 'relatives',
+        maxAncestorGenerations: 0,
+        maxDescendantGenerations: 0,
+        nodePlugin: multiPlugin,
+        textMeasurer: measurer,
+      },
+    );
+    assertNoNodeOverlaps(multiZeroBoth.nodes);
+    expect(multiZeroBoth.nodes.map((n) => n.id)).toEqual(['F1', 'F2']);
+    expect(multiZeroBoth.nodes.every((n) => Object.keys(n.expanders).length === 0)).toBe(true);
+    expect(multiZeroBoth.links).toEqual(multiZeroBothRel.links);
   });
 });

@@ -35,8 +35,8 @@ export interface HourglassStage1Result {
 }
 
 /**
- * Stage 1 for Hourglass (including pure Ancestor `maxDescendantGenerations: 0`
- * and pure Descendant `maxAncestorGenerations: 0` depth limits).
+ * Stage 1 for Hourglass (including `maxAncestorGenerations: 0` and
+ * `maxDescendantGenerations: 0` depth limits).
  */
 export function buildHourglassStage1(
   viewState: ViewState,
@@ -73,32 +73,9 @@ export function buildHourglassStage1(
     };
   }
 
-  // Pure Ancestor mode (maxDescendantGenerations === 0):
-  // Root is the single start person; climb only startIndi's ancestors.
-  if (maxDescendantGenerations === 0) {
-    const ancIdGen = new IdGenerator();
-    const anc = buildAncestorTree({
-      graph,
-      rootSpec: { kind: 'person', personId: startIndi },
-      baseGeneration,
-      maxGenerations: maxAncestorGenerations,
-      collapsed,
-      idGenerator: ancIdGen,
-      rowPrefix: 'hourglass',
-      problems,
-    });
-    const bfsNodes = collectBfsNodes(anc.root);
-    return {
-      ancestorRoot: anc.root,
-      descendantHierarchyRoot: null,
-      primaryRootId: anc.root?.id ?? null,
-      orderedNodes: bfsNodes,
-      sizeInputs: bfsNodes.map(toSizeInput),
-      links: anc.links,
-    };
-  }
-
-  // Pure Descendant mode (maxAncestorGenerations === 0):
+  // Descendant-only mode (maxAncestorGenerations === 0):
+  // Also handles both limits at 0, keeping the start person and their
+  // spouse(s) without climbing ancestors or expanding children.
   if (maxAncestorGenerations === 0) {
     const descIdGen = new IdGenerator();
     const desc = buildDescendantTree({
@@ -123,7 +100,7 @@ export function buildHourglassStage1(
     };
   }
 
-  // Full Hourglass mode (both ancestors and descendants enabled).
+  // Hourglass mode (ancestors enabled; descendants may be limited to 0).
   // The descendant half is built first: the ancestor half takes ids that the
   // descendant half has not used, so that every node has the id its expanders
   // were looked up with (ViewState.collapsed). Problems keep the order
