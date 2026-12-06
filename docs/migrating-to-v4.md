@@ -125,7 +125,7 @@ Key differences visible in the example:
 | `chart.render({ startIndi, baseGeneration })` | `chart.update({ startIndi, baseGeneration, collapsed })` | Returns `{ layout, finished }` |
 | `chart.setData(json)` | `chart.setConfig(newConfig, viewState)` | Rebuild `graph`, `nodePlugin`, and `schemes` |
 | `HourglassChart` | `chart: 'hourglass'` | Default shows both ancestors and descendants |
-| `AncestorChart` | `chart: 'hourglass', maxDescendantGenerations: 0` | Same engine, descendants disabled |
+| `AncestorChart` | `chart: 'hourglass', maxDescendantGenerations: 0` | Descendants disabled; keeps the start person's spouse(s) and (for a single marriage) climbs both partners' ancestors |
 | `DescendantChart` | `chart: 'hourglass', maxAncestorGenerations: 0` | Same engine, ancestors disabled |
 | `RelativesChart` | `chart: 'relatives'` | Supports `maxAncestorGenerations` and `maxDescendantGenerations` |
 | `FancyChart` + `CircleRenderer` | `createFancyConfig({ model: graph })` | Imported from `topola/presets`; returns a full `ChartConfig` |
