@@ -24,11 +24,11 @@ If you find this project useful, consider buying me a coffee.
 
 Open the StackBlitz examples to play around with the code (sources live in [`examples/`](examples/)):
 
-* Basic usage: [StackBlitz](https://stackblitz.com/github/PeWu/topola/tree/v4/examples/basic) · [source](examples/basic/src/main.ts)
-* Using GEDCOM content: [StackBlitz](https://stackblitz.com/github/PeWu/topola/tree/v4/examples/gedcom) · [source](examples/gedcom/src/main.ts)
-* Displaying more data: [StackBlitz](https://stackblitz.com/github/PeWu/topola/tree/v4/examples/moredata) · [source](examples/moredata/src/main.ts)
-* Animations & expanders: [StackBlitz](https://stackblitz.com/github/PeWu/topola/tree/v4/examples/animations) · [source](examples/animations/src/main.ts)
-* Custom look: [StackBlitz](https://stackblitz.com/github/PeWu/topola/tree/v4/examples/custom-look) · [source](examples/custom-look/src/main.ts)
+* Basic usage: [StackBlitz](https://stackblitz.com/github/PeWu/topola/tree/master/examples/basic) · [source](examples/basic/src/main.ts)
+* Using GEDCOM content: [StackBlitz](https://stackblitz.com/github/PeWu/topola/tree/master/examples/gedcom) · [source](examples/gedcom/src/main.ts)
+* Displaying more data: [StackBlitz](https://stackblitz.com/github/PeWu/topola/tree/master/examples/moredata) · [source](examples/moredata/src/main.ts)
+* Animations & expanders: [StackBlitz](https://stackblitz.com/github/PeWu/topola/tree/master/examples/animations) · [source](examples/animations/src/main.ts)
+* Custom look: [StackBlitz](https://stackblitz.com/github/PeWu/topola/tree/master/examples/custom-look) · [source](examples/custom-look/src/main.ts)
 
 ## Demo
 

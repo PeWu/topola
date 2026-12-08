@@ -1,6 +1,6 @@
 {
   "name": "topola",
-  "version": "4.0.0-rc.3",
+  "version": "4.0.0",
   "description": "Topola – online genealogy visualization",
   "type": "module",
   "main": "dist/index.js",

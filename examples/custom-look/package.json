@@ -7,7 +7,7 @@
     "build": "tsc --noEmit && vite build"
   },
   "dependencies": {
-    "topola": "^4.0.0-rc.2"
+    "topola": "^4.0.0"
   },
   "devDependencies": {
     "typescript": "^5.7.2",

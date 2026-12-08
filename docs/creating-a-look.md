@@ -599,7 +599,7 @@ export function mountCustomLook(graph: ModelGraph, startIndi: string) {
 
 ## Real-World Examples & Guidelines
 
-* **Interactive StackBlitz example:** Try the complete pill-cards + rounded-links + title-banner custom look live on [StackBlitz](https://stackblitz.com/github/PeWu/topola/tree/v4/examples/custom-look) ([`examples/custom-look`](../examples/custom-look/src/main.ts)).
+* **Interactive StackBlitz example:** Try the complete pill-cards + rounded-links + title-banner custom look live on [StackBlitz](https://stackblitz.com/github/PeWu/topola/tree/master/examples/custom-look) ([`examples/custom-look`](../examples/custom-look/src/main.ts)).
 * **Built-in multi-layer look:** [src/presets/fancy.ts](../src/presets/fancy.ts) combines `createCircleNodePlugin` with custom sky/grass, foliage canopy, organic branches, and tree trunk layers.
 * **External look built purely on public APIs:** See `transit_look.ts` in [Topola Genealogy Viewer](https://github.com/PeWu/topola-viewer) for a full metro-map look using a custom `BoxPlugin`, all three layer slots, `svgDefs`, `createLinkRouter`, and custom themes.
 * **Animation helper contract:** `move`, `appear`, and `disappear` own the inline `opacity` of elements passed to them and act immediately when `animate` is off. Because a new update can interrupt an in-progress animation, always call `move` on every retained element with its current target attributes on every update.
