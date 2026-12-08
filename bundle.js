@@ -1,3 +1,4 @@
+"use strict";
 var topola = (() => {
   var __create = Object.create;
   var __defProp = Object.defineProperty;
@@ -6,7 +7,11 @@ var topola = (() => {
   var __getProtoOf = Object.getPrototypeOf;
   var __hasOwnProp = Object.prototype.hasOwnProperty;
   var __commonJS = (cb, mod) => function __require() {
-    return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
+    try {
+      return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
+    } catch (e) {
+      throw mod = 0, e;
+    }
   };
   var __export = (target, all) => {
     for (var name in all)
@@ -35,7 +40,7 @@ var topola = (() => {
     "node_modules/tree-crawl/dist/tree-crawl.js"(exports, module) {
       (function(global, factory) {
         typeof exports === "object" && typeof module !== "undefined" ? module.exports = factory() : typeof define === "function" && define.amd ? define(factory) : global.crawl = factory();
-      })(exports, function() {
+      })(exports, (function() {
         "use strict";
         function Context(flags, cursor) {
           this.flags = flags;
@@ -319,7 +324,7 @@ var topola = (() => {
           }
         }
         return crawl;
-      });
+      }));
     }
   });
 
@@ -349,7 +354,7 @@ var topola = (() => {
           links
         };
       }
-      function getName2(p) {
+      function getName(p) {
         if (p.tag === "INDI") {
           var nameNode = (p.tree.filter(hasTag("NAME")) || [])[0];
           if (nameNode) {
@@ -363,7 +368,7 @@ var topola = (() => {
       }
       function toNode(p) {
         p.id = p.pointer;
-        p.name = getName2(p);
+        p.name = getName(p);
         return p;
       }
       function idToIndex(indexedNodes) {
@@ -450,69 +455,2844 @@ var topola = (() => {
   // src/index.ts
   var index_exports = {};
   __export(index_exports, {
-    AncestorChart: () => AncestorChart,
-    ChartColors: () => ChartColors,
-    ChartUtil: () => ChartUtil,
-    CircleRenderer: () => CircleRenderer,
-    CompositeRenderer: () => CompositeRenderer,
-    DUMMY_ROOT_NODE_ID: () => DUMMY_ROOT_NODE_ID,
-    DescendantChart: () => DescendantChart,
-    DetailedRenderer: () => DetailedRenderer,
-    ExpanderDirection: () => ExpanderDirection,
-    ExpanderState: () => ExpanderState,
-    FancyChart: () => FancyChart,
-    H_SPACING: () => H_SPACING,
-    HourglassChart: () => HourglassChart,
-    JsonDataProvider: () => JsonDataProvider,
-    KinshipChart: () => KinshipChart,
-    RelativesChart: () => RelativesChart,
-    SimpleRenderer: () => SimpleRenderer,
-    V_SPACING: () => V_SPACING,
+    ANIMATION_FADE_MS: () => ANIMATION_FADE_MS,
+    ANIMATION_MOVE_MS: () => ANIMATION_MOVE_MS,
+    DEFAULT_FANCY_THEME: () => DEFAULT_FANCY_THEME,
+    SLOTS: () => SLOTS,
+    computeConfidenceMap: () => computeConfidenceMap,
+    computeLayout: () => computeLayout,
+    createCanvasTextMeasurer: () => createCanvasTextMeasurer,
     createChart: () => createChart,
+    createCircleNodePlugin: () => createCircleNodePlugin,
+    createCoupleAssembler: () => createCoupleAssembler,
+    createDefaultLinkLayer: () => createDefaultLinkLayer,
+    createDetailedNodePlugin: () => createDetailedNodePlugin,
+    createFancyConfig: () => createFancyConfig,
+    createFixedTextMeasurer: () => createFixedTextMeasurer,
+    createLinkRouter: () => createLinkRouter,
+    createModelGraph: () => createModelGraph,
+    createSimpleNodePlugin: () => createSimpleNodePlugin,
+    createTextBox: () => createTextBox,
+    drawBoxParts: () => drawBoxParts,
+    expanderKey: () => expanderKey,
     formatDate: () => formatDate,
     formatDateOrRange: () => formatDateOrRange,
-    gedcomEntriesToJson: () => gedcomEntriesToJson,
-    gedcomToJson: () => gedcomToJson,
-    getAncestorsTree: () => getAncestorsTree,
-    getChartInfo: () => getChartInfo,
-    getChartInfoWithoutMargin: () => getChartInfoWithoutMargin,
-    getDate: () => getDate,
-    getFamPositionHorizontal: () => getFamPositionHorizontal,
-    getFamPositionVertical: () => getFamPositionVertical,
-    getLength: () => getLength,
-    getVSize: () => getVSize,
-    layOutDescendants: () => layOutDescendants,
-    linkId: () => linkId
+    gedcomEntriesToModel: () => gedcomEntriesToModel,
+    gedcomToModel: () => gedcomToModel,
+    generationScheme: () => generationScheme,
+    isHorizontalDirection: () => isHorizontalDirection,
+    normalizeMargin: () => normalizeMargin,
+    paletteCss: () => paletteCss,
+    parseGedcomDate: () => parseGedcomDate,
+    quayScheme: () => quayScheme,
+    resizeBoxParts: () => resizeBoxParts,
+    sexScheme: () => sexScheme
   });
 
-  // node_modules/array-flat-polyfill/index.mjs
-  Array.prototype.flat || Object.defineProperty(Array.prototype, "flat", { configurable: true, value: function r() {
-    var t = isNaN(arguments[0]) ? 1 : Number(arguments[0]);
-    return t ? Array.prototype.reduce.call(this, function(a, e) {
-      return Array.isArray(e) ? a.push.apply(a, r.call(e, t - 1)) : a.push(e), a;
-    }, []) : Array.prototype.slice.call(this);
-  }, writable: true }), Array.prototype.flatMap || Object.defineProperty(Array.prototype, "flatMap", { configurable: true, value: function(r2) {
-    return Array.prototype.map.apply(this, arguments).flat();
-  }, writable: true });
+  // src/core/types.ts
+  var ANIMATION_FADE_MS = 200;
+  var ANIMATION_MOVE_MS = 500;
+  var SLOTS = [
+    "indiParents",
+    "spouseParents",
+    "children"
+  ];
+  function expanderKey(nodeId, slot) {
+    return `${nodeId}:${slot}`;
+  }
 
-  // src/api.ts
-  var ExpanderState = /* @__PURE__ */ ((ExpanderState2) => {
-    ExpanderState2[ExpanderState2["PLUS"] = 0] = "PLUS";
-    ExpanderState2[ExpanderState2["MINUS"] = 1] = "MINUS";
-    return ExpanderState2;
-  })(ExpanderState || {});
-  var ExpanderDirection = /* @__PURE__ */ ((ExpanderDirection2) => {
-    ExpanderDirection2[ExpanderDirection2["INDI"] = 0] = "INDI";
-    ExpanderDirection2[ExpanderDirection2["SPOUSE"] = 1] = "SPOUSE";
-    ExpanderDirection2[ExpanderDirection2["FAMILY"] = 2] = "FAMILY";
-    return ExpanderDirection2;
-  })(ExpanderDirection || {});
-  var ChartColors = /* @__PURE__ */ ((ChartColors2) => {
-    ChartColors2[ChartColors2["NO_COLOR"] = 0] = "NO_COLOR";
-    ChartColors2[ChartColors2["COLOR_BY_GENERATION"] = 1] = "COLOR_BY_GENERATION";
-    ChartColors2[ChartColors2["COLOR_BY_SEX"] = 2] = "COLOR_BY_SEX";
-    return ChartColors2;
-  })(ChartColors || {});
+  // src/core/axes.ts
+  function cleanZero(n) {
+    return Object.is(n, -0) ? 0 : n;
+  }
+  function isHorizontalDirection(direction) {
+    return direction === "right" || direction === "left";
+  }
+  function getAlongSign(direction) {
+    return direction === "up" || direction === "left" ? -1 : 1;
+  }
+  function screenSizeToAbstract(width, height, direction) {
+    if (isHorizontalDirection(direction)) {
+      return { along: width, across: height };
+    }
+    return { along: height, across: width };
+  }
+  function projectPoint(pt, direction) {
+    const sign = getAlongSign(direction);
+    if (isHorizontalDirection(direction)) {
+      return {
+        x: cleanZero(pt.along * sign),
+        y: cleanZero(pt.across)
+      };
+    }
+    return {
+      x: cleanZero(pt.across),
+      y: cleanZero(pt.along * sign)
+    };
+  }
+  function projectIntervals(alongMin, alongMax, acrossMin, acrossMax, direction) {
+    const sign = getAlongSign(direction);
+    const projAlongMin = sign === 1 ? alongMin : -alongMax;
+    const projAlongMax = sign === 1 ? alongMax : -alongMin;
+    const alongSpan = Math.max(0, projAlongMax - projAlongMin);
+    const acrossSpan = Math.max(0, acrossMax - acrossMin);
+    if (isHorizontalDirection(direction)) {
+      return {
+        x: cleanZero(projAlongMin),
+        y: cleanZero(acrossMin),
+        width: cleanZero(alongSpan),
+        height: cleanZero(acrossSpan)
+      };
+    }
+    return {
+      x: cleanZero(acrossMin),
+      y: cleanZero(projAlongMin),
+      width: cleanZero(acrossSpan),
+      height: cleanZero(alongSpan)
+    };
+  }
+  function projectExtents(extents, direction) {
+    return projectIntervals(
+      -extents.alongBefore,
+      extents.alongAfter,
+      -extents.acrossBefore,
+      extents.acrossAfter,
+      direction
+    );
+  }
+  function projectRegion(region, direction) {
+    const box = projectIntervals(
+      region.y,
+      region.y + region.height,
+      region.x,
+      region.x + region.width,
+      direction
+    );
+    return {
+      kind: region.kind,
+      id: region.id,
+      ...box
+    };
+  }
+
+  // src/core/text-measurer.ts
+  var MAX_CACHE_ENTRIES = 2e5;
+  function toCssFontString(font) {
+    const style = font.fontStyle ?? "normal";
+    const weight = font.fontWeight ?? "normal";
+    return `${style} ${weight} ${font.fontSize}px ${font.fontFamily}`;
+  }
+  function createFixedTextMeasurer(charWidthFactor = 0.6) {
+    return {
+      measureWidth(text, font) {
+        if (!text) return 0;
+        const weightMultiplier = font.fontWeight === "bold" || typeof font.fontWeight === "number" && font.fontWeight >= 600 ? 1.05 : 1;
+        return Math.ceil(
+          Array.from(text).length * font.fontSize * charWidthFactor * weightMultiplier
+        );
+      }
+    };
+  }
+  var fallbackMeasurer = createFixedTextMeasurer();
+  function createCanvasTextMeasurer(doc = typeof document === "undefined" ? void 0 : document) {
+    const cache = /* @__PURE__ */ new Map();
+    let ctx2d;
+    const getContext = () => {
+      if (ctx2d !== void 0) return ctx2d;
+      if (!doc) {
+        ctx2d = null;
+        return null;
+      }
+      try {
+        const canvas = doc.createElement("canvas");
+        ctx2d = canvas.getContext("2d");
+      } catch {
+        ctx2d = null;
+      }
+      return ctx2d;
+    };
+    return {
+      measureWidth(text, font) {
+        if (!text) return 0;
+        const cssFont = toCssFontString(font);
+        const cacheKey = `${cssFont}\0${text}`;
+        const cached = cache.get(cacheKey);
+        if (cached !== void 0) {
+          return cached;
+        }
+        const ctx = getContext();
+        if (!ctx) {
+          return fallbackMeasurer.measureWidth(text, font);
+        }
+        ctx.font = cssFont;
+        const metrics = ctx.measureText(text);
+        const bboxSpan = typeof metrics.actualBoundingBoxLeft === "number" && typeof metrics.actualBoundingBoxRight === "number" ? metrics.actualBoundingBoxLeft + metrics.actualBoundingBoxRight : 0;
+        const width = Math.ceil(Math.max(metrics.width, bboxSpan));
+        let fontReady = true;
+        if (doc?.fonts?.check) {
+          try {
+            fontReady = doc.fonts.check(cssFont, text);
+          } catch {
+            fontReady = true;
+          }
+        }
+        if (fontReady) {
+          if (cache.size >= MAX_CACHE_ENTRIES) {
+            const oldest = cache.keys().next();
+            if (!oldest.done) cache.delete(oldest.value);
+          }
+          cache.set(cacheKey, width);
+        }
+        return width;
+      },
+      invalidate() {
+        cache.clear();
+      }
+    };
+  }
+
+  // src/core/id-generator.ts
+  var IdGenerator = class {
+    counts = /* @__PURE__ */ new Map();
+    issued;
+    /** `reserved` ids are never issued, e.g. the ids of another generator. */
+    constructor(reserved) {
+      this.issued = new Set(reserved);
+    }
+    /**
+     * Returns an id that was not issued before: `id` itself the first time, then
+     * `id:1`, `id:2` and so on.
+     */
+    getId(id2) {
+      let count3 = this.counts.get(id2) ?? 0;
+      let candidate = count3 === 0 ? id2 : `${id2}:${count3}`;
+      while (this.issued.has(candidate)) {
+        count3++;
+        candidate = `${id2}:${count3}`;
+      }
+      this.counts.set(id2, count3 + 1);
+      this.issued.add(candidate);
+      return candidate;
+    }
+  };
+
+  // node_modules/d3-flextree/node_modules/d3-hierarchy/src/hierarchy/count.js
+  function count(node) {
+    var sum = 0, children2 = node.children, i = children2 && children2.length;
+    if (!i) sum = 1;
+    else while (--i >= 0) sum += children2[i].value;
+    node.value = sum;
+  }
+  function count_default() {
+    return this.eachAfter(count);
+  }
+
+  // node_modules/d3-flextree/node_modules/d3-hierarchy/src/hierarchy/each.js
+  function each_default(callback) {
+    var node = this, current, next = [node], children2, i, n;
+    do {
+      current = next.reverse(), next = [];
+      while (node = current.pop()) {
+        callback(node), children2 = node.children;
+        if (children2) for (i = 0, n = children2.length; i < n; ++i) {
+          next.push(children2[i]);
+        }
+      }
+    } while (next.length);
+    return this;
+  }
+
+  // node_modules/d3-flextree/node_modules/d3-hierarchy/src/hierarchy/eachBefore.js
+  function eachBefore_default(callback) {
+    var node = this, nodes = [node], children2, i;
+    while (node = nodes.pop()) {
+      callback(node), children2 = node.children;
+      if (children2) for (i = children2.length - 1; i >= 0; --i) {
+        nodes.push(children2[i]);
+      }
+    }
+    return this;
+  }
+
+  // node_modules/d3-flextree/node_modules/d3-hierarchy/src/hierarchy/eachAfter.js
+  function eachAfter_default(callback) {
+    var node = this, nodes = [node], next = [], children2, i, n;
+    while (node = nodes.pop()) {
+      next.push(node), children2 = node.children;
+      if (children2) for (i = 0, n = children2.length; i < n; ++i) {
+        nodes.push(children2[i]);
+      }
+    }
+    while (node = next.pop()) {
+      callback(node);
+    }
+    return this;
+  }
+
+  // node_modules/d3-flextree/node_modules/d3-hierarchy/src/hierarchy/sum.js
+  function sum_default(value) {
+    return this.eachAfter(function(node) {
+      var sum = +value(node.data) || 0, children2 = node.children, i = children2 && children2.length;
+      while (--i >= 0) sum += children2[i].value;
+      node.value = sum;
+    });
+  }
+
+  // node_modules/d3-flextree/node_modules/d3-hierarchy/src/hierarchy/sort.js
+  function sort_default(compare) {
+    return this.eachBefore(function(node) {
+      if (node.children) {
+        node.children.sort(compare);
+      }
+    });
+  }
+
+  // node_modules/d3-flextree/node_modules/d3-hierarchy/src/hierarchy/path.js
+  function path_default(end) {
+    var start2 = this, ancestor = leastCommonAncestor(start2, end), nodes = [start2];
+    while (start2 !== ancestor) {
+      start2 = start2.parent;
+      nodes.push(start2);
+    }
+    var k = nodes.length;
+    while (end !== ancestor) {
+      nodes.splice(k, 0, end);
+      end = end.parent;
+    }
+    return nodes;
+  }
+  function leastCommonAncestor(a, b) {
+    if (a === b) return a;
+    var aNodes = a.ancestors(), bNodes = b.ancestors(), c = null;
+    a = aNodes.pop();
+    b = bNodes.pop();
+    while (a === b) {
+      c = a;
+      a = aNodes.pop();
+      b = bNodes.pop();
+    }
+    return c;
+  }
+
+  // node_modules/d3-flextree/node_modules/d3-hierarchy/src/hierarchy/ancestors.js
+  function ancestors_default() {
+    var node = this, nodes = [node];
+    while (node = node.parent) {
+      nodes.push(node);
+    }
+    return nodes;
+  }
+
+  // node_modules/d3-flextree/node_modules/d3-hierarchy/src/hierarchy/descendants.js
+  function descendants_default() {
+    var nodes = [];
+    this.each(function(node) {
+      nodes.push(node);
+    });
+    return nodes;
+  }
+
+  // node_modules/d3-flextree/node_modules/d3-hierarchy/src/hierarchy/leaves.js
+  function leaves_default() {
+    var leaves = [];
+    this.eachBefore(function(node) {
+      if (!node.children) {
+        leaves.push(node);
+      }
+    });
+    return leaves;
+  }
+
+  // node_modules/d3-flextree/node_modules/d3-hierarchy/src/hierarchy/links.js
+  function links_default() {
+    var root2 = this, links = [];
+    root2.each(function(node) {
+      if (node !== root2) {
+        links.push({ source: node.parent, target: node });
+      }
+    });
+    return links;
+  }
+
+  // node_modules/d3-flextree/node_modules/d3-hierarchy/src/hierarchy/index.js
+  function hierarchy(data, children2) {
+    var root2 = new Node(data), valued = +data.value && (root2.value = data.value), node, nodes = [root2], child, childs, i, n;
+    if (children2 == null) children2 = defaultChildren;
+    while (node = nodes.pop()) {
+      if (valued) node.value = +node.data.value;
+      if ((childs = children2(node.data)) && (n = childs.length)) {
+        node.children = new Array(n);
+        for (i = n - 1; i >= 0; --i) {
+          nodes.push(child = node.children[i] = new Node(childs[i]));
+          child.parent = node;
+          child.depth = node.depth + 1;
+        }
+      }
+    }
+    return root2.eachBefore(computeHeight);
+  }
+  function node_copy() {
+    return hierarchy(this).eachBefore(copyData);
+  }
+  function defaultChildren(d) {
+    return d.children;
+  }
+  function copyData(node) {
+    node.data = node.data.data;
+  }
+  function computeHeight(node) {
+    var height = 0;
+    do
+      node.height = height;
+    while ((node = node.parent) && node.height < ++height);
+  }
+  function Node(data) {
+    this.data = data;
+    this.depth = this.height = 0;
+    this.parent = null;
+  }
+  Node.prototype = hierarchy.prototype = {
+    constructor: Node,
+    count: count_default,
+    each: each_default,
+    eachAfter: eachAfter_default,
+    eachBefore: eachBefore_default,
+    sum: sum_default,
+    sort: sort_default,
+    path: path_default,
+    ancestors: ancestors_default,
+    descendants: descendants_default,
+    leaves: leaves_default,
+    links: links_default,
+    copy: node_copy
+  };
+
+  // node_modules/d3-flextree/package.json
+  var package_default = {
+    name: "d3-flextree",
+    version: "2.1.2",
+    main: "build/d3-flextree.js",
+    module: "index",
+    "jsnext:main": "index",
+    author: {
+      name: "Chris Maloney",
+      url: "http://chrismaloney.org"
+    },
+    description: "Flexible tree layout algorithm that allows for variable node sizes.",
+    keywords: [
+      "d3",
+      "d3-module",
+      "layout",
+      "tree",
+      "hierarchy",
+      "d3-hierarchy",
+      "plugin",
+      "d3-plugin",
+      "infovis",
+      "visualization",
+      "2d"
+    ],
+    homepage: "https://github.com/klortho/d3-flextree",
+    license: "WTFPL",
+    repository: {
+      type: "git",
+      url: "https://github.com/klortho/d3-flextree.git"
+    },
+    scripts: {
+      clean: "rm -rf build demo test",
+      "build:demo": "rollup -c --environment BUILD:demo",
+      "build:dev": "rollup -c --environment BUILD:dev",
+      "build:prod": "rollup -c --environment BUILD:prod",
+      "build:test": "rollup -c --environment BUILD:test",
+      build: "rollup -c",
+      lint: "eslint index.js src",
+      "test:main": "node test/bundle.js",
+      "test:browser": "node test/browser-tests.js",
+      test: "npm-run-all test:*",
+      prepare: "npm-run-all clean build lint test"
+    },
+    dependencies: {
+      "d3-hierarchy": "^1.1.5"
+    },
+    devDependencies: {
+      "babel-plugin-external-helpers": "^6.22.0",
+      "babel-preset-es2015-rollup": "^3.0.0",
+      d3: "^4.13.0",
+      "d3-selection-multi": "^1.0.1",
+      eslint: "^4.19.1",
+      jsdom: "^11.6.2",
+      "npm-run-all": "^4.1.2",
+      rollup: "^0.55.3",
+      "rollup-plugin-babel": "^2.7.1",
+      "rollup-plugin-commonjs": "^8.0.2",
+      "rollup-plugin-copy": "^0.2.3",
+      "rollup-plugin-json": "^2.3.0",
+      "rollup-plugin-node-resolve": "^3.0.2",
+      "rollup-plugin-uglify": "^3.0.0",
+      "uglify-es": "^3.3.9"
+    }
+  };
+
+  // node_modules/d3-flextree/src/flextree.js
+  var { version } = package_default;
+  var defaults = Object.freeze({
+    children: (data) => data.children,
+    nodeSize: (node) => node.data.size,
+    spacing: 0
+  });
+  function flextree(options) {
+    const opts = Object.assign({}, defaults, options);
+    function accessor(name) {
+      const opt = opts[name];
+      return typeof opt === "function" ? opt : () => opt;
+    }
+    function layout(tree) {
+      const wtree = wrap(getWrapper(), tree, (node) => node.children);
+      wtree.update();
+      return wtree.data;
+    }
+    function getFlexNode() {
+      const nodeSize = accessor("nodeSize");
+      const spacing = accessor("spacing");
+      return class FlexNode extends hierarchy.prototype.constructor {
+        constructor(data) {
+          super(data);
+        }
+        copy() {
+          const c = wrap(this.constructor, this, (node) => node.children);
+          c.each((node) => node.data = node.data.data);
+          return c;
+        }
+        get size() {
+          return nodeSize(this);
+        }
+        spacing(oNode) {
+          return spacing(this, oNode);
+        }
+        get nodes() {
+          return this.descendants();
+        }
+        get xSize() {
+          return this.size[0];
+        }
+        get ySize() {
+          return this.size[1];
+        }
+        get top() {
+          return this.y;
+        }
+        get bottom() {
+          return this.y + this.ySize;
+        }
+        get left() {
+          return this.x - this.xSize / 2;
+        }
+        get right() {
+          return this.x + this.xSize / 2;
+        }
+        get root() {
+          const ancs = this.ancestors();
+          return ancs[ancs.length - 1];
+        }
+        get numChildren() {
+          return this.hasChildren ? this.children.length : 0;
+        }
+        get hasChildren() {
+          return !this.noChildren;
+        }
+        get noChildren() {
+          return this.children === null;
+        }
+        get firstChild() {
+          return this.hasChildren ? this.children[0] : null;
+        }
+        get lastChild() {
+          return this.hasChildren ? this.children[this.numChildren - 1] : null;
+        }
+        get extents() {
+          return (this.children || []).reduce(
+            (acc, kid) => FlexNode.maxExtents(acc, kid.extents),
+            this.nodeExtents
+          );
+        }
+        get nodeExtents() {
+          return {
+            top: this.top,
+            bottom: this.bottom,
+            left: this.left,
+            right: this.right
+          };
+        }
+        static maxExtents(e0, e1) {
+          return {
+            top: Math.min(e0.top, e1.top),
+            bottom: Math.max(e0.bottom, e1.bottom),
+            left: Math.min(e0.left, e1.left),
+            right: Math.max(e0.right, e1.right)
+          };
+        }
+      };
+    }
+    function getWrapper() {
+      const FlexNode = getFlexNode();
+      const nodeSize = accessor("nodeSize");
+      const spacing = accessor("spacing");
+      return class extends FlexNode {
+        constructor(data) {
+          super(data);
+          Object.assign(this, {
+            x: 0,
+            y: 0,
+            relX: 0,
+            prelim: 0,
+            shift: 0,
+            change: 0,
+            lExt: this,
+            lExtRelX: 0,
+            lThr: null,
+            rExt: this,
+            rExtRelX: 0,
+            rThr: null
+          });
+        }
+        get size() {
+          return nodeSize(this.data);
+        }
+        spacing(oNode) {
+          return spacing(this.data, oNode.data);
+        }
+        get x() {
+          return this.data.x;
+        }
+        set x(v) {
+          this.data.x = v;
+        }
+        get y() {
+          return this.data.y;
+        }
+        set y(v) {
+          this.data.y = v;
+        }
+        update() {
+          layoutChildren(this);
+          resolveX(this);
+          return this;
+        }
+      };
+    }
+    function wrap(FlexClass, treeData, children2) {
+      const _wrap = (data, parent) => {
+        const node = new FlexClass(data);
+        Object.assign(node, {
+          parent,
+          depth: parent === null ? 0 : parent.depth + 1,
+          height: 0,
+          length: 1
+        });
+        const kidsData = children2(data) || [];
+        node.children = kidsData.length === 0 ? null : kidsData.map((kd) => _wrap(kd, node));
+        if (node.children) {
+          Object.assign(node, node.children.reduce(
+            (hl, kid) => ({
+              height: Math.max(hl.height, kid.height + 1),
+              length: hl.length + kid.length
+            }),
+            node
+          ));
+        }
+        return node;
+      };
+      return _wrap(treeData, null);
+    }
+    Object.assign(layout, {
+      nodeSize(arg) {
+        return arguments.length ? (opts.nodeSize = arg, layout) : opts.nodeSize;
+      },
+      spacing(arg) {
+        return arguments.length ? (opts.spacing = arg, layout) : opts.spacing;
+      },
+      children(arg) {
+        return arguments.length ? (opts.children = arg, layout) : opts.children;
+      },
+      hierarchy(treeData, children2) {
+        const kids = typeof children2 === "undefined" ? opts.children : children2;
+        return wrap(getFlexNode(), treeData, kids);
+      },
+      dump(tree) {
+        const nodeSize = accessor("nodeSize");
+        const _dump = (i0) => (node) => {
+          const i1 = i0 + "  ";
+          const i2 = i0 + "    ";
+          const { x, y } = node;
+          const size = nodeSize(node);
+          const kids = node.children || [];
+          const kdumps = kids.length === 0 ? " " : `,${i1}children: [${i2}${kids.map(_dump(i2)).join(i2)}${i1}],${i0}`;
+          return `{ size: [${size.join(", ")}],${i1}x: ${x}, y: ${y}${kdumps}},`;
+        };
+        return _dump("\n")(tree);
+      }
+    });
+    return layout;
+  }
+  flextree.version = version;
+  var layoutChildren = (w, y = 0) => {
+    w.y = y;
+    (w.children || []).reduce((acc, kid) => {
+      const [i, lastLows] = acc;
+      layoutChildren(kid, w.y + w.ySize);
+      const lowY = (i === 0 ? kid.lExt : kid.rExt).bottom;
+      if (i !== 0) separate(w, i, lastLows);
+      const lows = updateLows(lowY, i, lastLows);
+      return [i + 1, lows];
+    }, [0, null]);
+    shiftChange(w);
+    positionRoot(w);
+    return w;
+  };
+  var resolveX = (w, prevSum, parentX) => {
+    if (typeof prevSum === "undefined") {
+      prevSum = -w.relX - w.prelim;
+      parentX = 0;
+    }
+    const sum = prevSum + w.relX;
+    w.relX = sum + w.prelim - parentX;
+    w.prelim = 0;
+    w.x = parentX + w.relX;
+    (w.children || []).forEach((k) => resolveX(k, sum, w.x));
+    return w;
+  };
+  var shiftChange = (w) => {
+    (w.children || []).reduce((acc, child) => {
+      const [lastShiftSum, lastChangeSum] = acc;
+      const shiftSum = lastShiftSum + child.shift;
+      const changeSum = lastChangeSum + shiftSum + child.change;
+      child.relX += changeSum;
+      return [shiftSum, changeSum];
+    }, [0, 0]);
+  };
+  var separate = (w, i, lows) => {
+    const lSib = w.children[i - 1];
+    const curSubtree = w.children[i];
+    let rContour = lSib;
+    let rSumMods = lSib.relX;
+    let lContour = curSubtree;
+    let lSumMods = curSubtree.relX;
+    let isFirst = true;
+    while (rContour && lContour) {
+      if (rContour.bottom > lows.lowY) lows = lows.next;
+      const dist = rSumMods + rContour.prelim - (lSumMods + lContour.prelim) + rContour.xSize / 2 + lContour.xSize / 2 + rContour.spacing(lContour);
+      if (dist > 0 || dist < 0 && isFirst) {
+        lSumMods += dist;
+        moveSubtree(curSubtree, dist);
+        distributeExtra(w, i, lows.index, dist);
+      }
+      isFirst = false;
+      const rightBottom = rContour.bottom;
+      const leftBottom = lContour.bottom;
+      if (rightBottom <= leftBottom) {
+        rContour = nextRContour(rContour);
+        if (rContour) rSumMods += rContour.relX;
+      }
+      if (rightBottom >= leftBottom) {
+        lContour = nextLContour(lContour);
+        if (lContour) lSumMods += lContour.relX;
+      }
+    }
+    if (!rContour && lContour) setLThr(w, i, lContour, lSumMods);
+    else if (rContour && !lContour) setRThr(w, i, rContour, rSumMods);
+  };
+  var moveSubtree = (subtree, distance) => {
+    subtree.relX += distance;
+    subtree.lExtRelX += distance;
+    subtree.rExtRelX += distance;
+  };
+  var distributeExtra = (w, curSubtreeI, leftSibI, dist) => {
+    const curSubtree = w.children[curSubtreeI];
+    const n = curSubtreeI - leftSibI;
+    if (n > 1) {
+      const delta = dist / n;
+      w.children[leftSibI + 1].shift += delta;
+      curSubtree.shift -= delta;
+      curSubtree.change -= dist - delta;
+    }
+  };
+  var nextLContour = (w) => {
+    return w.hasChildren ? w.firstChild : w.lThr;
+  };
+  var nextRContour = (w) => {
+    return w.hasChildren ? w.lastChild : w.rThr;
+  };
+  var setLThr = (w, i, lContour, lSumMods) => {
+    const firstChild = w.firstChild;
+    const lExt = firstChild.lExt;
+    const curSubtree = w.children[i];
+    lExt.lThr = lContour;
+    const diff = lSumMods - lContour.relX - firstChild.lExtRelX;
+    lExt.relX += diff;
+    lExt.prelim -= diff;
+    firstChild.lExt = curSubtree.lExt;
+    firstChild.lExtRelX = curSubtree.lExtRelX;
+  };
+  var setRThr = (w, i, rContour, rSumMods) => {
+    const curSubtree = w.children[i];
+    const rExt = curSubtree.rExt;
+    const lSib = w.children[i - 1];
+    rExt.rThr = rContour;
+    const diff = rSumMods - rContour.relX - curSubtree.rExtRelX;
+    rExt.relX += diff;
+    rExt.prelim -= diff;
+    curSubtree.rExt = lSib.rExt;
+    curSubtree.rExtRelX = lSib.rExtRelX;
+  };
+  var positionRoot = (w) => {
+    if (w.hasChildren) {
+      const k0 = w.firstChild;
+      const kf = w.lastChild;
+      const prelim = (k0.prelim + k0.relX - k0.xSize / 2 + kf.relX + kf.prelim + kf.xSize / 2) / 2;
+      Object.assign(w, {
+        prelim,
+        lExt: k0.lExt,
+        lExtRelX: k0.lExtRelX,
+        rExt: kf.rExt,
+        rExtRelX: kf.rExtRelX
+      });
+    }
+  };
+  var updateLows = (lowY, index, lastLows) => {
+    while (lastLows !== null && lowY >= lastLows.lowY)
+      lastLows = lastLows.next;
+    return {
+      lowY,
+      index,
+      next: lastLows
+    };
+  };
+
+  // node_modules/d3-hierarchy/src/hierarchy/count.js
+  function count2(node) {
+    var sum = 0, children2 = node.children, i = children2 && children2.length;
+    if (!i) sum = 1;
+    else while (--i >= 0) sum += children2[i].value;
+    node.value = sum;
+  }
+  function count_default2() {
+    return this.eachAfter(count2);
+  }
+
+  // node_modules/d3-hierarchy/src/hierarchy/each.js
+  function each_default2(callback, that) {
+    let index = -1;
+    for (const node of this) {
+      callback.call(that, node, ++index, this);
+    }
+    return this;
+  }
+
+  // node_modules/d3-hierarchy/src/hierarchy/eachBefore.js
+  function eachBefore_default2(callback, that) {
+    var node = this, nodes = [node], children2, i, index = -1;
+    while (node = nodes.pop()) {
+      callback.call(that, node, ++index, this);
+      if (children2 = node.children) {
+        for (i = children2.length - 1; i >= 0; --i) {
+          nodes.push(children2[i]);
+        }
+      }
+    }
+    return this;
+  }
+
+  // node_modules/d3-hierarchy/src/hierarchy/eachAfter.js
+  function eachAfter_default2(callback, that) {
+    var node = this, nodes = [node], next = [], children2, i, n, index = -1;
+    while (node = nodes.pop()) {
+      next.push(node);
+      if (children2 = node.children) {
+        for (i = 0, n = children2.length; i < n; ++i) {
+          nodes.push(children2[i]);
+        }
+      }
+    }
+    while (node = next.pop()) {
+      callback.call(that, node, ++index, this);
+    }
+    return this;
+  }
+
+  // node_modules/d3-hierarchy/src/hierarchy/find.js
+  function find_default(callback, that) {
+    let index = -1;
+    for (const node of this) {
+      if (callback.call(that, node, ++index, this)) {
+        return node;
+      }
+    }
+  }
+
+  // node_modules/d3-hierarchy/src/hierarchy/sum.js
+  function sum_default2(value) {
+    return this.eachAfter(function(node) {
+      var sum = +value(node.data) || 0, children2 = node.children, i = children2 && children2.length;
+      while (--i >= 0) sum += children2[i].value;
+      node.value = sum;
+    });
+  }
+
+  // node_modules/d3-hierarchy/src/hierarchy/sort.js
+  function sort_default2(compare) {
+    return this.eachBefore(function(node) {
+      if (node.children) {
+        node.children.sort(compare);
+      }
+    });
+  }
+
+  // node_modules/d3-hierarchy/src/hierarchy/path.js
+  function path_default2(end) {
+    var start2 = this, ancestor = leastCommonAncestor2(start2, end), nodes = [start2];
+    while (start2 !== ancestor) {
+      start2 = start2.parent;
+      nodes.push(start2);
+    }
+    var k = nodes.length;
+    while (end !== ancestor) {
+      nodes.splice(k, 0, end);
+      end = end.parent;
+    }
+    return nodes;
+  }
+  function leastCommonAncestor2(a, b) {
+    if (a === b) return a;
+    var aNodes = a.ancestors(), bNodes = b.ancestors(), c = null;
+    a = aNodes.pop();
+    b = bNodes.pop();
+    while (a === b) {
+      c = a;
+      a = aNodes.pop();
+      b = bNodes.pop();
+    }
+    return c;
+  }
+
+  // node_modules/d3-hierarchy/src/hierarchy/ancestors.js
+  function ancestors_default2() {
+    var node = this, nodes = [node];
+    while (node = node.parent) {
+      nodes.push(node);
+    }
+    return nodes;
+  }
+
+  // node_modules/d3-hierarchy/src/hierarchy/descendants.js
+  function descendants_default2() {
+    return Array.from(this);
+  }
+
+  // node_modules/d3-hierarchy/src/hierarchy/leaves.js
+  function leaves_default2() {
+    var leaves = [];
+    this.eachBefore(function(node) {
+      if (!node.children) {
+        leaves.push(node);
+      }
+    });
+    return leaves;
+  }
+
+  // node_modules/d3-hierarchy/src/hierarchy/links.js
+  function links_default2() {
+    var root2 = this, links = [];
+    root2.each(function(node) {
+      if (node !== root2) {
+        links.push({ source: node.parent, target: node });
+      }
+    });
+    return links;
+  }
+
+  // node_modules/d3-hierarchy/src/hierarchy/iterator.js
+  function* iterator_default() {
+    var node = this, current, next = [node], children2, i, n;
+    do {
+      current = next.reverse(), next = [];
+      while (node = current.pop()) {
+        yield node;
+        if (children2 = node.children) {
+          for (i = 0, n = children2.length; i < n; ++i) {
+            next.push(children2[i]);
+          }
+        }
+      }
+    } while (next.length);
+  }
+
+  // node_modules/d3-hierarchy/src/hierarchy/index.js
+  function hierarchy2(data, children2) {
+    if (data instanceof Map) {
+      data = [void 0, data];
+      if (children2 === void 0) children2 = mapChildren;
+    } else if (children2 === void 0) {
+      children2 = objectChildren;
+    }
+    var root2 = new Node2(data), node, nodes = [root2], child, childs, i, n;
+    while (node = nodes.pop()) {
+      if ((childs = children2(node.data)) && (n = (childs = Array.from(childs)).length)) {
+        node.children = childs;
+        for (i = n - 1; i >= 0; --i) {
+          nodes.push(child = childs[i] = new Node2(childs[i]));
+          child.parent = node;
+          child.depth = node.depth + 1;
+        }
+      }
+    }
+    return root2.eachBefore(computeHeight2);
+  }
+  function node_copy2() {
+    return hierarchy2(this).eachBefore(copyData2);
+  }
+  function objectChildren(d) {
+    return d.children;
+  }
+  function mapChildren(d) {
+    return Array.isArray(d) ? d[1] : null;
+  }
+  function copyData2(node) {
+    if (node.data.value !== void 0) node.value = node.data.value;
+    node.data = node.data.data;
+  }
+  function computeHeight2(node) {
+    var height = 0;
+    do
+      node.height = height;
+    while ((node = node.parent) && node.height < ++height);
+  }
+  function Node2(data) {
+    this.data = data;
+    this.depth = this.height = 0;
+    this.parent = null;
+  }
+  Node2.prototype = hierarchy2.prototype = {
+    constructor: Node2,
+    count: count_default2,
+    each: each_default2,
+    eachAfter: eachAfter_default2,
+    eachBefore: eachBefore_default2,
+    find: find_default,
+    sum: sum_default2,
+    sort: sort_default2,
+    path: path_default2,
+    ancestors: ancestors_default2,
+    descendants: descendants_default2,
+    leaves: leaves_default2,
+    links: links_default2,
+    copy: node_copy2,
+    [Symbol.iterator]: iterator_default
+  };
+
+  // src/core/tidy-tree.ts
+  var ZERO_EXTENTS = Object.freeze({
+    alongBefore: 0,
+    alongAfter: 0,
+    acrossBefore: 0,
+    acrossAfter: 0
+  });
+  var EMPTY_MEASURED_NODE = Object.freeze({
+    extents: ZERO_EXTENTS,
+    anchors: Object.freeze({
+      indiParents: Object.freeze({ along: 0, across: 0 }),
+      spouseParents: Object.freeze({ along: 0, across: 0 }),
+      children: Object.freeze({ along: 0, across: 0 })
+    }),
+    regions: Object.freeze([])
+  });
+  function finiteOrZero(n) {
+    return Number.isFinite(n) ? n : 0;
+  }
+  function isFinitePoint(pt) {
+    return pt != null && typeof pt === "object" && typeof pt.along === "number" && Number.isFinite(pt.along) && typeof pt.across === "number" && Number.isFinite(pt.across);
+  }
+  function sanitizeMeasuredNode(m) {
+    if (!m || typeof m !== "object") return EMPTY_MEASURED_NODE;
+    const rawExt = m.extents;
+    const rawAnchors = m.anchors;
+    const rawExp = m.expanderAnchors;
+    const rawRegions = m.regions;
+    const extClean = rawExt != null && typeof rawExt === "object" && Number.isFinite(rawExt.alongBefore) && Number.isFinite(rawExt.alongAfter) && Number.isFinite(rawExt.acrossBefore) && Number.isFinite(rawExt.acrossAfter);
+    const anchorsClean = rawAnchors != null && typeof rawAnchors === "object" && SLOTS.every((slot) => isFinitePoint(rawAnchors[slot]));
+    const expClean = rawExp === void 0 || rawExp != null && typeof rawExp === "object" && SLOTS.every(
+      (slot) => rawExp[slot] === void 0 || isFinitePoint(rawExp[slot])
+    );
+    const regionsClean = Array.isArray(rawRegions) && rawRegions.every(
+      (r) => r != null && typeof r === "object" && Number.isFinite(r.x) && Number.isFinite(r.y) && Number.isFinite(r.width) && r.width >= 0 && Number.isFinite(r.height) && r.height >= 0
+    );
+    if (extClean && anchorsClean && expClean && regionsClean) {
+      return m;
+    }
+    const extents = extClean ? rawExt : {
+      alongBefore: finiteOrZero(rawExt?.alongBefore ?? 0),
+      alongAfter: finiteOrZero(rawExt?.alongAfter ?? 0),
+      acrossBefore: finiteOrZero(rawExt?.acrossBefore ?? 0),
+      acrossAfter: finiteOrZero(rawExt?.acrossAfter ?? 0)
+    };
+    const anchors = {};
+    for (const slot of SLOTS) {
+      const a = rawAnchors?.[slot];
+      anchors[slot] = a != null && isFinitePoint(a) ? a : {
+        along: finiteOrZero(a?.along ?? 0),
+        across: finiteOrZero(a?.across ?? 0)
+      };
+    }
+    let expanderAnchors;
+    if (rawExp && typeof rawExp === "object") {
+      expanderAnchors = {};
+      for (const slot of SLOTS) {
+        const ea = rawExp[slot];
+        if (ea !== void 0 && ea !== null && typeof ea === "object") {
+          expanderAnchors[slot] = isFinitePoint(ea) ? ea : {
+            along: finiteOrZero(ea.along),
+            across: finiteOrZero(ea.across)
+          };
+        }
+      }
+    }
+    const regions = [];
+    if (Array.isArray(rawRegions)) {
+      for (const r of rawRegions) {
+        if (!r || typeof r !== "object") continue;
+        regions.push({
+          kind: r.kind,
+          id: r.id,
+          x: finiteOrZero(r.x),
+          y: finiteOrZero(r.y),
+          width: Math.max(0, finiteOrZero(r.width)),
+          height: Math.max(0, finiteOrZero(r.height))
+        });
+      }
+    }
+    return {
+      extents,
+      anchors,
+      ...expanderAnchors !== void 0 ? { expanderAnchors } : {},
+      regions
+    };
+  }
+  function sanitizeMeasuredNodes(measured) {
+    if (!measured || typeof measured.entries !== "function") {
+      return /* @__PURE__ */ new Map();
+    }
+    let sanitized = null;
+    for (const [id2, m] of measured.entries()) {
+      const clean = sanitizeMeasuredNode(m);
+      if (clean !== m && !sanitized) {
+        sanitized = /* @__PURE__ */ new Map();
+        for (const [prevId, prevM] of measured.entries()) {
+          if (prevId === id2) break;
+          sanitized.set(prevId, prevM);
+        }
+      }
+      if (sanitized) {
+        sanitized.set(id2, clean);
+      }
+    }
+    return sanitized ?? measured;
+  }
+  function safeExtents(ext) {
+    if (Number.isFinite(ext.alongBefore) && Number.isFinite(ext.alongAfter) && Number.isFinite(ext.acrossBefore) && Number.isFinite(ext.acrossAfter)) {
+      return ext;
+    }
+    return {
+      alongBefore: finiteOrZero(ext.alongBefore),
+      alongAfter: finiteOrZero(ext.alongAfter),
+      acrossBefore: finiteOrZero(ext.acrossBefore),
+      acrossAfter: finiteOrZero(ext.acrossAfter)
+    };
+  }
+  function toTidyNode(root2, measured) {
+    const convert = (node) => ({
+      id: node.id,
+      extents: measured.get(node.id)?.extents ?? ZERO_EXTENTS,
+      children: [],
+      isDummyRoot: node.isDummyRoot
+    });
+    const result = convert(root2);
+    const todo = [[root2, result]];
+    while (todo.length > 0) {
+      const [source, target] = todo.pop();
+      for (const child of source.children) {
+        const converted = convert(child);
+        target.children.push(converted);
+        todo.push([child, converted]);
+      }
+    }
+    return result;
+  }
+  function layoutTidyTree(root2, options) {
+    const {
+      siblingSpacing,
+      generationSpacing,
+      flipAlong = false,
+      anchorNodeId
+    } = options;
+    const safeSiblingSpacing = finiteOrZero(siblingSpacing);
+    const safeGenerationSpacing = finiteOrZero(generationSpacing);
+    if (root2.children.length === 0 && !root2.isDummyRoot) {
+      const ext = safeExtents(root2.extents);
+      const along = (Math.max(0, ext.alongBefore) - Math.max(0, ext.alongAfter)) / 2;
+      const across = (ext.acrossBefore - ext.acrossAfter) / 2;
+      return /* @__PURE__ */ new Map([
+        [
+          root2.id,
+          anchorNodeId === root2.id ? { along: along - along, across: across - across } : { along, across }
+        ]
+      ]);
+    }
+    const hRoot = hierarchy2(root2, (d) => d.children);
+    const maxAlongBefore = /* @__PURE__ */ new Map();
+    const maxAlongAfter = /* @__PURE__ */ new Map();
+    const rowAlongSize = /* @__PURE__ */ new Map();
+    hRoot.each((n) => {
+      const ext = n.data.isDummyRoot ? ZERO_EXTENTS : safeExtents(n.data.extents);
+      const prevBefore = maxAlongBefore.get(n.depth) ?? 0;
+      const prevAfter = maxAlongAfter.get(n.depth) ?? 0;
+      if (ext.alongBefore > prevBefore || !maxAlongBefore.has(n.depth)) {
+        maxAlongBefore.set(n.depth, Math.max(prevBefore, ext.alongBefore));
+      }
+      if (ext.alongAfter > prevAfter || !maxAlongAfter.has(n.depth)) {
+        maxAlongAfter.set(n.depth, Math.max(prevAfter, ext.alongAfter));
+      }
+    });
+    for (const [depth, before] of maxAlongBefore.entries()) {
+      rowAlongSize.set(depth, before + (maxAlongAfter.get(depth) ?? 0));
+    }
+    const layout = flextree().nodeSize((n) => {
+      const ext = n.data.isDummyRoot ? ZERO_EXTENTS : safeExtents(n.data.extents);
+      const acrossSize = Math.max(0, ext.acrossBefore + ext.acrossAfter);
+      const thisAlong = rowAlongSize.get(n.depth) ?? 0;
+      const childAlong = n.children && n.children.length > 0 ? rowAlongSize.get(n.depth + 1) ?? 0 : 0;
+      const alongStep = Math.max(
+        0,
+        (thisAlong + childAlong) / 2 + safeGenerationSpacing
+      );
+      return [acrossSize, alongStep];
+    }).spacing(() => safeSiblingSpacing);
+    const laidOut = layout(hRoot).descendants();
+    const rawPositions = /* @__PURE__ */ new Map();
+    for (const n of laidOut) {
+      if (n.data.isDummyRoot) continue;
+      const ext = safeExtents(n.data.extents);
+      const bboxAcross = n.x;
+      const bboxAlong = flipAlong ? -n.y : n.y;
+      const seamAcross = bboxAcross + (ext.acrossBefore - ext.acrossAfter) / 2;
+      const seamAlong = bboxAlong + ((maxAlongBefore.get(n.depth) ?? 0) - (maxAlongAfter.get(n.depth) ?? 0)) / 2;
+      rawPositions.set(n.data.id, { along: seamAlong, across: seamAcross });
+    }
+    if (anchorNodeId !== void 0) {
+      const anchor = rawPositions.get(anchorNodeId);
+      if (anchor) {
+        const dAlong = -anchor.along;
+        const dAcross = -anchor.across;
+        for (const [id2, pt] of rawPositions.entries()) {
+          rawPositions.set(id2, {
+            along: pt.along + dAlong,
+            across: pt.across + dAcross
+          });
+        }
+      }
+    }
+    return rawPositions;
+  }
+
+  // src/core/tree-builder.ts
+  function collectBfsNodes(root2) {
+    if (!root2) return [];
+    const result = [];
+    const queue = [root2];
+    for (let i = 0; i < queue.length; i++) {
+      const cur = queue[i];
+      if (!cur.isDummyRoot) {
+        result.push(cur);
+      }
+      for (const child of cur.children) {
+        queue.push(child);
+      }
+    }
+    return result;
+  }
+  function toSizeInput(node) {
+    return {
+      nodeId: node.id,
+      rowId: node.rowId,
+      generation: node.generation,
+      isRoot: node.isRoot,
+      ...node.indiId !== void 0 ? { indiId: node.indiId } : {},
+      ...node.spouseId !== void 0 ? { spouseId: node.spouseId } : {},
+      ...node.familyId !== void 0 ? { familyId: node.familyId } : {}
+    };
+  }
+  function linkId(fromNodeId, sign, toNodeId) {
+    return `${fromNodeId.length}:${fromNodeId}${sign}${toNodeId}`;
+  }
+  function parentChildLinkId(fromNodeId, toNodeId) {
+    return linkId(fromNodeId, ">", toNodeId);
+  }
+  function additionalMarriageLinkId(fromNodeId, toNodeId) {
+    return linkId(fromNodeId, "=", toNodeId);
+  }
+  function nextStackItem(stack, activePath) {
+    for (; ; ) {
+      const item = stack.pop();
+      if (item === void 0) return void 0;
+      if ("exitKeys" in item) {
+        for (const key of item.exitKeys) activePath.delete(key);
+        continue;
+      }
+      for (const key of item.pathKeys) activePath.add(key);
+      stack.push({ exitKeys: item.pathKeys });
+      return item;
+    }
+  }
+  function normalizeMaxGenerations(limit) {
+    if (limit === void 0 || Number.isNaN(limit) || limit === Infinity) {
+      return void 0;
+    }
+    return Math.max(0, Math.floor(limit));
+  }
+  function normalizeBaseGeneration(baseGeneration) {
+    if (typeof baseGeneration !== "number" || !Number.isFinite(baseGeneration)) {
+      return 0;
+    }
+    return Object.is(baseGeneration, -0) ? 0 : baseGeneration;
+  }
+  function getValidPartners(graph, familyId, problems) {
+    const [rawFather, rawMother] = graph.getFamilyPartners(familyId);
+    let father = rawFather;
+    let mother = rawMother;
+    if (father && !graph.hasPerson(father)) {
+      problems.push({
+        code: "MISSING_PERSON",
+        message: `Family "${familyId}" references missing partner "${father}".`,
+        entityId: father
+      });
+      father = null;
+    }
+    if (mother && !graph.hasPerson(mother)) {
+      problems.push({
+        code: "MISSING_PERSON",
+        message: `Family "${familyId}" references missing partner "${mother}".`,
+        entityId: mother
+      });
+      mother = null;
+    }
+    if (father && mother === father) {
+      mother = null;
+    }
+    return [father, mother];
+  }
+  function getValidChildren(graph, familyId, problems) {
+    const valid = [];
+    const seen = /* @__PURE__ */ new Set();
+    for (const childId of graph.getFamilyChildren(familyId)) {
+      if (seen.has(childId)) continue;
+      seen.add(childId);
+      if (!graph.hasPerson(childId)) {
+        problems.push({
+          code: "MISSING_PERSON",
+          message: `Family "${familyId}" references missing child "${childId}".`,
+          entityId: childId
+        });
+        continue;
+      }
+      valid.push(childId);
+    }
+    return valid;
+  }
+  function shouldKeepParentFamily(graph, personId, famc, retainParentlessFamilies, problems) {
+    if (!graph.hasFamily(famc)) {
+      problems.push({
+        code: "MISSING_FAMILY",
+        message: `Person "${personId}" references missing parent family "${famc}".`,
+        entityId: famc
+      });
+      return false;
+    }
+    const [father, mother] = getValidPartners(graph, famc, problems);
+    if (father || mother) {
+      return true;
+    }
+    if (!retainParentlessFamilies) {
+      return false;
+    }
+    const validChildren = getValidChildren(graph, famc, []);
+    return validChildren.length > 1;
+  }
+  function buildAncestorTree(options) {
+    const {
+      graph,
+      rootSpec,
+      collapsed,
+      retainParentlessFamilies = false,
+      idGenerator,
+      rowPrefix,
+      problems
+    } = options;
+    const baseGeneration = normalizeBaseGeneration(options.baseGeneration);
+    const maxGenerations = normalizeMaxGenerations(options.maxGenerations);
+    const nodes = [];
+    const links = [];
+    const stack = [];
+    const activePath = /* @__PURE__ */ new Set();
+    const climb = (node, personId, slot, depth) => {
+      const famc = graph.getPersonParentFamily(personId);
+      if (!famc || !shouldKeepParentFamily(
+        graph,
+        personId,
+        famc,
+        retainParentlessFamilies,
+        problems
+      )) {
+        return void 0;
+      }
+      if (activePath.has(`f:${famc}`) || activePath.has(`p:${personId}`)) {
+        problems.push({
+          code: "CYCLE_DETECTED",
+          message: `Cycle detected while climbing ancestors of "${personId}" via "${famc}".`,
+          entityId: famc
+        });
+        return void 0;
+      }
+      if (maxGenerations !== void 0 && !(depth + 1 <= maxGenerations)) {
+        return void 0;
+      }
+      if (collapsed?.has(`${node.id}:${slot}`)) {
+        node.expanders[slot] = "plus";
+        return void 0;
+      }
+      const parentNodeId = idGenerator.getId(famc);
+      node.expanders[slot] = "minus";
+      const parentNode = {
+        id: parentNodeId,
+        rowId: `${rowPrefix}:${-(depth + 1)}`,
+        generation: baseGeneration - (depth + 1),
+        isRoot: false,
+        familyId: famc,
+        expanders: {},
+        children: []
+      };
+      links.push({
+        id: parentChildLinkId(parentNodeId, node.id),
+        kind: "parentChild",
+        fromNodeId: parentNodeId,
+        fromSlot: "children",
+        toNodeId: node.id,
+        toSlot: slot,
+        childIndiId: personId
+      });
+      stack.push({
+        node: parentNode,
+        familyId: famc,
+        depth: depth + 1,
+        pathKeys: [`p:${personId}`, `f:${famc}`]
+      });
+      return parentNode;
+    };
+    let root2;
+    if (rootSpec.kind === "person") {
+      const { personId } = rootSpec;
+      if (!graph.hasPerson(personId)) {
+        problems.push({
+          code: "MISSING_START_PERSON",
+          message: `Start person "${personId}" was not found in graph.`,
+          entityId: personId
+        });
+        return { root: null, nodes: [], links: [] };
+      }
+      root2 = {
+        id: options.rootNodeId ?? idGenerator.getId(personId),
+        rowId: `${rowPrefix}:0`,
+        generation: baseGeneration,
+        isRoot: true,
+        indiId: personId,
+        expanders: {},
+        children: []
+      };
+      nodes.push(root2);
+      const parentNode = climb(root2, personId, "indiParents", 0);
+      if (parentNode) root2.children.push(parentNode);
+    } else {
+      const { familyId, swapPartners, omitSpouseAncestors } = rootSpec;
+      if (!graph.hasFamily(familyId)) {
+        problems.push({
+          code: "MISSING_FAMILY",
+          message: `Root family "${familyId}" was not found in graph.`,
+          entityId: familyId
+        });
+        return { root: null, nodes: [], links: [] };
+      }
+      root2 = {
+        id: options.rootNodeId ?? idGenerator.getId(familyId),
+        rowId: `${rowPrefix}:0`,
+        generation: baseGeneration,
+        isRoot: true,
+        familyId,
+        expanders: {},
+        children: []
+      };
+      stack.push({
+        node: root2,
+        familyId,
+        depth: 0,
+        swapPartners,
+        omitSpouseAncestors,
+        pathKeys: [`f:${familyId}`]
+      });
+    }
+    for (; ; ) {
+      const item = nextStackItem(stack, activePath);
+      if (!item) break;
+      const { node, familyId, depth, swapPartners, omitSpouseAncestors } = item;
+      if (!graph.hasFamily(familyId)) {
+        continue;
+      }
+      const [rawFather, rawMother] = getValidPartners(graph, familyId, problems);
+      const [indiPartner, spousePartner] = swapPartners ? [rawMother, rawFather] : [rawFather, rawMother];
+      if (!indiPartner && !spousePartner) {
+        if (retainParentlessFamilies) {
+          const validChildren = getValidChildren(graph, familyId, []);
+          if (validChildren.length > 1) {
+            nodes.push(node);
+          }
+        }
+        continue;
+      }
+      if (indiPartner) node.indiId = indiPartner;
+      if (spousePartner) node.spouseId = spousePartner;
+      nodes.push(node);
+      const spouseChildNode = spousePartner && !omitSpouseAncestors ? climb(node, spousePartner, "spouseParents", depth) : void 0;
+      const indiChildNode = indiPartner ? climb(node, indiPartner, "indiParents", depth) : void 0;
+      if (indiChildNode) node.children.push(indiChildNode);
+      if (spouseChildNode) node.children.push(spouseChildNode);
+    }
+    return { root: root2, nodes, links };
+  }
+  function getSpouseOfPerson(graph, personId, familyId, problems) {
+    const [father, mother] = getValidPartners(graph, familyId, problems);
+    if (father === personId) return mother ?? void 0;
+    if (mother === personId) return father ?? void 0;
+    return void 0;
+  }
+  function getValidSpouseFamilies(graph, personId, problems) {
+    const validFams = [];
+    const seen = /* @__PURE__ */ new Set();
+    for (const famId of graph.getPersonSpouseFamilies(personId)) {
+      if (seen.has(famId)) continue;
+      seen.add(famId);
+      if (!graph.hasFamily(famId)) {
+        problems.push({
+          code: "MISSING_FAMILY",
+          message: `Person "${personId}" references missing spouse family "${famId}".`,
+          entityId: famId
+        });
+        continue;
+      }
+      const [father, mother] = graph.getFamilyPartners(famId);
+      if (father !== personId && mother !== personId) {
+        problems.push({
+          code: "ASYMMETRIC_SPOUSE_LINK",
+          message: `Person "${personId}" references spouse family "${famId}", which does not have the person as a partner.`,
+          entityId: famId
+        });
+        continue;
+      }
+      validFams.push(famId);
+    }
+    return validFams;
+  }
+  function createPersonMarriageNodes(graph, personId, rowId, generation, isRoot, problems) {
+    const validFams = getValidSpouseFamilies(graph, personId, problems);
+    if (validFams.length === 0) {
+      return [
+        {
+          id: personId,
+          rowId,
+          generation,
+          isRoot,
+          indiId: personId,
+          expanders: {},
+          children: []
+        }
+      ];
+    }
+    return validFams.map((famId) => {
+      const spouseId = getSpouseOfPerson(graph, personId, famId, problems);
+      return {
+        id: famId,
+        rowId,
+        generation,
+        isRoot,
+        indiId: personId,
+        ...spouseId !== void 0 ? { spouseId } : {},
+        familyId: famId,
+        expanders: {},
+        children: []
+      };
+    });
+  }
+  function buildDescendantTree(options) {
+    const {
+      graph,
+      rootSpec,
+      collapsed,
+      idGenerator,
+      rowPrefix,
+      markIsRoot,
+      problems
+    } = options;
+    const baseGeneration = normalizeBaseGeneration(options.baseGeneration);
+    const maxGenerations = normalizeMaxGenerations(options.maxGenerations);
+    const nodes = [];
+    const links = [];
+    let rootNodes;
+    let primaryRootNode = null;
+    if (rootSpec.kind === "person") {
+      const { personId } = rootSpec;
+      if (!graph.hasPerson(personId)) {
+        problems.push({
+          code: "MISSING_START_PERSON",
+          message: `Start person "${personId}" was not found in graph.`,
+          entityId: personId
+        });
+        return {
+          hierarchyRoot: null,
+          primaryRootNode: null,
+          nodes: [],
+          links: []
+        };
+      }
+      rootNodes = createPersonMarriageNodes(
+        graph,
+        personId,
+        `${rowPrefix}:0`,
+        baseGeneration,
+        markIsRoot,
+        problems
+      );
+      for (const rn of rootNodes) {
+        rn.id = idGenerator.getId(rn.id);
+      }
+      primaryRootNode = rootNodes[0] ?? null;
+      for (let i = 1; i < rootNodes.length; i++) {
+        const curr = rootNodes[i];
+        const prev = rootNodes[i - 1];
+        links.push({
+          id: additionalMarriageLinkId(curr.id, prev.id),
+          kind: "additionalMarriage",
+          fromNodeId: curr.id,
+          fromSlot: "indiParents",
+          toNodeId: prev.id,
+          toSlot: "indiParents"
+        });
+      }
+    } else {
+      if (rootSpec.roots.length === 0) {
+        return {
+          hierarchyRoot: null,
+          primaryRootNode: null,
+          nodes: [],
+          links: []
+        };
+      }
+      rootNodes = rootSpec.roots.map((seed) => {
+        const assignedId = seed.nodeId ?? idGenerator.getId(seed.familyId);
+        const n = {
+          id: assignedId,
+          rowId: `${rowPrefix}:0`,
+          generation: baseGeneration,
+          isRoot: markIsRoot && !!seed.isPrimary,
+          ...seed.indiId !== void 0 ? { indiId: seed.indiId } : {},
+          ...seed.spouseId !== void 0 ? { spouseId: seed.spouseId } : {},
+          familyId: seed.familyId,
+          expanders: {},
+          children: []
+        };
+        if (seed.isPrimary || primaryRootNode === null) {
+          primaryRootNode = n;
+        }
+        return n;
+      });
+    }
+    let hierarchyRoot;
+    if (rootNodes.length > 1) {
+      hierarchyRoot = {
+        id: "__DUMMY_ROOT__",
+        rowId: `${rowPrefix}:dummy`,
+        generation: baseGeneration - 1,
+        isRoot: false,
+        expanders: {},
+        children: [...rootNodes],
+        isDummyRoot: true
+      };
+    } else {
+      hierarchyRoot = rootNodes[0];
+    }
+    for (const rn of rootNodes) {
+      nodes.push(rn);
+    }
+    const stack = [];
+    const activePath = /* @__PURE__ */ new Set();
+    for (const rn of rootNodes) {
+      if (rn.familyId) {
+        const initialActive = [`f:${rn.familyId}`];
+        if (rn.indiId) initialActive.push(`p:${rn.indiId}`);
+        if (rn.spouseId) initialActive.push(`p:${rn.spouseId}`);
+        stack.push({
+          node: rn,
+          familyId: rn.familyId,
+          depth: 0,
+          pathKeys: initialActive
+        });
+      }
+    }
+    for (; ; ) {
+      const item = nextStackItem(stack, activePath);
+      if (!item) break;
+      const { node, familyId, depth } = item;
+      const validChildren = getValidChildren(graph, familyId, problems);
+      const nonCyclicChildren = [];
+      for (const childId of validChildren) {
+        if (activePath.has(`p:${childId}`)) {
+          problems.push({
+            code: "CYCLE_DETECTED",
+            message: `Cycle detected while expanding descendant "${childId}" of family "${familyId}".`,
+            entityId: childId
+          });
+        } else {
+          nonCyclicChildren.push(childId);
+        }
+      }
+      if (nonCyclicChildren.length === 0) {
+        continue;
+      }
+      if (maxGenerations !== void 0 && depth + 1 > maxGenerations) {
+        continue;
+      }
+      if (collapsed?.has(`${node.id}:children`)) {
+        node.expanders.children = "plus";
+        continue;
+      }
+      const childRowId = `${rowPrefix}:${depth + 1}`;
+      const childGen = baseGeneration + depth + 1;
+      for (const childId of nonCyclicChildren) {
+        const childNodes = createPersonMarriageNodes(
+          graph,
+          childId,
+          childRowId,
+          childGen,
+          false,
+          problems
+        );
+        const kept = [];
+        for (const cn of childNodes) {
+          if (cn.familyId) {
+            if (activePath.has(`f:${cn.familyId}`)) {
+              problems.push({
+                code: "CYCLE_DETECTED",
+                message: `Cycle detected on spouse family "${cn.familyId}" of "${childId}".`,
+                entityId: cn.familyId
+              });
+              continue;
+            }
+            cn.id = idGenerator.getId(cn.familyId);
+            stack.push({
+              node: cn,
+              familyId: cn.familyId,
+              depth: depth + 1,
+              pathKeys: [`p:${childId}`, `f:${cn.familyId}`]
+            });
+          } else {
+            cn.id = idGenerator.getId(childId);
+          }
+          kept.push(cn);
+        }
+        if (kept.length === 0) {
+          kept.push({
+            id: idGenerator.getId(childId),
+            rowId: childRowId,
+            generation: childGen,
+            isRoot: false,
+            indiId: childId,
+            expanders: {},
+            children: []
+          });
+        }
+        for (const cn of kept) {
+          node.children.push(cn);
+          nodes.push(cn);
+        }
+        const firstChildNode = kept[0];
+        links.push({
+          id: parentChildLinkId(node.id, firstChildNode.id),
+          kind: "parentChild",
+          fromNodeId: node.id,
+          fromSlot: "children",
+          toNodeId: firstChildNode.id,
+          toSlot: "indiParents",
+          childIndiId: childId
+        });
+        for (let i = 1; i < kept.length; i++) {
+          const curr = kept[i];
+          const prev = kept[i - 1];
+          links.push({
+            id: additionalMarriageLinkId(curr.id, prev.id),
+            kind: "additionalMarriage",
+            fromNodeId: curr.id,
+            fromSlot: "indiParents",
+            toNodeId: prev.id,
+            toSlot: "indiParents"
+          });
+        }
+      }
+      if (node.children.length > 0) {
+        node.expanders.children = "minus";
+      }
+    }
+    return {
+      hierarchyRoot,
+      primaryRootNode,
+      nodes,
+      links
+    };
+  }
+
+  // src/core/hourglass-layout.ts
+  function buildHourglassStage1(viewState, options) {
+    const { graph, problems } = options;
+    const maxAncestorGenerations = normalizeMaxGenerations(
+      options.maxAncestorGenerations
+    );
+    const maxDescendantGenerations = normalizeMaxGenerations(
+      options.maxDescendantGenerations
+    );
+    const { startIndi, collapsed } = viewState;
+    const baseGeneration = normalizeBaseGeneration(viewState.baseGeneration);
+    if (!graph.hasPerson(startIndi)) {
+      problems.push({
+        code: "MISSING_START_PERSON",
+        message: `Start person "${startIndi}" was not found in graph.`,
+        entityId: startIndi
+      });
+      return {
+        ancestorRoot: null,
+        descendantHierarchyRoot: null,
+        primaryRootId: null,
+        orderedNodes: [],
+        sizeInputs: [],
+        links: []
+      };
+    }
+    if (maxAncestorGenerations === 0) {
+      const descIdGen = new IdGenerator();
+      const desc = buildDescendantTree({
+        graph,
+        rootSpec: { kind: "person", personId: startIndi },
+        baseGeneration,
+        maxGenerations: maxDescendantGenerations,
+        collapsed,
+        idGenerator: descIdGen,
+        rowPrefix: "hourglass",
+        markIsRoot: true,
+        problems
+      });
+      const bfsNodes = collectBfsNodes(desc.hierarchyRoot);
+      return {
+        ancestorRoot: null,
+        descendantHierarchyRoot: desc.hierarchyRoot,
+        primaryRootId: desc.primaryRootNode?.id ?? null,
+        orderedNodes: bfsNodes,
+        sizeInputs: bfsNodes.map(toSizeInput),
+        links: desc.links
+      };
+    }
+    const descProblems = [];
+    const descResult = buildDescendantTree({
+      graph,
+      rootSpec: { kind: "person", personId: startIndi },
+      baseGeneration,
+      maxGenerations: maxDescendantGenerations,
+      collapsed,
+      idGenerator: new IdGenerator(),
+      rowPrefix: "hourglass",
+      markIsRoot: true,
+      problems: descProblems
+    });
+    const descRoot = descResult.primaryRootNode;
+    const validSpouseFamilies = getValidSpouseFamilies(graph, startIndi, []);
+    const firstFamId = validSpouseFamilies[0];
+    const [firstPartner, secondPartner] = firstFamId !== void 0 ? graph.getFamilyPartners(firstFamId) : [null, null];
+    const ancResult = buildAncestorTree({
+      graph,
+      rootSpec: firstFamId !== void 0 ? {
+        kind: "family",
+        familyId: firstFamId,
+        swapPartners: firstPartner !== startIndi && secondPartner === startIndi,
+        omitSpouseAncestors: validSpouseFamilies.length > 1
+      } : { kind: "person", personId: startIndi },
+      baseGeneration,
+      maxGenerations: maxAncestorGenerations,
+      collapsed,
+      idGenerator: new IdGenerator(descResult.nodes.map((n) => n.id)),
+      rootNodeId: descRoot.id,
+      rowPrefix: "hourglass",
+      problems
+    });
+    for (const problem of descProblems) {
+      problems.push(problem);
+    }
+    const ancRoot = ancResult.root;
+    if (ancRoot.expanders.indiParents !== void 0) {
+      descRoot.expanders.indiParents = ancRoot.expanders.indiParents;
+    }
+    if (ancRoot.expanders.spouseParents !== void 0) {
+      descRoot.expanders.spouseParents = ancRoot.expanders.spouseParents;
+    }
+    const ancBfs = collectBfsNodes(ancRoot);
+    const descBfs = collectBfsNodes(descResult.hierarchyRoot);
+    const orderedNodes = [...ancBfs.slice(1), ...descBfs];
+    const links = [...ancResult.links, ...descResult.links];
+    return {
+      ancestorRoot: ancRoot,
+      descendantHierarchyRoot: descResult.hierarchyRoot,
+      primaryRootId: descRoot.id,
+      orderedNodes,
+      sizeInputs: orderedNodes.map(toSizeInput),
+      links
+    };
+  }
+  function positionHourglassStage3(stage1, measured, theme) {
+    const positions = /* @__PURE__ */ new Map();
+    if (!stage1.primaryRootId) {
+      return positions;
+    }
+    const cleanMeasured = sanitizeMeasuredNodes(measured);
+    if (stage1.ancestorRoot) {
+      const ancTidy = toTidyNode(stage1.ancestorRoot, cleanMeasured);
+      const ancPos = layoutTidyTree(ancTidy, {
+        siblingSpacing: theme.siblingSpacing,
+        generationSpacing: theme.generationSpacing,
+        flipAlong: true,
+        anchorNodeId: stage1.primaryRootId
+      });
+      for (const [id2, pt] of ancPos.entries()) {
+        positions.set(id2, pt);
+      }
+    }
+    if (stage1.descendantHierarchyRoot) {
+      const descTidy = toTidyNode(stage1.descendantHierarchyRoot, cleanMeasured);
+      const descPos = layoutTidyTree(descTidy, {
+        siblingSpacing: theme.siblingSpacing,
+        generationSpacing: theme.generationSpacing,
+        flipAlong: false,
+        anchorNodeId: stage1.primaryRootId
+      });
+      for (const [id2, pt] of descPos.entries()) {
+        positions.set(id2, pt);
+      }
+    }
+    return positions;
+  }
+
+  // src/core/relatives-layout.ts
+  function createFilteredChildGraph(base, hiddenChildId) {
+    return {
+      hasPerson: (id2) => base.hasPerson(id2),
+      hasFamily: (id2) => base.hasFamily(id2),
+      getPersonParentFamily: (pid) => base.getPersonParentFamily(pid),
+      getPersonSpouseFamilies: (pid) => base.getPersonSpouseFamilies(pid),
+      getFamilyPartners: (fid) => base.getFamilyPartners(fid),
+      getFamilyChildren: (fid) => base.getFamilyChildren(fid).filter((cid) => cid !== hiddenChildId)
+    };
+  }
+  function buildAncestorBlockSeeds(graph, primaryNodeId, primaryFamId, husbId, wifeId, outerIsLeft, problems) {
+    const seenFamIds = /* @__PURE__ */ new Set([primaryFamId]);
+    const husbExtras = [];
+    const wifeExtras = [];
+    if (husbId && graph.hasPerson(husbId)) {
+      for (const fid of getValidSpouseFamilies(graph, husbId, problems)) {
+        if (seenFamIds.has(fid)) continue;
+        seenFamIds.add(fid);
+        const other = getSpouseOfPerson(graph, husbId, fid, problems);
+        if (outerIsLeft && other !== void 0) {
+          husbExtras.push({
+            seed: { familyId: fid, indiId: other, spouseId: husbId },
+            ownerId: husbId,
+            ownerSide: "spouse"
+          });
+        } else {
+          husbExtras.push({
+            seed: { familyId: fid, indiId: husbId, spouseId: other },
+            ownerId: husbId,
+            ownerSide: "indi"
+          });
+        }
+      }
+    }
+    if (wifeId && graph.hasPerson(wifeId)) {
+      for (const fid of getValidSpouseFamilies(graph, wifeId, problems)) {
+        if (seenFamIds.has(fid)) continue;
+        seenFamIds.add(fid);
+        const other = getSpouseOfPerson(graph, wifeId, fid, problems);
+        if (!outerIsLeft && other !== void 0) {
+          wifeExtras.push({
+            seed: { familyId: fid, indiId: wifeId, spouseId: other },
+            ownerId: wifeId,
+            ownerSide: "indi"
+          });
+        } else if (other !== void 0) {
+          wifeExtras.push({
+            seed: { familyId: fid, indiId: other, spouseId: wifeId },
+            ownerId: wifeId,
+            ownerSide: "spouse"
+          });
+        } else {
+          wifeExtras.push({
+            seed: { familyId: fid, indiId: wifeId },
+            ownerId: wifeId,
+            ownerSide: "indi"
+          });
+        }
+      }
+    }
+    const primarySeed = {
+      familyId: primaryFamId,
+      indiId: husbId,
+      spouseId: wifeId,
+      isPrimary: true,
+      nodeId: primaryNodeId
+    };
+    if (husbExtras.length === 0 && wifeExtras.length === 0) {
+      return { seeds: [primarySeed], owners: [null] };
+    }
+    if (outerIsLeft) {
+      const orderedExtras2 = [...wifeExtras, ...husbExtras.reverse()];
+      return {
+        seeds: [...orderedExtras2.map((e) => e.seed), primarySeed],
+        owners: [
+          ...orderedExtras2.map((e) => ({
+            ownerId: e.ownerId,
+            ownerSide: e.ownerSide
+          })),
+          null
+        ]
+      };
+    }
+    const orderedExtras = [...wifeExtras, ...husbExtras];
+    return {
+      seeds: [primarySeed, ...orderedExtras.map((e) => e.seed)],
+      owners: [
+        null,
+        ...orderedExtras.map((e) => ({
+          ownerId: e.ownerId,
+          ownerSide: e.ownerSide
+        }))
+      ]
+    };
+  }
+  function buildRelativesStage1(viewState, options) {
+    const { graph, problems } = options;
+    const maxAncestorGenerations = normalizeMaxGenerations(
+      options.maxAncestorGenerations
+    );
+    const maxDescendantGenerations = normalizeMaxGenerations(
+      options.maxDescendantGenerations
+    );
+    const { startIndi, collapsed } = viewState;
+    const baseGeneration = normalizeBaseGeneration(viewState.baseGeneration);
+    if (!graph.hasPerson(startIndi)) {
+      problems.push({
+        code: "MISSING_START_PERSON",
+        message: `Start person "${startIndi}" was not found in graph.`,
+        entityId: startIndi
+      });
+      return {
+        focusHierarchyRoot: null,
+        focusPrimaryRoot: null,
+        postOrderBlocks: [],
+        blocksBySkeletonId: /* @__PURE__ */ new Map(),
+        orderedNodes: [],
+        sizeInputs: [],
+        links: []
+      };
+    }
+    const chartIdGen = new IdGenerator();
+    const focusDesc = buildDescendantTree({
+      graph,
+      rootSpec: { kind: "person", personId: startIndi },
+      baseGeneration,
+      maxGenerations: maxDescendantGenerations,
+      collapsed,
+      idGenerator: chartIdGen,
+      rowPrefix: "rel:focus",
+      markIsRoot: true,
+      problems
+    });
+    const focusNodes = collectBfsNodes(focusDesc.hierarchyRoot);
+    const allLinks = [...focusDesc.links];
+    if (maxAncestorGenerations === 0 || !focusDesc.primaryRootNode) {
+      return {
+        focusHierarchyRoot: focusDesc.hierarchyRoot,
+        focusPrimaryRoot: focusDesc.primaryRootNode,
+        postOrderBlocks: [],
+        blocksBySkeletonId: /* @__PURE__ */ new Map(),
+        orderedNodes: focusNodes,
+        sizeInputs: focusNodes.map(toSizeInput),
+        links: allLinks
+      };
+    }
+    const validSpouseFamilies = getValidSpouseFamilies(graph, startIndi, []);
+    const firstFamId = validSpouseFamilies[0];
+    const [firstPartner, secondPartner] = firstFamId !== void 0 ? graph.getFamilyPartners(firstFamId) : [null, null];
+    const ancSkeleton = buildAncestorTree({
+      graph,
+      rootSpec: firstFamId !== void 0 ? {
+        kind: "family",
+        familyId: firstFamId,
+        swapPartners: firstPartner !== startIndi && secondPartner === startIndi,
+        omitSpouseAncestors: validSpouseFamilies.length > 1
+      } : { kind: "person", personId: startIndi },
+      baseGeneration,
+      maxGenerations: maxAncestorGenerations,
+      collapsed,
+      retainParentlessFamilies: true,
+      idGenerator: chartIdGen,
+      rootNodeId: focusDesc.primaryRootNode.id,
+      rowPrefix: "rel:skel",
+      problems
+    });
+    if (!ancSkeleton.root) {
+      return {
+        focusHierarchyRoot: focusDesc.hierarchyRoot,
+        focusPrimaryRoot: focusDesc.primaryRootNode,
+        postOrderBlocks: [],
+        blocksBySkeletonId: /* @__PURE__ */ new Map(),
+        orderedNodes: focusNodes,
+        sizeInputs: focusNodes.map(toSizeInput),
+        links: allLinks
+      };
+    }
+    if (ancSkeleton.root.expanders.indiParents !== void 0) {
+      focusDesc.primaryRootNode.expanders.indiParents = ancSkeleton.root.expanders.indiParents;
+    }
+    if (ancSkeleton.root.expanders.spouseParents !== void 0) {
+      focusDesc.primaryRootNode.expanders.spouseParents = ancSkeleton.root.expanders.spouseParents;
+    }
+    const slotBySkeletonEdge = /* @__PURE__ */ new Map();
+    const indiChildBySkeletonId = /* @__PURE__ */ new Map();
+    const spouseChildBySkeletonId = /* @__PURE__ */ new Map();
+    for (const l of ancSkeleton.links) {
+      if (l.kind === "parentChild" && (l.toSlot === "indiParents" || l.toSlot === "spouseParents")) {
+        slotBySkeletonEdge.set(`${l.toNodeId}->${l.fromNodeId}`, l.toSlot);
+        if (l.toSlot === "indiParents") {
+          indiChildBySkeletonId.set(l.toNodeId, l.fromNodeId);
+        } else {
+          spouseChildBySkeletonId.set(l.toNodeId, l.fromNodeId);
+        }
+      }
+    }
+    const metaMap = /* @__PURE__ */ new Map();
+    const topDownTodo = [{ sNode: ancSkeleton.root, parent: null, depth: 0 }];
+    while (topDownTodo.length > 0) {
+      const { sNode, parent, depth } = topDownTodo.pop();
+      if (parent) {
+        const slot = slotBySkeletonEdge.get(`${parent.id}->${sNode.id}`) ?? "indiParents";
+        const parentMeta = metaMap.get(parent.id);
+        const left = parentMeta && !parentMeta.middle ? parentMeta.left : slot === "indiParents";
+        const middle = (!parentMeta || parentMeta.middle) && parent.children.length === 1;
+        metaMap.set(sNode.id, {
+          node: sNode,
+          parent,
+          parentSlot: slot,
+          depth,
+          left,
+          middle
+        });
+      }
+      for (let i = sNode.children.length - 1; i >= 0; i--) {
+        topDownTodo.push({
+          sNode: sNode.children[i],
+          parent: sNode,
+          depth: depth + 1
+        });
+      }
+    }
+    const postOrderBlocks = [];
+    const blocksBySkeletonId = /* @__PURE__ */ new Map();
+    let blockCounter = 0;
+    const buildBlock = (sNode) => {
+      const meta = metaMap.get(sNode.id);
+      if (!meta || !meta.parent || !sNode.familyId) return;
+      const directChildId = meta.parentSlot === "spouseParents" ? meta.parent.spouseId : meta.parent.indiId;
+      const filteredGraph = createFilteredChildGraph(graph, directChildId);
+      const outerIsLeft = meta.left;
+      const { seeds, owners } = buildAncestorBlockSeeds(
+        graph,
+        sNode.id,
+        sNode.familyId,
+        sNode.indiId,
+        sNode.spouseId,
+        outerIsLeft,
+        problems
+      );
+      const blockGen = baseGeneration - meta.depth;
+      const blockPrefix = `rel:b${blockCounter++}`;
+      const descBlock = buildDescendantTree({
+        graph: filteredGraph,
+        rootSpec: { kind: "customRoots", roots: seeds },
+        baseGeneration: blockGen,
+        // This subtree starts meta.depth generations above the selected root.
+        maxGenerations: maxDescendantGenerations !== void 0 ? maxDescendantGenerations + meta.depth : void 0,
+        collapsed,
+        idGenerator: chartIdGen,
+        rowPrefix: blockPrefix,
+        markIsRoot: false,
+        problems
+      });
+      if (!descBlock.hierarchyRoot || !descBlock.primaryRootNode) return;
+      if (sNode.expanders.indiParents !== void 0) {
+        descBlock.primaryRootNode.expanders.indiParents = sNode.expanders.indiParents;
+      }
+      if (sNode.expanders.spouseParents !== void 0) {
+        descBlock.primaryRootNode.expanders.spouseParents = sNode.expanders.spouseParents;
+      }
+      const rootRowNodes = descBlock.hierarchyRoot.isDummyRoot ? descBlock.hierarchyRoot.children : [descBlock.hierarchyRoot];
+      const primaryIdx = rootRowNodes.indexOf(descBlock.primaryRootNode);
+      const extraRootsOuterLeft = primaryIdx > 0 ? rootRowNodes.slice(0, primaryIdx) : [];
+      const extraRootsOuterRight = primaryIdx >= 0 && primaryIdx < rootRowNodes.length - 1 ? rootRowNodes.slice(primaryIdx + 1) : [];
+      if (rootRowNodes.length > 1 && primaryIdx !== -1) {
+        const indicesByOwner = /* @__PURE__ */ new Map();
+        for (let idx = 0; idx < rootRowNodes.length; idx++) {
+          const info = owners[idx];
+          if (!info) continue;
+          const list = indicesByOwner.get(info.ownerId) ?? [];
+          const slot = info.ownerSide === "spouse" ? "spouseParents" : "indiParents";
+          list.push({ idx, slot });
+          indicesByOwner.set(info.ownerId, list);
+        }
+        for (const [ownerId, list] of indicesByOwner.entries()) {
+          const primarySlot = ownerId === sNode.spouseId ? "spouseParents" : "indiParents";
+          list.push({ idx: primaryIdx, slot: primarySlot });
+          list.sort((a, b) => a.idx - b.idx);
+        }
+        let hopRank = 1;
+        for (const [, chain] of indicesByOwner.entries()) {
+          for (let k = 1; k < chain.length; k++) {
+            const leftItem = chain[k - 1];
+            const rightItem = chain[k];
+            const leftNode = rootRowNodes[leftItem.idx];
+            const rightNode = rootRowNodes[rightItem.idx];
+            const adjacent = rightItem.idx === leftItem.idx + 1;
+            const leftFacingPartner = leftNode.spouseId ?? leftNode.indiId;
+            const rightFacingPartner = rightNode.indiId ?? rightNode.spouseId;
+            const directlyFacing = adjacent && leftFacingPartner !== void 0 && leftFacingPartner === rightFacingPartner;
+            const needsHop = !directlyFacing;
+            const hopOffset = needsHop ? 6 * hopRank++ : void 0;
+            allLinks.push({
+              id: additionalMarriageLinkId(rightNode.id, leftNode.id),
+              kind: "additionalMarriage",
+              fromNodeId: rightNode.id,
+              fromSlot: rightItem.slot,
+              toNodeId: leftNode.id,
+              toSlot: leftItem.slot,
+              ...hopOffset !== void 0 ? { hopOffset } : {}
+            });
+          }
+        }
+      }
+      for (const link of descBlock.links) {
+        allLinks.push(link);
+      }
+      const bfsNodes = collectBfsNodes(descBlock.hierarchyRoot);
+      const descriptor = {
+        skeletonId: sNode.id,
+        parentSkeletonId: meta.parent.id === ancSkeleton.root.id ? null : meta.parent.id,
+        parentSlot: meta.parentSlot,
+        depth: meta.depth,
+        left: meta.left,
+        middle: meta.middle,
+        hierarchyRoot: descBlock.hierarchyRoot,
+        primaryRootNode: descBlock.primaryRootNode,
+        bfsNodes,
+        extraRootsOuterLeft,
+        extraRootsOuterRight,
+        indiParentSkeletonId: indiChildBySkeletonId.get(sNode.id),
+        spouseParentSkeletonId: spouseChildBySkeletonId.get(sNode.id)
+      };
+      postOrderBlocks.push(descriptor);
+      blocksBySkeletonId.set(sNode.id, descriptor);
+    };
+    const postOrderTodo = [
+      { sNode: ancSkeleton.root, next: 0 }
+    ];
+    while (postOrderTodo.length > 0) {
+      const top = postOrderTodo[postOrderTodo.length - 1];
+      if (top.next < top.sNode.children.length) {
+        postOrderTodo.push({ sNode: top.sNode.children[top.next++], next: 0 });
+      } else {
+        postOrderTodo.pop();
+        buildBlock(top.sNode);
+      }
+    }
+    for (const blk of postOrderBlocks) {
+      const childTargetNode = blk.parentSkeletonId === null ? focusDesc.primaryRootNode : blocksBySkeletonId.get(blk.parentSkeletonId)?.primaryRootNode;
+      if (!childTargetNode) continue;
+      const childPersonId = blk.parentSlot === "spouseParents" ? childTargetNode.spouseId : childTargetNode.indiId;
+      allLinks.push({
+        id: parentChildLinkId(blk.primaryRootNode.id, childTargetNode.id),
+        kind: "parentChild",
+        fromNodeId: blk.primaryRootNode.id,
+        fromSlot: "children",
+        toNodeId: childTargetNode.id,
+        toSlot: blk.parentSlot,
+        ...childPersonId !== void 0 ? { childIndiId: childPersonId } : {}
+      });
+    }
+    const orderedNodes = [...focusNodes];
+    for (const blk of postOrderBlocks) {
+      for (const node of blk.bfsNodes) {
+        orderedNodes.push(node);
+      }
+    }
+    return {
+      focusHierarchyRoot: focusDesc.hierarchyRoot,
+      focusPrimaryRoot: focusDesc.primaryRootNode,
+      focusIndiParentSkeletonId: indiChildBySkeletonId.get(ancSkeleton.root.id),
+      focusSpouseParentSkeletonId: spouseChildBySkeletonId.get(
+        ancSkeleton.root.id
+      ),
+      postOrderBlocks,
+      blocksBySkeletonId,
+      orderedNodes,
+      sizeInputs: orderedNodes.map(toSizeInput),
+      links: allLinks
+    };
+  }
+  function computeSubtreeBounds(nodes, positions, measured) {
+    let minAcross = Infinity;
+    let maxAcross = -Infinity;
+    let minAlong = Infinity;
+    let maxAlong = -Infinity;
+    for (const n of nodes) {
+      const pos = positions.get(n.id) ?? { along: 0, across: 0 };
+      const ext = measured.get(n.id)?.extents ?? ZERO_EXTENTS;
+      if (pos.across - ext.acrossBefore < minAcross) {
+        minAcross = pos.across - ext.acrossBefore;
+      }
+      if (pos.across + ext.acrossAfter > maxAcross) {
+        maxAcross = pos.across + ext.acrossAfter;
+      }
+      if (pos.along - ext.alongBefore < minAlong) {
+        minAlong = pos.along - ext.alongBefore;
+      }
+      if (pos.along + ext.alongAfter > maxAlong) {
+        maxAlong = pos.along + ext.alongAfter;
+      }
+    }
+    if (!Number.isFinite(minAcross) || !Number.isFinite(maxAcross) || !Number.isFinite(minAlong) || !Number.isFinite(maxAlong)) {
+      return { width: 0, height: 0, originAcross: 0, originAlong: 0 };
+    }
+    return {
+      width: maxAcross - minAcross,
+      height: maxAlong - minAlong,
+      originAcross: -minAcross,
+      originAlong: -minAlong
+    };
+  }
+  function positionRelativesStage3(stage1, rawMeasured, theme) {
+    const siblingSpacing = Number.isFinite(theme.siblingSpacing) ? theme.siblingSpacing : 0;
+    const generationSpacing = Number.isFinite(theme.generationSpacing) ? theme.generationSpacing : 0;
+    const measured = sanitizeMeasuredNodes(rawMeasured);
+    const finalPositions = /* @__PURE__ */ new Map();
+    if (!stage1.focusHierarchyRoot || !stage1.focusPrimaryRoot) {
+      return finalPositions;
+    }
+    const focusPos = layoutTidyTree(
+      toTidyNode(stage1.focusHierarchyRoot, measured),
+      {
+        siblingSpacing,
+        generationSpacing,
+        flipAlong: false,
+        anchorNodeId: stage1.focusPrimaryRoot.id
+      }
+    );
+    for (const [id2, pt] of focusPos.entries()) {
+      finalPositions.set(id2, pt);
+    }
+    if (stage1.postOrderBlocks.length === 0) {
+      return finalPositions;
+    }
+    const focusMeasured = measured.get(stage1.focusPrimaryRoot.id);
+    const focusExt = focusMeasured?.extents ?? ZERO_EXTENTS;
+    const focusBboxCenterAcross = (focusExt.acrossAfter - focusExt.acrossBefore) / 2;
+    const metricsBySkeletonId = /* @__PURE__ */ new Map();
+    for (const blk of stage1.postOrderBlocks) {
+      const pos = layoutTidyTree(toTidyNode(blk.hierarchyRoot, measured), {
+        siblingSpacing,
+        generationSpacing,
+        flipAlong: false,
+        anchorNodeId: blk.primaryRootNode.id
+      });
+      const bounds = computeSubtreeBounds(blk.bfsNodes, pos, measured);
+      let parentAlongHeight = 0;
+      for (const childSkelId of [
+        blk.indiParentSkeletonId,
+        blk.spouseParentSkeletonId
+      ]) {
+        if (!childSkelId) continue;
+        const childMetrics = metricsBySkeletonId.get(childSkelId);
+        if (childMetrics) {
+          parentAlongHeight += childMetrics.totalAlongHeight + generationSpacing;
+        }
+      }
+      metricsBySkeletonId.set(blk.skeletonId, {
+        positions: pos,
+        width: bounds.width,
+        totalAlongHeight: bounds.height + parentAlongHeight,
+        anchorAcrossInBox: bounds.originAcross,
+        anchorAlongInBox: bounds.originAlong + parentAlongHeight
+      });
+    }
+    const placeTodo = [
+      {
+        thisNodeId: stage1.focusPrimaryRoot.id,
+        isFocusOrMiddle: true,
+        indiSkelId: stage1.focusIndiParentSkeletonId,
+        spouseSkelId: stage1.focusSpouseParentSkeletonId
+      }
+    ];
+    while (placeTodo.length > 0) {
+      const { thisNodeId, isFocusOrMiddle, indiSkelId, spouseSkelId } = placeTodo.pop();
+      const thisPos = finalPositions.get(thisNodeId) ?? { along: 0, across: 0 };
+      const thisM = measured.get(thisNodeId);
+      const thisExt = thisM?.extents ?? ZERO_EXTENTS;
+      const indiAnchorAcross = thisM?.anchors.indiParents.across ?? 0;
+      const spouseAnchorAcross = thisM?.anchors.spouseParents.across ?? 0;
+      const indiBlk = indiSkelId ? stage1.blocksBySkeletonId.get(indiSkelId) : void 0;
+      const spouseBlk = spouseSkelId ? stage1.blocksBySkeletonId.get(spouseSkelId) : void 0;
+      const indiMetrics = indiSkelId ? metricsBySkeletonId.get(indiSkelId) : void 0;
+      const spouseMetrics = spouseSkelId ? metricsBySkeletonId.get(spouseSkelId) : void 0;
+      const clampAgainstOuterExtras = (blk, candidateSeamAcross, pExt) => {
+        let clamped = candidateSeamAcross;
+        if (blk.extraRootsOuterLeft.length > 0) {
+          const adjLeft = blk.extraRootsOuterLeft[blk.extraRootsOuterLeft.length - 1];
+          const adjPos = finalPositions.get(adjLeft.id);
+          const adjExt = measured.get(adjLeft.id)?.extents ?? ZERO_EXTENTS;
+          if (adjPos) {
+            const minAllowed = adjPos.across + adjExt.acrossAfter + siblingSpacing + pExt.acrossBefore;
+            clamped = Math.max(clamped, minAllowed);
+          }
+        }
+        if (blk.extraRootsOuterRight.length > 0) {
+          const adjRight = blk.extraRootsOuterRight[0];
+          const adjPos = finalPositions.get(adjRight.id);
+          const adjExt = measured.get(adjRight.id)?.extents ?? ZERO_EXTENTS;
+          if (adjPos) {
+            const maxAllowed = adjPos.across - adjExt.acrossBefore - siblingSpacing - pExt.acrossAfter;
+            clamped = Math.min(clamped, maxAllowed);
+          }
+        }
+        return clamped;
+      };
+      if (indiBlk && indiMetrics) {
+        const spouseTreeAlong = spouseMetrics ? spouseMetrics.totalAlongHeight + generationSpacing : 0;
+        const dAcross = thisPos.across + indiAnchorAcross + indiMetrics.anchorAcrossInBox + (indiBlk.left ? -indiMetrics.width - siblingSpacing : siblingSpacing);
+        const dAlong = thisPos.along - thisExt.alongBefore - indiMetrics.totalAlongHeight - (indiBlk.left ? generationSpacing : spouseTreeAlong + generationSpacing) + indiMetrics.anchorAlongInBox;
+        for (const [id2, pt] of indiMetrics.positions.entries()) {
+          finalPositions.set(id2, {
+            along: pt.along + dAlong,
+            across: pt.across + dAcross
+          });
+        }
+        const pId = indiBlk.primaryRootNode.id;
+        const pM = measured.get(pId);
+        const pExt = pM?.extents ?? ZERO_EXTENTS;
+        const pChildAnchorAcross = pM?.anchors.children.across ?? 0;
+        const idealSeam = thisPos.across + indiAnchorAcross - pChildAnchorAcross;
+        let newPSeam;
+        if (indiBlk.middle) {
+          newPSeam = focusBboxCenterAcross + (pExt.acrossBefore - pExt.acrossAfter) / 2;
+        } else if (isFocusOrMiddle) {
+          newPSeam = thisPos.across - siblingSpacing / 2 - pExt.acrossAfter;
+        } else if (indiBlk.left) {
+          const maxAllowed = thisPos.across + spouseAnchorAcross - siblingSpacing - pExt.acrossAfter;
+          newPSeam = Math.min(maxAllowed, idealSeam);
+        } else {
+          const minAllowed = thisPos.across - thisExt.acrossBefore + pExt.acrossBefore;
+          newPSeam = Math.max(minAllowed, idealSeam);
+        }
+        newPSeam = clampAgainstOuterExtras(indiBlk, newPSeam, pExt);
+        const curP = finalPositions.get(pId);
+        finalPositions.set(pId, { along: curP.along, across: newPSeam });
+      }
+      if (spouseBlk && spouseMetrics) {
+        const indiTreeAlong = indiMetrics ? indiMetrics.totalAlongHeight + generationSpacing : 0;
+        const dAcross = thisPos.across + spouseAnchorAcross + spouseMetrics.anchorAcrossInBox + (spouseBlk.left ? -spouseMetrics.width - siblingSpacing : siblingSpacing);
+        const dAlong = thisPos.along - thisExt.alongBefore - spouseMetrics.totalAlongHeight - (spouseBlk.left ? indiTreeAlong + generationSpacing : generationSpacing) + spouseMetrics.anchorAlongInBox;
+        for (const [id2, pt] of spouseMetrics.positions.entries()) {
+          finalPositions.set(id2, {
+            along: pt.along + dAlong,
+            across: pt.across + dAcross
+          });
+        }
+        const pId = spouseBlk.primaryRootNode.id;
+        const pM = measured.get(pId);
+        const pExt = pM?.extents ?? ZERO_EXTENTS;
+        const pChildAnchorAcross = pM?.anchors.children.across ?? 0;
+        const idealSeam = thisPos.across + spouseAnchorAcross - pChildAnchorAcross;
+        let newPSeam;
+        if (spouseBlk.middle) {
+          newPSeam = focusBboxCenterAcross + (pExt.acrossBefore - pExt.acrossAfter) / 2;
+        } else if (isFocusOrMiddle) {
+          newPSeam = thisPos.across + siblingSpacing / 2 + pExt.acrossBefore;
+        } else if (spouseBlk.left) {
+          const maxAllowed = thisPos.across + thisExt.acrossAfter - pExt.acrossAfter;
+          newPSeam = Math.min(maxAllowed, idealSeam);
+        } else {
+          const minAllowed = thisPos.across + indiAnchorAcross + siblingSpacing + pExt.acrossBefore;
+          newPSeam = Math.max(minAllowed, idealSeam);
+        }
+        newPSeam = clampAgainstOuterExtras(spouseBlk, newPSeam, pExt);
+        const curP = finalPositions.get(pId);
+        finalPositions.set(pId, { along: curP.along, across: newPSeam });
+      }
+      if (spouseBlk) {
+        placeTodo.push({
+          thisNodeId: spouseBlk.primaryRootNode.id,
+          isFocusOrMiddle: spouseBlk.middle,
+          indiSkelId: spouseBlk.indiParentSkeletonId,
+          spouseSkelId: spouseBlk.spouseParentSkeletonId
+        });
+      }
+      if (indiBlk) {
+        placeTodo.push({
+          thisNodeId: indiBlk.primaryRootNode.id,
+          isFocusOrMiddle: indiBlk.middle,
+          indiSkelId: indiBlk.indiParentSkeletonId,
+          spouseSkelId: indiBlk.spouseParentSkeletonId
+        });
+      }
+    }
+    return finalPositions;
+  }
+
+  // src/core/layout.ts
+  var DEFAULT_CORE_THEME = {
+    fontFamily: "Montserrat, verdana, arial, sans-serif",
+    siblingSpacing: 15,
+    generationSpacing: 34,
+    margin: 15,
+    linkColor: "#000000",
+    linkStrokeWidth: 1,
+    additionalMarriageDash: "2"
+  };
+  function assignDefined(target, source) {
+    if (!source || typeof source !== "object" || Array.isArray(source)) {
+      return target;
+    }
+    for (const [key, value] of Object.entries(source)) {
+      if (value !== void 0 && key !== "__proto__") {
+        target[key] = value;
+      }
+    }
+    return target;
+  }
+  function sanitizeMargin(margin, fallback) {
+    const cloneFallback = () => typeof fallback === "object" && fallback !== null ? { ...fallback } : fallback;
+    if (typeof margin === "number") {
+      return Number.isFinite(margin) ? margin : cloneFallback();
+    }
+    if (!margin || typeof margin !== "object" || Array.isArray(margin)) {
+      return cloneFallback();
+    }
+    const fb = normalizeMargin(fallback);
+    const raw = margin;
+    const side = (v, f) => typeof v === "number" && Number.isFinite(v) ? v : f;
+    return {
+      top: side(raw.top, fb.top),
+      right: side(raw.right, fb.right),
+      bottom: side(raw.bottom, fb.bottom),
+      left: side(raw.left, fb.left)
+    };
+  }
+  function sanitizeCoreSpacing(theme, fallback) {
+    if (!Number.isFinite(theme.siblingSpacing)) {
+      theme.siblingSpacing = fallback.siblingSpacing;
+    }
+    if (!Number.isFinite(theme.generationSpacing)) {
+      theme.generationSpacing = fallback.generationSpacing;
+    }
+    if (!Number.isFinite(theme.linkStrokeWidth) || theme.linkStrokeWidth < 0) {
+      theme.linkStrokeWidth = fallback.linkStrokeWidth;
+    }
+    theme.margin = sanitizeMargin(theme.margin, fallback.margin);
+  }
+  function normalizeMargin(margin) {
+    const fallback = DEFAULT_CORE_THEME.margin;
+    if (typeof margin === "number") {
+      const m = Number.isFinite(margin) ? margin : fallback;
+      return { top: m, right: m, bottom: m, left: m };
+    }
+    if (!margin || typeof margin !== "object") {
+      return {
+        top: fallback,
+        right: fallback,
+        bottom: fallback,
+        left: fallback
+      };
+    }
+    const side = (v) => typeof v === "number" && Number.isFinite(v) ? v : fallback;
+    return {
+      top: side(margin.top),
+      right: side(margin.right),
+      bottom: side(margin.bottom),
+      left: side(margin.left)
+    };
+  }
+  function resolveChartTheme(config) {
+    const theme = { ...DEFAULT_CORE_THEME };
+    assignDefined(theme, config.nodePlugin.defaultTheme);
+    for (const layer of config.layers ?? []) {
+      assignDefined(theme, layer.defaultTheme);
+    }
+    sanitizeCoreSpacing(theme, DEFAULT_CORE_THEME);
+    const defaults2 = { ...theme };
+    assignDefined(theme, config.theme);
+    sanitizeCoreSpacing(theme, defaults2);
+    return theme;
+  }
+  function cleanZero2(n) {
+    return Object.is(n, -0) ? 0 : n;
+  }
+  function buildLayoutNodes(builtNodes, measured, positions, direction) {
+    return builtNodes.map((bNode) => {
+      const m = sanitizeMeasuredNode(measured.get(bNode.id));
+      const ext = m.extents;
+      const rawPos = positions.get(bNode.id);
+      const pos = rawPos && Number.isFinite(rawPos.along) && Number.isFinite(rawPos.across) ? rawPos : { along: 0, across: 0 };
+      const screenOrigin = projectPoint(pos, direction);
+      const bounds = projectExtents(ext, direction);
+      const anchors = {};
+      const expanderAnchors = {};
+      for (const slot of SLOTS) {
+        const a = m.anchors[slot];
+        anchors[slot] = projectPoint(a, direction);
+        const expA = m.expanderAnchors?.[slot] ?? a;
+        expanderAnchors[slot] = projectPoint(expA, direction);
+      }
+      const regions = m.regions.map((r) => projectRegion(r, direction));
+      const layoutNode = {
+        id: bNode.id,
+        generation: bNode.generation,
+        isRoot: bNode.isRoot,
+        ...bNode.indiId !== void 0 ? { indiId: bNode.indiId } : {},
+        ...bNode.spouseId !== void 0 ? { spouseId: bNode.spouseId } : {},
+        ...bNode.familyId !== void 0 ? { familyId: bNode.familyId } : {},
+        x: screenOrigin.x,
+        y: screenOrigin.y,
+        bounds,
+        extents: { ...ext },
+        anchors,
+        expanderAnchors,
+        expanders: { ...bNode.expanders },
+        regions
+      };
+      return layoutNode;
+    });
+  }
+  function uniqueProblems(problems) {
+    const seen = /* @__PURE__ */ new Set();
+    return problems.filter((problem) => {
+      const key = JSON.stringify([
+        problem.code,
+        problem.entityId ?? null,
+        problem.message
+      ]);
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  }
+  function checkConfig(config) {
+    if (!config || typeof config !== "object") {
+      throw new Error(
+        "A chart needs a config: { graph, chart, nodePlugin, ... }."
+      );
+    }
+    const { graph, nodePlugin } = config;
+    if (!graph || typeof graph.hasPerson !== "function") {
+      throw new Error(
+        "ChartConfig.graph has to implement FamilyGraph. Wrap plain { indis, fams } data with createModelGraph()."
+      );
+    }
+    if (!nodePlugin || typeof nodePlugin.sizeNodes !== "function") {
+      throw new Error(
+        "ChartConfig.nodePlugin is missing. Pass a node plug-in, e.g. createSimpleNodePlugin({ model })."
+      );
+    }
+  }
+  function checkViewState(viewState) {
+    if (!viewState || typeof viewState !== "object" || typeof viewState.startIndi !== "string") {
+      throw new Error(
+        "A layout needs a viewState with a start person id: { startIndi }."
+      );
+    }
+    const { collapsed } = viewState;
+    if (collapsed !== void 0 && (!collapsed || typeof collapsed.has !== "function")) {
+      throw new Error(
+        "ViewState.collapsed has to be a Set of expander keys (see expanderKey())."
+      );
+    }
+  }
+  function computeLayout(viewState, config) {
+    checkConfig(config);
+    checkViewState(viewState);
+    const direction = config.direction ?? "down";
+    const theme = resolveChartTheme(config);
+    const measurer = config.textMeasurer ?? createCanvasTextMeasurer();
+    const allProblems = [];
+    let orderedNodes = [];
+    let links = [];
+    let measured = /* @__PURE__ */ new Map();
+    let positions = /* @__PURE__ */ new Map();
+    if (config.chart === "hourglass") {
+      const stage1 = buildHourglassStage1(viewState, {
+        graph: config.graph,
+        maxAncestorGenerations: config.maxAncestorGenerations,
+        maxDescendantGenerations: config.maxDescendantGenerations,
+        problems: allProblems
+      });
+      orderedNodes = stage1.orderedNodes;
+      links = stage1.links;
+      if (stage1.sizeInputs.length > 0) {
+        measured = sanitizeMeasuredNodes(
+          config.nodePlugin.sizeNodes(stage1.sizeInputs, {
+            direction,
+            theme,
+            measurer,
+            problems: allProblems
+          })
+        );
+        positions = positionHourglassStage3(stage1, measured, theme);
+      }
+    } else {
+      const stage1 = buildRelativesStage1(viewState, {
+        graph: config.graph,
+        maxAncestorGenerations: config.maxAncestorGenerations,
+        maxDescendantGenerations: config.maxDescendantGenerations,
+        problems: allProblems
+      });
+      orderedNodes = stage1.orderedNodes;
+      links = stage1.links;
+      if (stage1.sizeInputs.length > 0) {
+        measured = sanitizeMeasuredNodes(
+          config.nodePlugin.sizeNodes(stage1.sizeInputs, {
+            direction,
+            theme,
+            measurer,
+            problems: allProblems
+          })
+        );
+        positions = positionRelativesStage3(stage1, measured, theme);
+      }
+    }
+    const problems = uniqueProblems(allProblems);
+    if (orderedNodes.length === 0) {
+      return {
+        direction,
+        size: [0, 0],
+        origin: [0, 0],
+        nodes: [],
+        links: [],
+        problems
+      };
+    }
+    const nodes = buildLayoutNodes(orderedNodes, measured, positions, direction);
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+    for (const n of nodes) {
+      const x0 = n.x + n.bounds.x;
+      const y0 = n.y + n.bounds.y;
+      const x1 = x0 + n.bounds.width;
+      const y1 = y0 + n.bounds.height;
+      if (x0 < minX) minX = x0;
+      if (y0 < minY) minY = y0;
+      if (x1 > maxX) maxX = x1;
+      if (y1 > maxY) maxY = y1;
+    }
+    let nodeMap;
+    const horizontal = isHorizontalDirection(direction);
+    const sign = getAlongSign(direction);
+    const halfStroke = theme.linkStrokeWidth / 2;
+    for (const link of links) {
+      if (link.kind !== "additionalMarriage" || !link.hopOffset || link.hopOffset <= 0 || !Number.isFinite(link.hopOffset)) {
+        continue;
+      }
+      if (!nodeMap) {
+        nodeMap = new Map(nodes.map((n) => [n.id, n]));
+      }
+      const fromNode = nodeMap.get(link.fromNodeId);
+      const toNode = nodeMap.get(link.toNodeId);
+      if (!fromNode || !toNode) continue;
+      if (horizontal) {
+        const hopX = fromNode.x + fromNode.anchors[link.fromSlot].x - sign * link.hopOffset;
+        if (hopX - halfStroke < minX) minX = hopX - halfStroke;
+        if (hopX + halfStroke > maxX) maxX = hopX + halfStroke;
+      } else {
+        const hopY = fromNode.y + fromNode.anchors[link.fromSlot].y - sign * link.hopOffset;
+        if (hopY - halfStroke < minY) minY = hopY - halfStroke;
+        if (hopY + halfStroke > maxY) maxY = hopY + halfStroke;
+      }
+    }
+    if (config.layers) {
+      const layerInput = { nodes, links, direction };
+      for (const layer of config.layers) {
+        const lb = layer.getBounds?.(layerInput, { theme, measurer });
+        if (lb && Number.isFinite(lb.x) && Number.isFinite(lb.y) && Number.isFinite(lb.width) && Number.isFinite(lb.height)) {
+          const w = Math.max(0, lb.width);
+          const h = Math.max(0, lb.height);
+          if (lb.x < minX) minX = lb.x;
+          if (lb.y < minY) minY = lb.y;
+          if (lb.x + w > maxX) maxX = lb.x + w;
+          if (lb.y + h > maxY) maxY = lb.y + h;
+        }
+      }
+    }
+    if (!Number.isFinite(minX) || !Number.isFinite(minY) || !Number.isFinite(maxX) || !Number.isFinite(maxY)) {
+      return {
+        direction,
+        size: [0, 0],
+        origin: [0, 0],
+        nodes,
+        links,
+        problems
+      };
+    }
+    const margin = normalizeMargin(theme.margin);
+    const finalMinX = minX - margin.left;
+    const finalMinY = minY - margin.top;
+    const finalMaxX = maxX + margin.right;
+    const finalMaxY = maxY + margin.bottom;
+    return {
+      direction,
+      size: [
+        cleanZero2(Math.max(0, finalMaxX - finalMinX)),
+        cleanZero2(Math.max(0, finalMaxY - finalMinY))
+      ],
+      origin: [cleanZero2(-finalMinX), cleanZero2(-finalMinY)],
+      nodes,
+      links,
+      problems
+    };
+  }
 
   // node_modules/d3-selection/src/namespaces.js
   var xhtml = "http://www.w3.org/1999/xhtml";
@@ -823,7 +3603,7 @@ var topola = (() => {
   }
 
   // node_modules/d3-selection/src/selection/sort.js
-  function sort_default(compare) {
+  function sort_default3(compare) {
     if (!compare) compare = ascending;
     function compareNode(a, b) {
       return a && b ? compare(a.__data__, b.__data__) : !a - !b;
@@ -879,7 +3659,7 @@ var topola = (() => {
   }
 
   // node_modules/d3-selection/src/selection/each.js
-  function each_default(callback) {
+  function each_default3(callback) {
     for (var groups = this._groups, j = 0, m = groups.length; j < m; ++j) {
       for (var group = groups[j], i = 0, n = group.length, node; i < n; ++i) {
         if (node = group[i]) callback.call(node, node.__data__, i, group);
@@ -1237,7 +4017,7 @@ var topola = (() => {
   }
 
   // node_modules/d3-selection/src/selection/iterator.js
-  function* iterator_default() {
+  function* iterator_default2() {
     for (var groups = this._groups, j = 0, m = groups.length; j < m; ++j) {
       for (var group = groups[j], i = 0, n = group.length, node; i < n; ++i) {
         if (node = group[i]) yield node;
@@ -1271,13 +4051,13 @@ var topola = (() => {
     merge: merge_default,
     selection: selection_selection,
     order: order_default,
-    sort: sort_default,
+    sort: sort_default3,
     call: call_default,
     nodes: nodes_default,
     node: node_default,
     size: size_default,
     empty: empty_default,
-    each: each_default,
+    each: each_default3,
     attr: attr_default,
     style: style_default,
     property: property_default,
@@ -1293,581 +4073,13 @@ var topola = (() => {
     datum: datum_default,
     on: on_default,
     dispatch: dispatch_default,
-    [Symbol.iterator]: iterator_default
+    [Symbol.iterator]: iterator_default2
   };
   var selection_default = selection;
 
   // node_modules/d3-selection/src/select.js
   function select_default2(selector) {
     return typeof selector === "string" ? new Selection([[document.querySelector(selector)]], [document.documentElement]) : new Selection([[selector]], root);
-  }
-
-  // node_modules/d3-flextree/node_modules/d3-hierarchy/src/hierarchy/count.js
-  function count(node) {
-    var sum = 0, children2 = node.children, i = children2 && children2.length;
-    if (!i) sum = 1;
-    else while (--i >= 0) sum += children2[i].value;
-    node.value = sum;
-  }
-  function count_default() {
-    return this.eachAfter(count);
-  }
-
-  // node_modules/d3-flextree/node_modules/d3-hierarchy/src/hierarchy/each.js
-  function each_default2(callback) {
-    var node = this, current, next = [node], children2, i, n;
-    do {
-      current = next.reverse(), next = [];
-      while (node = current.pop()) {
-        callback(node), children2 = node.children;
-        if (children2) for (i = 0, n = children2.length; i < n; ++i) {
-          next.push(children2[i]);
-        }
-      }
-    } while (next.length);
-    return this;
-  }
-
-  // node_modules/d3-flextree/node_modules/d3-hierarchy/src/hierarchy/eachBefore.js
-  function eachBefore_default(callback) {
-    var node = this, nodes = [node], children2, i;
-    while (node = nodes.pop()) {
-      callback(node), children2 = node.children;
-      if (children2) for (i = children2.length - 1; i >= 0; --i) {
-        nodes.push(children2[i]);
-      }
-    }
-    return this;
-  }
-
-  // node_modules/d3-flextree/node_modules/d3-hierarchy/src/hierarchy/eachAfter.js
-  function eachAfter_default(callback) {
-    var node = this, nodes = [node], next = [], children2, i, n;
-    while (node = nodes.pop()) {
-      next.push(node), children2 = node.children;
-      if (children2) for (i = 0, n = children2.length; i < n; ++i) {
-        nodes.push(children2[i]);
-      }
-    }
-    while (node = next.pop()) {
-      callback(node);
-    }
-    return this;
-  }
-
-  // node_modules/d3-flextree/node_modules/d3-hierarchy/src/hierarchy/sum.js
-  function sum_default(value) {
-    return this.eachAfter(function(node) {
-      var sum = +value(node.data) || 0, children2 = node.children, i = children2 && children2.length;
-      while (--i >= 0) sum += children2[i].value;
-      node.value = sum;
-    });
-  }
-
-  // node_modules/d3-flextree/node_modules/d3-hierarchy/src/hierarchy/sort.js
-  function sort_default2(compare) {
-    return this.eachBefore(function(node) {
-      if (node.children) {
-        node.children.sort(compare);
-      }
-    });
-  }
-
-  // node_modules/d3-flextree/node_modules/d3-hierarchy/src/hierarchy/path.js
-  function path_default(end) {
-    var start2 = this, ancestor = leastCommonAncestor(start2, end), nodes = [start2];
-    while (start2 !== ancestor) {
-      start2 = start2.parent;
-      nodes.push(start2);
-    }
-    var k = nodes.length;
-    while (end !== ancestor) {
-      nodes.splice(k, 0, end);
-      end = end.parent;
-    }
-    return nodes;
-  }
-  function leastCommonAncestor(a, b) {
-    if (a === b) return a;
-    var aNodes = a.ancestors(), bNodes = b.ancestors(), c = null;
-    a = aNodes.pop();
-    b = bNodes.pop();
-    while (a === b) {
-      c = a;
-      a = aNodes.pop();
-      b = bNodes.pop();
-    }
-    return c;
-  }
-
-  // node_modules/d3-flextree/node_modules/d3-hierarchy/src/hierarchy/ancestors.js
-  function ancestors_default() {
-    var node = this, nodes = [node];
-    while (node = node.parent) {
-      nodes.push(node);
-    }
-    return nodes;
-  }
-
-  // node_modules/d3-flextree/node_modules/d3-hierarchy/src/hierarchy/descendants.js
-  function descendants_default() {
-    var nodes = [];
-    this.each(function(node) {
-      nodes.push(node);
-    });
-    return nodes;
-  }
-
-  // node_modules/d3-flextree/node_modules/d3-hierarchy/src/hierarchy/leaves.js
-  function leaves_default() {
-    var leaves = [];
-    this.eachBefore(function(node) {
-      if (!node.children) {
-        leaves.push(node);
-      }
-    });
-    return leaves;
-  }
-
-  // node_modules/d3-flextree/node_modules/d3-hierarchy/src/hierarchy/links.js
-  function links_default() {
-    var root2 = this, links = [];
-    root2.each(function(node) {
-      if (node !== root2) {
-        links.push({ source: node.parent, target: node });
-      }
-    });
-    return links;
-  }
-
-  // node_modules/d3-flextree/node_modules/d3-hierarchy/src/hierarchy/index.js
-  function hierarchy(data, children2) {
-    var root2 = new Node(data), valued = +data.value && (root2.value = data.value), node, nodes = [root2], child, childs, i, n;
-    if (children2 == null) children2 = defaultChildren;
-    while (node = nodes.pop()) {
-      if (valued) node.value = +node.data.value;
-      if ((childs = children2(node.data)) && (n = childs.length)) {
-        node.children = new Array(n);
-        for (i = n - 1; i >= 0; --i) {
-          nodes.push(child = node.children[i] = new Node(childs[i]));
-          child.parent = node;
-          child.depth = node.depth + 1;
-        }
-      }
-    }
-    return root2.eachBefore(computeHeight);
-  }
-  function node_copy() {
-    return hierarchy(this).eachBefore(copyData);
-  }
-  function defaultChildren(d) {
-    return d.children;
-  }
-  function copyData(node) {
-    node.data = node.data.data;
-  }
-  function computeHeight(node) {
-    var height = 0;
-    do
-      node.height = height;
-    while ((node = node.parent) && node.height < ++height);
-  }
-  function Node(data) {
-    this.data = data;
-    this.depth = this.height = 0;
-    this.parent = null;
-  }
-  Node.prototype = hierarchy.prototype = {
-    constructor: Node,
-    count: count_default,
-    each: each_default2,
-    eachAfter: eachAfter_default,
-    eachBefore: eachBefore_default,
-    sum: sum_default,
-    sort: sort_default2,
-    path: path_default,
-    ancestors: ancestors_default,
-    descendants: descendants_default,
-    leaves: leaves_default,
-    links: links_default,
-    copy: node_copy
-  };
-
-  // node_modules/d3-flextree/package.json
-  var version = "2.1.1";
-
-  // node_modules/d3-flextree/src/flextree.js
-  var defaults = Object.freeze({
-    children: (data) => data.children,
-    nodeSize: (node) => node.data.size,
-    spacing: 0
-  });
-  function flextree(options) {
-    const opts = Object.assign({}, defaults, options);
-    function accessor(name) {
-      const opt = opts[name];
-      return typeof opt === "function" ? opt : () => opt;
-    }
-    function layout(tree) {
-      const wtree = wrap(getWrapper(), tree, (node) => node.children);
-      wtree.update();
-      return wtree.data;
-    }
-    function getFlexNode() {
-      const nodeSize = accessor("nodeSize");
-      const spacing = accessor("spacing");
-      return class FlexNode extends hierarchy.prototype.constructor {
-        constructor(data) {
-          super(data);
-        }
-        copy() {
-          const c = wrap(this.constructor, this, (node) => node.children);
-          c.each((node) => node.data = node.data.data);
-          return c;
-        }
-        get size() {
-          return nodeSize(this);
-        }
-        spacing(oNode) {
-          return spacing(this, oNode);
-        }
-        get nodes() {
-          return this.descendants();
-        }
-        get xSize() {
-          return this.size[0];
-        }
-        get ySize() {
-          return this.size[1];
-        }
-        get top() {
-          return this.y;
-        }
-        get bottom() {
-          return this.y + this.ySize;
-        }
-        get left() {
-          return this.x - this.xSize / 2;
-        }
-        get right() {
-          return this.x + this.xSize / 2;
-        }
-        get root() {
-          const ancs = this.ancestors();
-          return ancs[ancs.length - 1];
-        }
-        get numChildren() {
-          return this.hasChildren ? this.children.length : 0;
-        }
-        get hasChildren() {
-          return !this.noChildren;
-        }
-        get noChildren() {
-          return this.children === null;
-        }
-        get firstChild() {
-          return this.hasChildren ? this.children[0] : null;
-        }
-        get lastChild() {
-          return this.hasChildren ? this.children[this.numChildren - 1] : null;
-        }
-        get extents() {
-          return (this.children || []).reduce(
-            (acc, kid) => FlexNode.maxExtents(acc, kid.extents),
-            this.nodeExtents
-          );
-        }
-        get nodeExtents() {
-          return {
-            top: this.top,
-            bottom: this.bottom,
-            left: this.left,
-            right: this.right
-          };
-        }
-        static maxExtents(e0, e1) {
-          return {
-            top: Math.min(e0.top, e1.top),
-            bottom: Math.max(e0.bottom, e1.bottom),
-            left: Math.min(e0.left, e1.left),
-            right: Math.max(e0.right, e1.right)
-          };
-        }
-      };
-    }
-    function getWrapper() {
-      const FlexNode = getFlexNode();
-      const nodeSize = accessor("nodeSize");
-      const spacing = accessor("spacing");
-      return class extends FlexNode {
-        constructor(data) {
-          super(data);
-          Object.assign(this, {
-            x: 0,
-            y: 0,
-            relX: 0,
-            prelim: 0,
-            shift: 0,
-            change: 0,
-            lExt: this,
-            lExtRelX: 0,
-            lThr: null,
-            rExt: this,
-            rExtRelX: 0,
-            rThr: null
-          });
-        }
-        get size() {
-          return nodeSize(this.data);
-        }
-        spacing(oNode) {
-          return spacing(this.data, oNode.data);
-        }
-        get x() {
-          return this.data.x;
-        }
-        set x(v) {
-          this.data.x = v;
-        }
-        get y() {
-          return this.data.y;
-        }
-        set y(v) {
-          this.data.y = v;
-        }
-        update() {
-          layoutChildren(this);
-          resolveX(this);
-          return this;
-        }
-      };
-    }
-    function wrap(FlexClass, treeData, children2) {
-      const _wrap = (data, parent) => {
-        const node = new FlexClass(data);
-        Object.assign(node, {
-          parent,
-          depth: parent === null ? 0 : parent.depth + 1,
-          height: 0,
-          length: 1
-        });
-        const kidsData = children2(data) || [];
-        node.children = kidsData.length === 0 ? null : kidsData.map((kd) => _wrap(kd, node));
-        if (node.children) {
-          Object.assign(node, node.children.reduce(
-            (hl, kid) => ({
-              height: Math.max(hl.height, kid.height + 1),
-              length: hl.length + kid.length
-            }),
-            node
-          ));
-        }
-        return node;
-      };
-      return _wrap(treeData, null);
-    }
-    Object.assign(layout, {
-      nodeSize(arg) {
-        return arguments.length ? (opts.nodeSize = arg, layout) : opts.nodeSize;
-      },
-      spacing(arg) {
-        return arguments.length ? (opts.spacing = arg, layout) : opts.spacing;
-      },
-      children(arg) {
-        return arguments.length ? (opts.children = arg, layout) : opts.children;
-      },
-      hierarchy(treeData, children2) {
-        const kids = typeof children2 === "undefined" ? opts.children : children2;
-        return wrap(getFlexNode(), treeData, kids);
-      },
-      dump(tree) {
-        const nodeSize = accessor("nodeSize");
-        const _dump = (i0) => (node) => {
-          const i1 = i0 + "  ";
-          const i2 = i0 + "    ";
-          const { x, y } = node;
-          const size = nodeSize(node);
-          const kids = node.children || [];
-          const kdumps = kids.length === 0 ? " " : `,${i1}children: [${i2}${kids.map(_dump(i2)).join(i2)}${i1}],${i0}`;
-          return `{ size: [${size.join(", ")}],${i1}x: ${x}, y: ${y}${kdumps}},`;
-        };
-        return _dump("\n")(tree);
-      }
-    });
-    return layout;
-  }
-  flextree.version = version;
-  var layoutChildren = (w, y = 0) => {
-    w.y = y;
-    (w.children || []).reduce((acc, kid) => {
-      const [i, lastLows] = acc;
-      layoutChildren(kid, w.y + w.ySize);
-      const lowY = (i === 0 ? kid.lExt : kid.rExt).bottom;
-      if (i !== 0) separate(w, i, lastLows);
-      const lows = updateLows(lowY, i, lastLows);
-      return [i + 1, lows];
-    }, [0, null]);
-    shiftChange(w);
-    positionRoot(w);
-    return w;
-  };
-  var resolveX = (w, prevSum, parentX) => {
-    if (typeof prevSum === "undefined") {
-      prevSum = -w.relX - w.prelim;
-      parentX = 0;
-    }
-    const sum = prevSum + w.relX;
-    w.relX = sum + w.prelim - parentX;
-    w.prelim = 0;
-    w.x = parentX + w.relX;
-    (w.children || []).forEach((k) => resolveX(k, sum, w.x));
-    return w;
-  };
-  var shiftChange = (w) => {
-    (w.children || []).reduce((acc, child) => {
-      const [lastShiftSum, lastChangeSum] = acc;
-      const shiftSum = lastShiftSum + child.shift;
-      const changeSum = lastChangeSum + shiftSum + child.change;
-      child.relX += changeSum;
-      return [shiftSum, changeSum];
-    }, [0, 0]);
-  };
-  var separate = (w, i, lows) => {
-    const lSib = w.children[i - 1];
-    const curSubtree = w.children[i];
-    let rContour = lSib;
-    let rSumMods = lSib.relX;
-    let lContour = curSubtree;
-    let lSumMods = curSubtree.relX;
-    let isFirst = true;
-    while (rContour && lContour) {
-      if (rContour.bottom > lows.lowY) lows = lows.next;
-      const dist = rSumMods + rContour.prelim - (lSumMods + lContour.prelim) + rContour.xSize / 2 + lContour.xSize / 2 + rContour.spacing(lContour);
-      if (dist > 0 || dist < 0 && isFirst) {
-        lSumMods += dist;
-        moveSubtree(curSubtree, dist);
-        distributeExtra(w, i, lows.index, dist);
-      }
-      isFirst = false;
-      const rightBottom = rContour.bottom;
-      const leftBottom = lContour.bottom;
-      if (rightBottom <= leftBottom) {
-        rContour = nextRContour(rContour);
-        if (rContour) rSumMods += rContour.relX;
-      }
-      if (rightBottom >= leftBottom) {
-        lContour = nextLContour(lContour);
-        if (lContour) lSumMods += lContour.relX;
-      }
-    }
-    if (!rContour && lContour) setLThr(w, i, lContour, lSumMods);
-    else if (rContour && !lContour) setRThr(w, i, rContour, rSumMods);
-  };
-  var moveSubtree = (subtree, distance) => {
-    subtree.relX += distance;
-    subtree.lExtRelX += distance;
-    subtree.rExtRelX += distance;
-  };
-  var distributeExtra = (w, curSubtreeI, leftSibI, dist) => {
-    const curSubtree = w.children[curSubtreeI];
-    const n = curSubtreeI - leftSibI;
-    if (n > 1) {
-      const delta = dist / n;
-      w.children[leftSibI + 1].shift += delta;
-      curSubtree.shift -= delta;
-      curSubtree.change -= dist - delta;
-    }
-  };
-  var nextLContour = (w) => {
-    return w.hasChildren ? w.firstChild : w.lThr;
-  };
-  var nextRContour = (w) => {
-    return w.hasChildren ? w.lastChild : w.rThr;
-  };
-  var setLThr = (w, i, lContour, lSumMods) => {
-    const firstChild = w.firstChild;
-    const lExt = firstChild.lExt;
-    const curSubtree = w.children[i];
-    lExt.lThr = lContour;
-    const diff = lSumMods - lContour.relX - firstChild.lExtRelX;
-    lExt.relX += diff;
-    lExt.prelim -= diff;
-    firstChild.lExt = curSubtree.lExt;
-    firstChild.lExtRelX = curSubtree.lExtRelX;
-  };
-  var setRThr = (w, i, rContour, rSumMods) => {
-    const curSubtree = w.children[i];
-    const rExt = curSubtree.rExt;
-    const lSib = w.children[i - 1];
-    rExt.rThr = rContour;
-    const diff = rSumMods - rContour.relX - curSubtree.rExtRelX;
-    rExt.relX += diff;
-    rExt.prelim -= diff;
-    curSubtree.rExt = lSib.rExt;
-    curSubtree.rExtRelX = lSib.rExtRelX;
-  };
-  var positionRoot = (w) => {
-    if (w.hasChildren) {
-      const k0 = w.firstChild;
-      const kf = w.lastChild;
-      const prelim = (k0.prelim + k0.relX - k0.xSize / 2 + kf.relX + kf.prelim + kf.xSize / 2) / 2;
-      Object.assign(w, {
-        prelim,
-        lExt: k0.lExt,
-        lExtRelX: k0.lExtRelX,
-        rExt: kf.rExt,
-        rExtRelX: kf.rExtRelX
-      });
-    }
-  };
-  var updateLows = (lowY, index, lastLows) => {
-    while (lastLows !== null && lowY >= lastLows.lowY)
-      lastLows = lastLows.next;
-    return {
-      lowY,
-      index,
-      next: lastLows
-    };
-  };
-
-  // node_modules/d3-array/src/max.js
-  function max(values, valueof) {
-    let max2;
-    if (valueof === void 0) {
-      for (const value of values) {
-        if (value != null && (max2 < value || max2 === void 0 && value >= value)) {
-          max2 = value;
-        }
-      }
-    } else {
-      let index = -1;
-      for (let value of values) {
-        if ((value = valueof(value, ++index, values)) != null && (max2 < value || max2 === void 0 && value >= value)) {
-          max2 = value;
-        }
-      }
-    }
-    return max2;
-  }
-
-  // node_modules/d3-array/src/min.js
-  function min(values, valueof) {
-    let min2;
-    if (valueof === void 0) {
-      for (const value of values) {
-        if (value != null && (min2 > value || min2 === void 0 && value >= value)) {
-          min2 = value;
-        }
-      }
-    } else {
-      let index = -1;
-      for (let value of values) {
-        if ((value = valueof(value, ++index, values)) != null && (min2 > value || min2 === void 0 && value >= value)) {
-          min2 = value;
-        }
-      }
-    }
-    return min2;
   }
 
   // node_modules/d3-dispatch/src/dispatch.js
@@ -2401,9 +4613,9 @@ var topola = (() => {
   function rgbn(n) {
     return new Rgb(n >> 16 & 255, n >> 8 & 255, n & 255, 1);
   }
-  function rgba(r2, g, b, a) {
-    if (a <= 0) r2 = g = b = NaN;
-    return new Rgb(r2, g, b, a);
+  function rgba(r, g, b, a) {
+    if (a <= 0) r = g = b = NaN;
+    return new Rgb(r, g, b, a);
   }
   function rgbConvert(o) {
     if (!(o instanceof Color)) o = color(o);
@@ -2411,11 +4623,11 @@ var topola = (() => {
     o = o.rgb();
     return new Rgb(o.r, o.g, o.b, o.opacity);
   }
-  function rgb(r2, g, b, opacity) {
-    return arguments.length === 1 ? rgbConvert(r2) : new Rgb(r2, g, b, opacity == null ? 1 : opacity);
+  function rgb(r, g, b, opacity) {
+    return arguments.length === 1 ? rgbConvert(r) : new Rgb(r, g, b, opacity == null ? 1 : opacity);
   }
-  function Rgb(r2, g, b, opacity) {
-    this.r = +r2;
+  function Rgb(r, g, b, opacity) {
+    this.r = +r;
     this.g = +g;
     this.b = +b;
     this.opacity = +opacity;
@@ -2477,12 +4689,12 @@ var topola = (() => {
     if (!o) return new Hsl();
     if (o instanceof Hsl) return o;
     o = o.rgb();
-    var r2 = o.r / 255, g = o.g / 255, b = o.b / 255, min2 = Math.min(r2, g, b), max2 = Math.max(r2, g, b), h = NaN, s = max2 - min2, l = (max2 + min2) / 2;
+    var r = o.r / 255, g = o.g / 255, b = o.b / 255, min = Math.min(r, g, b), max = Math.max(r, g, b), h = NaN, s = max - min, l = (max + min) / 2;
     if (s) {
-      if (r2 === max2) h = (g - b) / s + (g < b) * 6;
-      else if (g === max2) h = (b - r2) / s + 2;
-      else h = (r2 - g) / s + 4;
-      s /= l < 0.5 ? max2 + min2 : 2 - max2 - min2;
+      if (r === max) h = (g - b) / s + (g < b) * 6;
+      else if (g === max) h = (b - r) / s + 2;
+      else h = (r - g) / s + 4;
+      s /= l < 0.5 ? max + min : 2 - max - min;
       h *= 60;
     } else {
       s = l > 0 && l < 1 ? 0 : h;
@@ -2585,12 +4797,12 @@ var topola = (() => {
   }
 
   // node_modules/d3-interpolate/src/rgb.js
-  var rgb_default = function rgbGamma(y) {
+  var rgb_default = (function rgbGamma(y) {
     var color2 = gamma(y);
     function rgb2(start2, end) {
-      var r2 = color2((start2 = rgb(start2)).r, (end = rgb(end)).r), g = color2(start2.g, end.g), b = color2(start2.b, end.b), opacity = nogamma(start2.opacity, end.opacity);
+      var r = color2((start2 = rgb(start2)).r, (end = rgb(end)).r), g = color2(start2.g, end.g), b = color2(start2.b, end.b), opacity = nogamma(start2.opacity, end.opacity);
       return function(t) {
-        start2.r = r2(t);
+        start2.r = r(t);
         start2.g = g(t);
         start2.b = b(t);
         start2.opacity = opacity(t);
@@ -2599,22 +4811,22 @@ var topola = (() => {
     }
     rgb2.gamma = rgbGamma;
     return rgb2;
-  }(1);
+  })(1);
   function rgbSpline(spline) {
     return function(colors) {
-      var n = colors.length, r2 = new Array(n), g = new Array(n), b = new Array(n), i, color2;
+      var n = colors.length, r = new Array(n), g = new Array(n), b = new Array(n), i, color2;
       for (i = 0; i < n; ++i) {
         color2 = rgb(colors[i]);
-        r2[i] = color2.r || 0;
+        r[i] = color2.r || 0;
         g[i] = color2.g || 0;
         b[i] = color2.b || 0;
       }
-      r2 = spline(r2);
+      r = spline(r);
       g = spline(g);
       b = spline(b);
       color2.opacity = 1;
       return function(t) {
-        color2.r = r2(t);
+        color2.r = r(t);
         color2.g = g(t);
         color2.b = b(t);
         return color2 + "";
@@ -3323,1133 +5535,2366 @@ var topola = (() => {
   selection_default.prototype.interrupt = interrupt_default2;
   selection_default.prototype.transition = transition_default2;
 
-  // src/composite-renderer.ts
-  var CompositeRenderer = class {
-    constructor(options) {
-      this.options = options;
-    }
-    getPreferredFamSize(id2) {
-      return [0, 0];
-    }
-    setPreferredIndiSize(indi) {
-      if (!indi) {
-        return;
-      }
-      [indi.width, indi.height] = this.getPreferredIndiSize(indi.id);
-    }
-    updateNodes(nodes) {
-      const indiVSizePerDepth = /* @__PURE__ */ new Map();
-      nodes.forEach((node) => {
-        this.setPreferredIndiSize(node.data.indi);
-        this.setPreferredIndiSize(node.data.spouse);
-        const family = node.data.family;
-        if (family) {
-          [family.width, family.height] = this.getPreferredFamSize(family.id);
-        }
-        const depth = node.depth;
-        const maxIndiVSize = max([
-          getIndiVSize(node.data, !!this.options.horizontal),
-          indiVSizePerDepth.get(depth)
-        ]);
-        indiVSizePerDepth.set(depth, maxIndiVSize);
-      });
-      nodes.forEach((node) => {
-        if (this.options.horizontal) {
-          if (node.data.indi) {
-            node.data.indi.width = indiVSizePerDepth.get(node.depth);
-          }
-          if (node.data.spouse) {
-            node.data.spouse.width = indiVSizePerDepth.get(node.depth);
-          }
-        } else {
-          if (node.data.indi) {
-            node.data.indi.height = indiVSizePerDepth.get(node.depth);
-          }
-          if (node.data.spouse) {
-            node.data.spouse.height = indiVSizePerDepth.get(node.depth);
-          }
-        }
-        const vSize = getVSize(node.data, !!this.options.horizontal);
-        const hSize = getHSize(node.data, !!this.options.horizontal);
-        [node.data.width, node.data.height] = this.options.horizontal ? [vSize, hSize] : [hSize, vSize];
-      });
-    }
-    getFamilyAnchor(node) {
-      if (this.options.horizontal) {
-        const x2 = -node.width / 2 + getIndiVSize(node, this.options.horizontal) / 2;
-        const famYOffset = node.family ? max([-getFamPositionHorizontal(node), 0]) : 0;
-        const y2 = -(node.indi && node.spouse ? node.height / 2 - node.indi.height : 0) + famYOffset;
-        return [x2, y2];
-      }
-      const famXOffset = node.family ? max([-getFamPositionVertical(node), 0]) : 0;
-      const x = -(node.indi && node.spouse ? node.width / 2 - node.indi.width : 0) + famXOffset;
-      const y = -node.height / 2 + getIndiVSize(node, this.options.horizontal) / 2;
-      return [x, y];
-    }
-    getSpouseAnchor(node) {
-      if (this.options.horizontal) {
-        const x2 = -node.width / 2 + getIndiVSize(node, this.options.horizontal) / 2;
-        const y2 = node.indi ? node.indi.height / 2 : 0;
-        return [x2, y2];
-      }
-      const x = node.indi ? node.indi.width / 2 : 0;
-      const y = -node.height / 2 + getIndiVSize(node, !!this.options.horizontal) / 2;
-      return [x, y];
-    }
-    getIndiAnchor(node) {
-      if (this.options.horizontal) {
-        const x2 = -node.width / 2 + getIndiVSize(node, this.options.horizontal) / 2;
-        const y2 = node.spouse ? -node.spouse.height / 2 : 0;
-        return [x2, y2];
-      }
-      const x = node.spouse ? -node.spouse.width / 2 : 0;
-      const y = -node.height / 2 + getIndiVSize(node, !!this.options.horizontal) / 2;
-      return [x, y];
-    }
-  };
-  function getFamPositionVertical(node) {
-    const indiWidth = node.indi ? node.indi.width : 0;
-    const spouseWidth = node.spouse ? node.spouse.width : 0;
-    const familyWidth = node.family.width;
-    if (!node.indi || !node.spouse || indiWidth + spouseWidth <= familyWidth) {
-      return (indiWidth + spouseWidth - familyWidth) / 2;
-    }
-    if (familyWidth / 2 >= spouseWidth) {
-      return indiWidth + spouseWidth - familyWidth;
-    }
-    if (familyWidth / 2 >= indiWidth) {
-      return 0;
-    }
-    return indiWidth - familyWidth / 2;
-  }
-  function getFamPositionHorizontal(node) {
-    const indiHeight = node.indi ? node.indi.height : 0;
-    const spouseHeight = node.spouse ? node.spouse.height : 0;
-    const familyHeight = node.family.height;
-    if (!node.indi || !node.spouse) {
-      return (indiHeight + spouseHeight - familyHeight) / 2;
-    }
-    return indiHeight - familyHeight / 2;
-  }
-  function getHSize(node, horizontal) {
-    if (horizontal) {
-      return (node.indi ? node.indi.height : 0) + (node.spouse ? node.spouse.height : 0);
-    }
-    const indiHSize = (node.indi ? node.indi.width : 0) + (node.spouse ? node.spouse.width : 0);
-    return max([indiHSize, node.family ? node.family.width : 0]);
-  }
-  function getFamVSize(node, horizontal) {
-    if (horizontal) {
-      return node.family ? node.family.width : 0;
-    }
-    return node.family ? node.family.height : 0;
-  }
-  function getIndiVSize(node, horizontal) {
-    if (horizontal) {
-      return max([
-        node.indi ? node.indi.width : 0,
-        node.spouse ? node.spouse.width : 0
-      ]);
-    }
-    return max([
-      node.indi ? node.indi.height : 0,
-      node.spouse ? node.spouse.height : 0
-    ]);
-  }
-  function getVSize(node, horizontal) {
-    return getIndiVSize(node, horizontal) + getFamVSize(node, horizontal);
+  // src/core/class-token.ts
+  function toClassToken(token) {
+    const clean = token.replace(/[^a-zA-Z0-9_-]/g, "");
+    return /^(\d|-\d|-$)/.test(clean) ? `_${clean}` : clean;
   }
 
-  // src/chart-util.ts
-  var H_SPACING = 15;
-  var V_SPACING = 34;
-  var MARGIN = 15;
-  var HIDE_TIME_MS = 200;
-  var MOVE_TIME_MS = 500;
-  function getExpanderCss() {
-    return `
-.expander {
-  fill: white;
-  stroke: black;
-  stroke-width: 2px;
-  cursor: pointer;
-}`;
-  }
-  function linkId(node) {
-    if (!node.parent) {
-      return `${node.id}:A`;
-    }
-    const [child, parent] = node.data.generation > node.parent.data.generation ? [node.data, node.parent.data] : [node.parent.data, node.data];
-    if (child.additionalMarriage) {
-      return `${child.id}:A`;
-    }
-    return `${parent.id}:${child.id}`;
-  }
-  function getChartInfo(nodes) {
-    const x0 = min(nodes, (d) => d.x - d.data.width / 2) - MARGIN;
-    const y0 = min(nodes, (d) => d.y - d.data.height / 2) - MARGIN;
-    const x1 = max(nodes, (d) => d.x + d.data.width / 2) + MARGIN;
-    const y1 = max(nodes, (d) => d.y + d.data.height / 2) + MARGIN;
-    return { size: [x1 - x0, y1 - y0], origin: [-x0, -y0] };
-  }
-  function getChartInfoWithoutMargin(nodes) {
-    const x0 = min(nodes, (d) => d.x - d.data.width / 2);
-    const y0 = min(nodes, (d) => d.y - d.data.height / 2);
-    const x1 = max(nodes, (d) => d.x + d.data.width / 2);
-    const y1 = max(nodes, (d) => d.y + d.data.height / 2);
-    return { size: [x1 - x0, y1 - y0], origin: [-x0, -y0] };
-  }
-  var ChartUtil = class {
-    constructor(options) {
-      this.options = options;
-    }
-    /** Creates a path from parent to the child node (horizontal layout). */
-    linkHorizontal(s, d) {
-      const sAnchor = this.options.renderer.getFamilyAnchor(s.data);
-      const dAnchor = s.id === d.data.spouseParentNodeId ? this.options.renderer.getSpouseAnchor(d.data) : this.options.renderer.getIndiAnchor(d.data);
-      const [sx, sy] = [s.x + sAnchor[0], s.y + sAnchor[1]];
-      const [dx, dy] = [d.x + dAnchor[0], d.y + dAnchor[1]];
-      const midX = (s.x + s.data.width / 2 + d.x - d.data.width / 2) / 2;
-      return `M ${sx} ${sy}
-            L ${midX} ${sy},
-              ${midX} ${dy},
-              ${dx} ${dy}`;
-    }
-    /** Creates a path from parent to the child node (vertical layout). */
-    linkVertical(s, d) {
-      const sAnchor = this.options.renderer.getFamilyAnchor(s.data);
-      const dAnchor = s.id === d.data.spouseParentNodeId ? this.options.renderer.getSpouseAnchor(d.data) : this.options.renderer.getIndiAnchor(d.data);
-      const [sx, sy] = [s.x + sAnchor[0], s.y + sAnchor[1]];
-      const [dx, dy] = [d.x + dAnchor[0], d.y + dAnchor[1]];
-      const midY = s.y + s.data.height / 2 + V_SPACING / 2;
-      return `M ${sx} ${sy}
-            L ${sx} ${midY},
-              ${dx} ${midY},
-              ${dx} ${dy}`;
-    }
-    linkAdditionalMarriage(node) {
-      const nodeIndex = node.parent.children.findIndex(
-        (n) => n.data.id === node.data.id
-      );
-      const siblingNode = node.parent.children[nodeIndex - 1];
-      const sAnchor = this.options.renderer.getIndiAnchor(node.data);
-      const dAnchor = this.options.renderer.getIndiAnchor(siblingNode.data);
-      const [sx, sy] = [node.x + sAnchor[0], node.y + sAnchor[1]];
-      const [dx, dy] = [siblingNode.x + dAnchor[0], siblingNode.y + dAnchor[1]];
-      return `M ${sx}, ${sy}
-            L ${dx}, ${dy}`;
-    }
-    updateSvgDimensions(chartInfo) {
-      const svg = select_default2(this.options.svgSelector);
-      const group = svg.select("g");
-      const transition2 = this.options.animate ? group.transition().delay(HIDE_TIME_MS).duration(MOVE_TIME_MS) : group;
-      transition2.attr(
-        "transform",
-        `translate(${chartInfo.origin[0]}, ${chartInfo.origin[1]})`
-      );
-    }
-    layOutChart(root2, layoutOptions = {}) {
-      const svg = select_default2(this.options.svgSelector);
-      if (svg.select("style").empty()) {
-        svg.append("style").text(this.options.renderer.getCss() + getExpanderCss());
-      }
-      root2.each((node) => {
-        node.data.generation = node.depth * (layoutOptions.flipVertically ? -1 : 1) + (this.options.baseGeneration || 0);
-      });
-      this.options.renderer.updateNodes(root2.descendants());
-      const vSizePerDepth = /* @__PURE__ */ new Map();
-      root2.each((node) => {
-        const depth = node.depth;
-        const maxVSize = max([
-          this.options.horizontal ? node.data.width : node.data.height,
-          vSizePerDepth.get(depth)
-        ]);
-        vSizePerDepth.set(depth, maxVSize);
-      });
-      root2.each((node) => {
-        const vSize = vSizePerDepth.get(node.depth);
-        if (this.options.horizontal) {
-          node.data.width = vSize;
-        } else {
-          node.data.height = vSize;
-        }
-      });
-      const vSpacing = layoutOptions.vSpacing !== void 0 ? layoutOptions.vSpacing : V_SPACING;
-      const hSpacing = layoutOptions.hSpacing !== void 0 ? layoutOptions.hSpacing : H_SPACING;
-      const treemap = flextree().nodeSize((node) => {
-        if (this.options.horizontal) {
-          const maxChildSize2 = max(node.children || [], (n) => n.data.width) || 0;
+  // src/core/default-link-layer.ts
+  function computeLinkRoute(link, nodeMap, rowDownstreamEdge, direction, generationSpacing) {
+    const fromNode = nodeMap.get(link.fromNodeId);
+    const toNode = nodeMap.get(link.toNodeId);
+    if (!fromNode || !toNode) return [];
+    const horizontal = isHorizontalDirection(direction);
+    const sign = getAlongSign(direction);
+    const fromAnchor = fromNode.anchors[link.fromSlot];
+    const toAnchor = toNode.anchors[link.toSlot];
+    const sx = fromNode.x + fromAnchor.x;
+    const sy = fromNode.y + fromAnchor.y;
+    const dx = toNode.x + toAnchor.x;
+    const dy = toNode.y + toAnchor.y;
+    if (link.kind === "additionalMarriage") {
+      if (link.hopOffset && link.hopOffset > 0 && Number.isFinite(link.hopOffset)) {
+        if (horizontal) {
+          const hopX = sx - sign * link.hopOffset;
           return [
-            node.data.height,
-            (maxChildSize2 + node.data.width) / 2 + vSpacing
+            { x: sx, y: sy },
+            { x: hopX, y: sy },
+            { x: hopX, y: dy },
+            { x: dx, y: dy }
           ];
         }
-        const maxChildSize = max(node.children || [], (n) => n.data.height) || 0;
+        const hopY = sy - sign * link.hopOffset;
         return [
-          node.data.width,
-          (maxChildSize + node.data.height) / 2 + vSpacing
+          { x: sx, y: sy },
+          { x: sx, y: hopY },
+          { x: dx, y: hopY },
+          { x: dx, y: dy }
         ];
-      }).spacing((a, b) => hSpacing);
-      const nodes = treemap(root2).descendants();
-      nodes.forEach((node) => {
-        if (layoutOptions.flipVertically) {
-          node.y = -node.y;
-        }
-        if (this.options.horizontal) {
-          [node.x, node.y] = [node.y, node.x];
-        }
-      });
-      return nodes;
-    }
-    renderChart(nodes) {
-      const svg = this.getSvgForRendering();
-      const nodeAnimation = this.renderNodes(nodes, svg);
-      const linkAnimation = this.renderLinks(nodes, svg);
-      const expanderAnimation = this.renderControls(nodes, svg);
-      return Promise.all([
-        nodeAnimation,
-        linkAnimation,
-        expanderAnimation
-      ]);
-    }
-    renderNodes(nodes, svg) {
-      const animationPromise = new Promise((resolve) => {
-        const boundNodes = svg.select("g").selectAll("g.node").data(nodes, (d) => d.id);
-        const nodeEnter = boundNodes.enter().append("g");
-        let transitionsPending = boundNodes.exit().size() + boundNodes.size() + nodeEnter.size();
-        const transitionDone = () => {
-          transitionsPending--;
-          if (transitionsPending === 0) {
-            resolve();
-          }
-        };
-        if (!this.options.animate || transitionsPending === 0) {
-          resolve();
-        }
-        nodeEnter.merge(boundNodes).attr("class", (node) => `node generation${node.data.generation}`);
-        nodeEnter.attr(
-          "transform",
-          (node) => `translate(${node.x - node.data.width / 2}, ${node.y - node.data.height / 2})`
-        );
-        if (this.options.animate) {
-          nodeEnter.style("opacity", 0).transition().delay(HIDE_TIME_MS + MOVE_TIME_MS).duration(HIDE_TIME_MS).style("opacity", 1).on("end", transitionDone);
-        }
-        const updateTransition = this.options.animate ? boundNodes.transition().delay(HIDE_TIME_MS).duration(MOVE_TIME_MS).on("end", transitionDone) : boundNodes;
-        updateTransition.attr(
-          "transform",
-          (node) => `translate(${node.x - node.data.width / 2}, ${node.y - node.data.height / 2})`
-        );
-        this.options.renderer.render(nodeEnter, boundNodes);
-        if (this.options.animate) {
-          boundNodes.exit().transition().duration(HIDE_TIME_MS).style("opacity", 0).remove().on("end", transitionDone);
-        } else {
-          boundNodes.exit().remove();
-        }
-      });
-      return animationPromise;
-    }
-    renderLinks(nodes, svg) {
-      const animationPromise = new Promise((resolve) => {
-        const link = (parent, child) => {
-          if (child.data.additionalMarriage) {
-            return this.linkAdditionalMarriage(child);
-          }
-          const flipVertically = parent.data.generation > child.data.generation;
-          if (this.options.horizontal) {
-            if (flipVertically) {
-              return this.linkHorizontal(child, parent);
-            }
-            return this.linkHorizontal(parent, child);
-          }
-          if (flipVertically) {
-            return this.linkVertical(child, parent);
-          }
-          return this.linkVertical(parent, child);
-        };
-        const links = nodes.filter(
-          (n) => !!n.parent || n.data.additionalMarriage
-        );
-        const boundLinks = svg.select("g").selectAll("path.link").data(links, linkId);
-        const path = boundLinks.enter().insert("path", "g").attr(
-          "class",
-          (node) => node.data.additionalMarriage ? "link additional-marriage" : "link"
-        ).attr("d", (node) => link(node.parent, node));
-        let transitionsPending = boundLinks.exit().size() + boundLinks.size() + path.size();
-        const transitionDone = () => {
-          transitionsPending--;
-          if (transitionsPending === 0) {
-            resolve();
-          }
-        };
-        if (!this.options.animate || transitionsPending === 0) {
-          resolve();
-        }
-        const linkTransition = this.options.animate ? boundLinks.transition().delay(HIDE_TIME_MS).duration(MOVE_TIME_MS).on("end", transitionDone) : boundLinks;
-        linkTransition.attr("d", (node) => link(node.parent, node));
-        if (this.options.animate) {
-          path.style("opacity", 0).transition().delay(2 * HIDE_TIME_MS + MOVE_TIME_MS).duration(0).style("opacity", 1).on("end", transitionDone);
-        }
-        if (this.options.animate) {
-          boundLinks.exit().transition().duration(0).style("opacity", 0).remove().on("end", transitionDone);
-        } else {
-          boundLinks.exit().remove();
-        }
-      });
-      return animationPromise;
-    }
-    renderExpander(nodes, stateGetter, clickCallback) {
-      nodes = nodes.filter((node) => stateGetter(node) !== void 0);
-      nodes.on("click", (event, data) => {
-        clickCallback?.(data.id);
-      });
-      nodes.append("rect").attr("width", 12).attr("height", 12);
-      nodes.append("line").attr("x1", 3).attr("y1", 6).attr("x2", 9).attr("y2", 6).attr("stroke", "black");
-      nodes.filter((node) => stateGetter(node) === 0 /* PLUS */).append("line").attr("x1", 6).attr("y1", 3).attr("x2", 6).attr("y2", 9).attr("stroke", "black");
-    }
-    renderFamilyControls(nodes) {
-      const boundNodes = nodes.selectAll("g.familyExpander").data((node) => node.data.family?.expander !== void 0 ? [node] : []);
-      const nodeEnter = boundNodes.enter().append("g").attr("class", "familyExpander expander");
-      const merged = nodeEnter.merge(boundNodes);
-      const updateTransition = this.options.animate ? merged.transition().delay(HIDE_TIME_MS).duration(MOVE_TIME_MS) : merged;
-      updateTransition.attr("transform", (node) => {
-        const anchor = this.options.renderer.getFamilyAnchor(node.data);
-        return `translate(${anchor[0] - 6}, ${-node.data.height / 2 + getVSize(node.data, !!this.options.horizontal)})`;
-      });
-      this.renderExpander(
-        merged,
-        (node) => node.data.family?.expander,
-        (id2) => this.options.expanderCallback?.(id2, 2 /* FAMILY */)
-      );
-      boundNodes.exit().remove();
-    }
-    renderIndiControls(nodes) {
-      const boundNodes = nodes.selectAll("g.indiExpander").data((node) => node.data.indi?.expander !== void 0 ? [node] : []);
-      const nodeEnter = boundNodes.enter().append("g").attr("class", "indiExpander expander");
-      const merged = nodeEnter.merge(boundNodes);
-      const updateTransition = this.options.animate ? merged.transition().delay(HIDE_TIME_MS).duration(MOVE_TIME_MS) : merged;
-      updateTransition.attr("transform", (node) => {
-        const anchor = this.options.renderer.getIndiAnchor(node.data);
-        return `translate(${anchor[0] - 6}, ${-node.data.height / 2 - 12})`;
-      });
-      this.renderExpander(
-        merged,
-        (node) => node.data.indi?.expander,
-        (id2) => this.options.expanderCallback?.(id2, 0 /* INDI */)
-      );
-      boundNodes.exit().remove();
-    }
-    renderSpouseControls(nodes) {
-      const boundNodes = nodes.selectAll("g.spouseExpander").data((node) => node.data.spouse?.expander !== void 0 ? [node] : []);
-      const nodeEnter = boundNodes.enter().append("g").attr("class", "spouseExpander expander");
-      const merged = nodeEnter.merge(boundNodes);
-      const updateTransition = this.options.animate ? merged.transition().delay(HIDE_TIME_MS).duration(MOVE_TIME_MS) : merged;
-      updateTransition.attr("transform", (node) => {
-        const anchor = this.options.renderer.getSpouseAnchor(node.data);
-        return `translate(${anchor[0] - 6}, ${-node.data.height / 2 - 12})`;
-      });
-      this.renderExpander(
-        merged,
-        (node) => node.data.spouse?.expander,
-        (id2) => this.options.expanderCallback?.(id2, 1 /* SPOUSE */)
-      );
-      boundNodes.exit().remove();
-    }
-    renderControls(nodes, svg) {
-      if (!this.options.expanders) {
-        return Promise.resolve();
       }
-      const animationPromise = new Promise((resolve) => {
-        const boundNodes = svg.select("g").selectAll("g.controls").data(nodes, (d) => d.id);
-        const nodeEnter = boundNodes.enter().append("g").attr("class", "controls");
-        nodeEnter.attr(
-          "transform",
-          (node) => `translate(${node.x}, ${node.y})`
-        );
-        let transitionsPending = boundNodes.exit().size() + boundNodes.size() + nodeEnter.size();
-        const transitionDone = () => {
-          transitionsPending--;
-          if (transitionsPending === 0) {
-            resolve();
-          }
-        };
-        if (!this.options.animate || transitionsPending === 0) {
-          resolve();
-        }
-        const updateTransition = this.options.animate ? boundNodes.transition().delay(HIDE_TIME_MS).duration(MOVE_TIME_MS).on("end", transitionDone) : boundNodes;
-        updateTransition.attr(
-          "transform",
-          (node) => `translate(${node.x}, ${node.y})`
-        );
-        if (this.options.animate) {
-          nodeEnter.style("opacity", 0).transition().delay(HIDE_TIME_MS + MOVE_TIME_MS).duration(HIDE_TIME_MS).style("opacity", 1).on("end", transitionDone);
-        }
-        const merged = nodeEnter.merge(boundNodes);
-        this.renderFamilyControls(merged);
-        this.renderIndiControls(merged);
-        this.renderSpouseControls(merged);
-        if (this.options.animate) {
-          boundNodes.exit().transition().duration(HIDE_TIME_MS).style("opacity", 0).remove().on("end", transitionDone);
-        } else {
-          boundNodes.exit().remove();
-        }
-      });
-      return animationPromise;
-    }
-    getSvgForRendering() {
-      const svg = select_default2(this.options.svgSelector);
-      if (svg.select("g").empty()) {
-        svg.append("g");
+      if (horizontal) {
+        const midX = fromNode.x + (sign === 1 ? -fromNode.extents.alongBefore / 2 : fromNode.extents.alongBefore / 2);
+        return [
+          { x: midX, y: sy },
+          { x: midX, y: dy }
+        ];
       }
-      return svg;
+      const midY2 = fromNode.y + (sign === 1 ? -fromNode.extents.alongBefore / 2 : fromNode.extents.alongBefore / 2);
+      return [
+        { x: sx, y: midY2 },
+        { x: dx, y: midY2 }
+      ];
     }
-  };
-
-  // node_modules/d3-hierarchy/src/hierarchy/count.js
-  function count2(node) {
-    var sum = 0, children2 = node.children, i = children2 && children2.length;
-    if (!i) sum = 1;
-    else while (--i >= 0) sum += children2[i].value;
-    node.value = sum;
-  }
-  function count_default2() {
-    return this.eachAfter(count2);
-  }
-
-  // node_modules/d3-hierarchy/src/hierarchy/each.js
-  function each_default3(callback, that) {
-    let index = -1;
-    for (const node of this) {
-      callback.call(that, node, ++index, this);
+    if (horizontal) {
+      const seamKey2 = Math.round(fromNode.x * 100);
+      const edge2 = rowDownstreamEdge.get(seamKey2) ?? fromNode.x + (sign === 1 ? fromNode.extents.alongAfter : -fromNode.extents.alongAfter);
+      const midX = edge2 + sign * (generationSpacing / 2);
+      return [
+        { x: sx, y: sy },
+        { x: midX, y: sy },
+        { x: midX, y: dy },
+        { x: dx, y: dy }
+      ];
     }
-    return this;
+    const seamKey = Math.round(fromNode.y * 100);
+    const edge = rowDownstreamEdge.get(seamKey) ?? fromNode.y + (sign === 1 ? fromNode.extents.alongAfter : -fromNode.extents.alongAfter);
+    const midY = edge + sign * (generationSpacing / 2);
+    return [
+      { x: sx, y: sy },
+      { x: sx, y: midY },
+      { x: dx, y: midY },
+      { x: dx, y: dy }
+    ];
   }
-
-  // node_modules/d3-hierarchy/src/hierarchy/eachBefore.js
-  function eachBefore_default2(callback, that) {
-    var node = this, nodes = [node], children2, i, index = -1;
-    while (node = nodes.pop()) {
-      callback.call(that, node, ++index, this);
-      if (children2 = node.children) {
-        for (i = children2.length - 1; i >= 0; --i) {
-          nodes.push(children2[i]);
-        }
+  function routeToPath(route) {
+    const points = route.length === 2 ? [route[0], route[0], route[1], route[1]] : route;
+    return points.map((p, i) => `${i === 0 ? "M" : "L"} ${p.x} ${p.y}`).join(" ");
+  }
+  function createLinkRouter(layout, theme) {
+    const nodeMap = /* @__PURE__ */ new Map();
+    for (const n of layout.nodes) {
+      nodeMap.set(n.id, n);
+    }
+    const rowEdges = buildRowDownstreamEdgeMap(layout.nodes, layout.direction);
+    const generationSpacing = Number.isFinite(theme.generationSpacing) ? theme.generationSpacing : 0;
+    return (link) => computeLinkRoute(
+      link,
+      nodeMap,
+      rowEdges,
+      layout.direction,
+      generationSpacing
+    );
+  }
+  function buildRowDownstreamEdgeMap(nodes, direction) {
+    const horizontal = isHorizontalDirection(direction);
+    const sign = getAlongSign(direction);
+    const map = /* @__PURE__ */ new Map();
+    for (const n of nodes) {
+      const seamAlongScreen = horizontal ? n.x : n.y;
+      const downstreamEdge = seamAlongScreen + sign * n.extents.alongAfter;
+      if (!Number.isFinite(seamAlongScreen) || !Number.isFinite(downstreamEdge)) {
+        continue;
       }
-    }
-    return this;
-  }
-
-  // node_modules/d3-hierarchy/src/hierarchy/eachAfter.js
-  function eachAfter_default2(callback, that) {
-    var node = this, nodes = [node], next = [], children2, i, n, index = -1;
-    while (node = nodes.pop()) {
-      next.push(node);
-      if (children2 = node.children) {
-        for (i = 0, n = children2.length; i < n; ++i) {
-          nodes.push(children2[i]);
-        }
-      }
-    }
-    while (node = next.pop()) {
-      callback.call(that, node, ++index, this);
-    }
-    return this;
-  }
-
-  // node_modules/d3-hierarchy/src/hierarchy/find.js
-  function find_default(callback, that) {
-    let index = -1;
-    for (const node of this) {
-      if (callback.call(that, node, ++index, this)) {
-        return node;
-      }
-    }
-  }
-
-  // node_modules/d3-hierarchy/src/hierarchy/sum.js
-  function sum_default2(value) {
-    return this.eachAfter(function(node) {
-      var sum = +value(node.data) || 0, children2 = node.children, i = children2 && children2.length;
-      while (--i >= 0) sum += children2[i].value;
-      node.value = sum;
-    });
-  }
-
-  // node_modules/d3-hierarchy/src/hierarchy/sort.js
-  function sort_default3(compare) {
-    return this.eachBefore(function(node) {
-      if (node.children) {
-        node.children.sort(compare);
-      }
-    });
-  }
-
-  // node_modules/d3-hierarchy/src/hierarchy/path.js
-  function path_default2(end) {
-    var start2 = this, ancestor = leastCommonAncestor2(start2, end), nodes = [start2];
-    while (start2 !== ancestor) {
-      start2 = start2.parent;
-      nodes.push(start2);
-    }
-    var k = nodes.length;
-    while (end !== ancestor) {
-      nodes.splice(k, 0, end);
-      end = end.parent;
-    }
-    return nodes;
-  }
-  function leastCommonAncestor2(a, b) {
-    if (a === b) return a;
-    var aNodes = a.ancestors(), bNodes = b.ancestors(), c = null;
-    a = aNodes.pop();
-    b = bNodes.pop();
-    while (a === b) {
-      c = a;
-      a = aNodes.pop();
-      b = bNodes.pop();
-    }
-    return c;
-  }
-
-  // node_modules/d3-hierarchy/src/hierarchy/ancestors.js
-  function ancestors_default2() {
-    var node = this, nodes = [node];
-    while (node = node.parent) {
-      nodes.push(node);
-    }
-    return nodes;
-  }
-
-  // node_modules/d3-hierarchy/src/hierarchy/descendants.js
-  function descendants_default2() {
-    return Array.from(this);
-  }
-
-  // node_modules/d3-hierarchy/src/hierarchy/leaves.js
-  function leaves_default2() {
-    var leaves = [];
-    this.eachBefore(function(node) {
-      if (!node.children) {
-        leaves.push(node);
-      }
-    });
-    return leaves;
-  }
-
-  // node_modules/d3-hierarchy/src/hierarchy/links.js
-  function links_default2() {
-    var root2 = this, links = [];
-    root2.each(function(node) {
-      if (node !== root2) {
-        links.push({ source: node.parent, target: node });
-      }
-    });
-    return links;
-  }
-
-  // node_modules/d3-hierarchy/src/hierarchy/iterator.js
-  function* iterator_default2() {
-    var node = this, current, next = [node], children2, i, n;
-    do {
-      current = next.reverse(), next = [];
-      while (node = current.pop()) {
-        yield node;
-        if (children2 = node.children) {
-          for (i = 0, n = children2.length; i < n; ++i) {
-            next.push(children2[i]);
-          }
-        }
-      }
-    } while (next.length);
-  }
-
-  // node_modules/d3-hierarchy/src/hierarchy/index.js
-  function hierarchy2(data, children2) {
-    if (data instanceof Map) {
-      data = [void 0, data];
-      if (children2 === void 0) children2 = mapChildren;
-    } else if (children2 === void 0) {
-      children2 = objectChildren;
-    }
-    var root2 = new Node2(data), node, nodes = [root2], child, childs, i, n;
-    while (node = nodes.pop()) {
-      if ((childs = children2(node.data)) && (n = (childs = Array.from(childs)).length)) {
-        node.children = childs;
-        for (i = n - 1; i >= 0; --i) {
-          nodes.push(child = childs[i] = new Node2(childs[i]));
-          child.parent = node;
-          child.depth = node.depth + 1;
-        }
-      }
-    }
-    return root2.eachBefore(computeHeight2);
-  }
-  function node_copy2() {
-    return hierarchy2(this).eachBefore(copyData2);
-  }
-  function objectChildren(d) {
-    return d.children;
-  }
-  function mapChildren(d) {
-    return Array.isArray(d) ? d[1] : null;
-  }
-  function copyData2(node) {
-    if (node.data.value !== void 0) node.value = node.data.value;
-    node.data = node.data.data;
-  }
-  function computeHeight2(node) {
-    var height = 0;
-    do
-      node.height = height;
-    while ((node = node.parent) && node.height < ++height);
-  }
-  function Node2(data) {
-    this.data = data;
-    this.depth = this.height = 0;
-    this.parent = null;
-  }
-  Node2.prototype = hierarchy2.prototype = {
-    constructor: Node2,
-    count: count_default2,
-    each: each_default3,
-    eachAfter: eachAfter_default2,
-    eachBefore: eachBefore_default2,
-    find: find_default,
-    sum: sum_default2,
-    sort: sort_default3,
-    path: path_default2,
-    ancestors: ancestors_default2,
-    descendants: descendants_default2,
-    leaves: leaves_default2,
-    links: links_default2,
-    copy: node_copy2,
-    [Symbol.iterator]: iterator_default2
-  };
-
-  // node_modules/d3-hierarchy/src/accessors.js
-  function optional(f) {
-    return f == null ? null : required(f);
-  }
-  function required(f) {
-    if (typeof f !== "function") throw new Error();
-    return f;
-  }
-
-  // node_modules/d3-hierarchy/src/stratify.js
-  var preroot = { depth: -1 };
-  var ambiguous = {};
-  var imputed = {};
-  function defaultId(d) {
-    return d.id;
-  }
-  function defaultParentId(d) {
-    return d.parentId;
-  }
-  function stratify_default() {
-    var id2 = defaultId, parentId = defaultParentId, path;
-    function stratify(data) {
-      var nodes = Array.from(data), currentId = id2, currentParentId = parentId, n, d, i, root2, parent, node, nodeId, nodeKey, nodeByKey = /* @__PURE__ */ new Map();
-      if (path != null) {
-        const I = nodes.map((d2, i2) => normalize(path(d2, i2, data)));
-        const P = I.map(parentof);
-        const S = new Set(I).add("");
-        for (const i2 of P) {
-          if (!S.has(i2)) {
-            S.add(i2);
-            I.push(i2);
-            P.push(parentof(i2));
-            nodes.push(imputed);
-          }
-        }
-        currentId = (_, i2) => I[i2];
-        currentParentId = (_, i2) => P[i2];
-      }
-      for (i = 0, n = nodes.length; i < n; ++i) {
-        d = nodes[i], node = nodes[i] = new Node2(d);
-        if ((nodeId = currentId(d, i, data)) != null && (nodeId += "")) {
-          nodeKey = node.id = nodeId;
-          nodeByKey.set(nodeKey, nodeByKey.has(nodeKey) ? ambiguous : node);
-        }
-        if ((nodeId = currentParentId(d, i, data)) != null && (nodeId += "")) {
-          node.parent = nodeId;
-        }
-      }
-      for (i = 0; i < n; ++i) {
-        node = nodes[i];
-        if (nodeId = node.parent) {
-          parent = nodeByKey.get(nodeId);
-          if (!parent) throw new Error("missing: " + nodeId);
-          if (parent === ambiguous) throw new Error("ambiguous: " + nodeId);
-          if (parent.children) parent.children.push(node);
-          else parent.children = [node];
-          node.parent = parent;
-        } else {
-          if (root2) throw new Error("multiple roots");
-          root2 = node;
-        }
-      }
-      if (!root2) throw new Error("no root");
-      if (path != null) {
-        while (root2.data === imputed && root2.children.length === 1) {
-          root2 = root2.children[0], --n;
-        }
-        for (let i2 = nodes.length - 1; i2 >= 0; --i2) {
-          node = nodes[i2];
-          if (node.data !== imputed) break;
-          node.data = null;
-        }
-      }
-      root2.parent = preroot;
-      root2.eachBefore(function(node2) {
-        node2.depth = node2.parent.depth + 1;
-        --n;
-      }).eachBefore(computeHeight2);
-      root2.parent = null;
-      if (n > 0) throw new Error("cycle");
-      return root2;
-    }
-    stratify.id = function(x) {
-      return arguments.length ? (id2 = optional(x), stratify) : id2;
-    };
-    stratify.parentId = function(x) {
-      return arguments.length ? (parentId = optional(x), stratify) : parentId;
-    };
-    stratify.path = function(x) {
-      return arguments.length ? (path = optional(x), stratify) : path;
-    };
-    return stratify;
-  }
-  function normalize(path) {
-    path = `${path}`;
-    let i = path.length;
-    if (slash(path, i - 1) && !slash(path, i - 2)) path = path.slice(0, -1);
-    return path[0] === "/" ? path : `/${path}`;
-  }
-  function parentof(path) {
-    let i = path.length;
-    if (i < 2) return "";
-    while (--i > 1) if (slash(path, i)) break;
-    return path.slice(0, i);
-  }
-  function slash(path, i) {
-    if (path[i] === "/") {
-      let k = 0;
-      while (i > 0 && path[--i] === "\\") ++k;
-      if ((k & 1) === 0) return true;
-    }
-    return false;
-  }
-
-  // src/id-generator.ts
-  var IdGenerator = class {
-    constructor() {
-      this.ids = /* @__PURE__ */ new Map();
-    }
-    /**
-     * Returns the given identifier if it wasn't used before. Otherwise, appends
-     * a number to the given identifier to make it unique.
-     */
-    getId(id2) {
-      if (this.ids.has(id2)) {
-        const num = this.ids.get(id2);
-        this.ids.set(id2, num + 1);
-        return `${id2}:${num}`;
-      }
-      this.ids.set(id2, 1);
-      return id2;
-    }
-  };
-
-  // src/ancestor-chart.ts
-  function getAncestorsTree(options) {
-    const ancestorChartOptions = { ...options };
-    const startIndiFamilies = options.startIndi ? options.data.getIndi(options.startIndi).getFamiliesAsSpouse() : [];
-    if (startIndiFamilies.length) {
-      ancestorChartOptions.startFam = startIndiFamilies[0];
-      delete ancestorChartOptions.startIndi;
-      const fam = options.data.getFam(startIndiFamilies[0]);
-      if (fam.getMother() === options.startIndi) {
-        ancestorChartOptions.swapStartSpouses = true;
-      }
-    }
-    const ancestors = new AncestorChart(ancestorChartOptions);
-    const ancestorsRoot = ancestors.createHierarchy();
-    if (startIndiFamilies.length > 1 && ancestorsRoot.children && ancestorsRoot.children.length > 1) {
-      ancestorsRoot.children.pop();
-      delete ancestorsRoot.data.spouseParentNodeId;
-    }
-    return ancestorsRoot;
-  }
-  var AncestorChart = class {
-    constructor(options) {
-      this.options = options;
-      this.util = new ChartUtil(options);
-    }
-    /** Creates a d3 hierarchy from the input data. */
-    createHierarchy() {
-      const parents = [];
-      const stack = [];
-      const idGenerator = this.options.idGenerator || new IdGenerator();
-      if (this.options.startIndi) {
-        const indi = this.options.data.getIndi(this.options.startIndi);
-        const famc = indi.getFamilyAsChild();
-        const id2 = famc ? idGenerator.getId(famc) : void 0;
-        if (famc) {
-          stack.push({
-            id: famc,
-            parentId: this.options.startIndi,
-            family: { id: famc }
-          });
-        }
-        const parent = {
-          id: this.options.startIndi,
-          indi: { id: this.options.startIndi }
-        };
-        if (id2) {
-          parent.indiParentNodeId = id2;
-        }
-        parents.push(parent);
+      const key = Math.round(seamAlongScreen * 100);
+      const prev = map.get(key);
+      if (prev === void 0) {
+        map.set(key, downstreamEdge);
       } else {
-        stack.push({
-          id: idGenerator.getId(this.options.startFam),
-          family: { id: this.options.startFam }
+        map.set(
+          key,
+          sign === 1 ? Math.max(prev, downstreamEdge) : Math.min(prev, downstreamEdge)
+        );
+      }
+    }
+    return map;
+  }
+  function createDefaultLinkLayer() {
+    return {
+      id: "default-links",
+      slot: "links",
+      render(ctx) {
+        const { group, layout, animate, theme, schemes, viewState } = ctx;
+        const route = createLinkRouter(layout, theme);
+        const getLinkClass = (link) => {
+          const classes = ["link"];
+          if (link.kind === "additionalMarriage") {
+            classes.push("additional-marriage");
+          }
+          for (const scheme of schemes) {
+            const token = scheme.classifyLink?.({ link, viewState });
+            if (token) {
+              const clean = toClassToken(token);
+              if (clean) classes.push(clean);
+            }
+          }
+          return classes.join(" ");
+        };
+        const getPathD = (link) => routeToPath(route(link));
+        const container = select_default2(group);
+        const paths = container.selectChildren(
+          "path.link"
+        );
+        paths.interrupt();
+        const bound = paths.data(layout.links, (d) => d.id);
+        const exitSel = bound.exit();
+        const enterSel = bound.enter().append("path").attr("class", getLinkClass).attr("d", getPathD);
+        bound.attr("class", getLinkClass);
+        if (!animate || ctx.prevLayout === null) {
+          exitSel.remove();
+          bound.style("opacity", null).attr("d", getPathD);
+          enterSel.style("opacity", null);
+          return;
+        }
+        const promises = [];
+        if (!exitSel.empty()) {
+          const exitT = exitSel.transition().duration(ANIMATION_FADE_MS).style("opacity", "0").remove();
+          promises.push(exitT.end());
+        }
+        if (!bound.empty()) {
+          const updateT = bound.transition().delay(ANIMATION_FADE_MS).duration(ANIMATION_MOVE_MS).attr("d", getPathD).style("opacity", "1");
+          promises.push(updateT.end());
+        }
+        if (!enterSel.empty()) {
+          const enterT = enterSel.style("opacity", "0").transition().delay(ANIMATION_FADE_MS + ANIMATION_MOVE_MS).duration(ANIMATION_FADE_MS).style("opacity", "1");
+          promises.push(enterT.end());
+        }
+        if (promises.length === 0) return;
+        return Promise.allSettled(promises).then(() => void 0);
+      }
+    };
+  }
+
+  // src/core/css-generator.ts
+  function escapeStyleCloseTag(css) {
+    return css.replace(/<\/style/gi, "<\\/style");
+  }
+  function generateChartCss(input) {
+    const {
+      scopeSelector,
+      theme,
+      nodePlugin,
+      layers,
+      schemes,
+      hasPersonClick,
+      hasFamilyClick,
+      overrideCss
+    } = input;
+    const chunks = [
+      `${scopeSelector} text { font-family: ${theme.fontFamily}; }`,
+      `${scopeSelector} .link { fill: none; stroke: ${theme.linkColor}; stroke-width: ${theme.linkStrokeWidth}px; }`,
+      `${scopeSelector} .additional-marriage { stroke-dasharray: ${theme.additionalMarriageDash}; }`,
+      `${scopeSelector} .expander { fill: #ffffff; stroke: #000000; stroke-width: 2px; cursor: pointer; }`
+    ];
+    if (hasPersonClick) {
+      chunks.push(`${scopeSelector} .person-region { cursor: pointer; }`);
+    }
+    if (hasFamilyClick) {
+      chunks.push(`${scopeSelector} .family-region { cursor: pointer; }`);
+    }
+    const pluginCss = nodePlugin.getCss?.(scopeSelector, theme, schemes);
+    if (pluginCss) {
+      chunks.push(pluginCss.trim());
+    }
+    for (const layer of layers) {
+      const layerCss = layer.getCss?.(scopeSelector, theme);
+      if (layerCss) {
+        chunks.push(layerCss.trim());
+      }
+    }
+    for (const scheme of schemes) {
+      const schemeCss = scheme.getCss?.(scopeSelector);
+      if (schemeCss) {
+        chunks.push(schemeCss.trim());
+      }
+    }
+    if (overrideCss && overrideCss.trim().length > 0) {
+      chunks.push(overrideCss.trim().replaceAll("{scope}", scopeSelector));
+    }
+    return escapeStyleCloseTag(chunks.join("\n\n"));
+  }
+
+  // src/core/expander-renderer.ts
+  var SVG_NS = "http://www.w3.org/2000/svg";
+  var EXPANDER_SIZE = 12;
+  var containerStates = /* @__PURE__ */ new WeakMap();
+  function isActivationKey(event) {
+    return !event.defaultPrevented && !event.repeat && (event.key === "Enter" || event.key === " ");
+  }
+  function clickFromKeyboard(element, event) {
+    const Click = element.ownerDocument.defaultView?.MouseEvent ?? MouseEvent;
+    element.dispatchEvent(
+      new Click("click", {
+        bubbles: true,
+        cancelable: true,
+        shiftKey: event.shiftKey,
+        ctrlKey: event.ctrlKey,
+        altKey: event.altKey,
+        metaKey: event.metaKey
+      })
+    );
+  }
+  function computeExpanderPosition(nodeOrigin, expanderAnchor, slot, direction) {
+    const ax = nodeOrigin.x + expanderAnchor.x;
+    const ay = nodeOrigin.y + expanderAnchor.y;
+    const alongSign = getAlongSign(direction);
+    const outwardSign = slot === "children" ? alongSign : -alongSign;
+    if (isHorizontalDirection(direction)) {
+      const x2 = outwardSign === 1 ? ax : ax - EXPANDER_SIZE;
+      const y2 = ay - EXPANDER_SIZE / 2;
+      return { x: x2, y: y2 };
+    }
+    const x = ax - EXPANDER_SIZE / 2;
+    const y = outwardSign === 1 ? ay : ay - EXPANDER_SIZE;
+    return { x, y };
+  }
+  function collectExpanders(nodes, direction) {
+    const list = [];
+    for (const node of nodes) {
+      for (const slot of SLOTS) {
+        const state = node.expanders[slot];
+        if (!state) continue;
+        const pos = computeExpanderPosition(
+          { x: node.x, y: node.y },
+          node.expanderAnchors[slot],
+          slot,
+          direction
+        );
+        list.push({
+          key: `${node.id}:${slot}`,
+          nodeId: node.id,
+          slot,
+          state,
+          node,
+          x: pos.x,
+          y: pos.y
         });
       }
-      while (stack.length) {
-        const entry = stack.pop();
-        const fam = this.options.data.getFam(entry.family.id);
-        if (!fam) {
-          continue;
-        }
-        const [father, mother] = entry.family.id === this.options.startFam && this.options.swapStartSpouses ? [fam.getMother(), fam.getFather()] : [fam.getFather(), fam.getMother()];
-        if (!father && !mother) {
-          continue;
-        }
-        if (mother) {
-          entry.spouse = { id: mother };
-          const indi = this.options.data.getIndi(mother);
-          const famc = indi.getFamilyAsChild();
-          if (famc) {
-            if (this.options.collapsedSpouse?.has(entry.id)) {
-              entry.spouse.expander = 0 /* PLUS */;
-            } else {
-              const id2 = idGenerator.getId(famc);
-              entry.spouseParentNodeId = id2;
-              entry.spouse.expander = 1 /* MINUS */;
-              stack.push({
-                id: id2,
-                parentId: entry.id,
-                family: { id: famc }
-              });
-            }
-          }
-        }
-        if (father) {
-          entry.indi = { id: father };
-          const indi = this.options.data.getIndi(father);
-          const famc = indi.getFamilyAsChild();
-          if (famc) {
-            if (this.options.collapsedIndi?.has(entry.id)) {
-              entry.indi.expander = 0 /* PLUS */;
-            } else {
-              const id2 = idGenerator.getId(famc);
-              entry.indiParentNodeId = id2;
-              entry.indi.expander = 1 /* MINUS */;
-              stack.push({
-                id: id2,
-                parentId: entry.id,
-                family: { id: famc }
-              });
-            }
-          }
-        }
-        parents.push(entry);
+    }
+    return list;
+  }
+  function renderExpanders(options) {
+    const { container, nodes, direction, enabled, animate, onExpanderClick } = options;
+    const keyboard = Boolean(options.keyboard);
+    const doc = container.ownerDocument;
+    const rootSel = select_default2(container);
+    rootSel.selectAll("g.expander").interrupt();
+    containerStates.set(container, { onClick: onExpanderClick, keyboard });
+    if (!enabled) {
+      while (container.firstChild) {
+        container.removeChild(container.firstChild);
       }
-      return stratify_default()(parents);
+      return void 0;
     }
-    /**
-     * Renders the tree, calling the provided renderer to draw boxes for
-     * individuals.
-     */
-    render() {
-      const root2 = this.createHierarchy();
-      const nodes = this.util.layOutChart(root2, { flipVertically: true });
-      const animationPromise = this.util.renderChart(nodes);
-      const info = getChartInfo(nodes);
-      this.util.updateSvgDimensions(info);
-      return Object.assign(info, { animationPromise });
+    const descriptors = collectExpanders(nodes, direction);
+    const bound = rootSel.selectAll("g.expander").data(descriptors, (d) => d.key);
+    const exitSel = bound.exit();
+    const enterSel = bound.enter().append("g").attr("class", "expander");
+    enterSel.on("click", function(event, d) {
+      if (this.hasAttribute("data-exiting")) return;
+      event.stopPropagation();
+      containerStates.get(container)?.onClick?.({
+        nodeId: d.nodeId,
+        slot: d.slot,
+        event
+      });
+    });
+    enterSel.on("keydown", function(event) {
+      if (this.hasAttribute("data-exiting")) return;
+      if (containerStates.get(container)?.keyboard && isActivationKey(event)) {
+        event.preventDefault();
+        clickFromKeyboard(this, event);
+      }
+    });
+    enterSel.each(function(d) {
+      const g = this;
+      g.setAttribute("data-expander-key", d.key);
+      g.setAttribute("data-node-id", d.nodeId);
+      g.setAttribute("data-slot", d.slot);
+      g.setAttribute("transform", `translate(${d.x}, ${d.y})`);
+      const rect = doc.createElementNS(SVG_NS, "rect");
+      rect.setAttribute("width", String(EXPANDER_SIZE));
+      rect.setAttribute("height", String(EXPANDER_SIZE));
+      g.appendChild(rect);
+      const hLine = doc.createElementNS(SVG_NS, "line");
+      hLine.setAttribute("class", "expander-h");
+      hLine.setAttribute("x1", "3");
+      hLine.setAttribute("y1", "6");
+      hLine.setAttribute("x2", "9");
+      hLine.setAttribute("y2", "6");
+      g.appendChild(hLine);
+      const vLine = doc.createElementNS(SVG_NS, "line");
+      vLine.setAttribute("class", "expander-v");
+      vLine.setAttribute("x1", "6");
+      vLine.setAttribute("y1", "3");
+      vLine.setAttribute("x2", "6");
+      vLine.setAttribute("y2", "9");
+      g.appendChild(vLine);
+    });
+    const merged = enterSel.merge(bound);
+    merged.each(function(d) {
+      const g = this;
+      if (g.hasAttribute("data-exiting")) {
+        g.removeAttribute("data-exiting");
+        g.style.removeProperty("pointer-events");
+      }
+      g.setAttribute("data-state", d.state);
+      const vLine = g.querySelector("line.expander-v");
+      if (vLine) {
+        vLine.style.display = d.state === "plus" ? "" : "none";
+      }
+      if (keyboard) {
+        g.setAttribute("tabindex", "0");
+        g.setAttribute("role", "button");
+        g.setAttribute("aria-expanded", String(d.state === "minus"));
+        g.setAttribute(
+          "aria-label",
+          options.label ? options.label({
+            nodeId: d.nodeId,
+            slot: d.slot,
+            state: d.state,
+            node: d.node
+          }) : d.slot === "children" ? "Children" : "Parents"
+        );
+      } else if (g.hasAttribute("tabindex")) {
+        for (const name of ["tabindex", "role", "aria-expanded", "aria-label"]) {
+          g.removeAttribute(name);
+        }
+      }
+    });
+    if (!animate) {
+      exitSel.remove();
+      bound.style("opacity", null).attr("transform", (d) => `translate(${d.x}, ${d.y})`);
+      enterSel.style("opacity", null);
+      return void 0;
     }
-  };
+    const promises = [];
+    if (!exitSel.empty()) {
+      exitSel.each(function() {
+        const g = this;
+        g.setAttribute("data-exiting", "true");
+        g.style.pointerEvents = "none";
+        for (const name of ["tabindex", "role", "aria-expanded", "aria-label"]) {
+          g.removeAttribute(name);
+        }
+      });
+      const exitT = exitSel.transition().duration(ANIMATION_FADE_MS).style("opacity", "0").remove();
+      promises.push(exitT.end());
+    }
+    if (!bound.empty()) {
+      const moveT = bound.transition().delay(ANIMATION_FADE_MS).duration(ANIMATION_MOVE_MS).attr("transform", (d) => `translate(${d.x}, ${d.y})`).style("opacity", "1");
+      promises.push(moveT.end());
+    }
+    if (!enterSel.empty()) {
+      const enterT = enterSel.style("opacity", "0").transition().delay(ANIMATION_FADE_MS + ANIMATION_MOVE_MS).duration(ANIMATION_FADE_MS).style("opacity", "1");
+      promises.push(enterT.end());
+    }
+    if (promises.length === 0) return void 0;
+    return Promise.allSettled(promises).then(() => void 0);
+  }
 
-  // src/circle-renderer.ts
-  var CircleRenderer = class {
-    constructor(options) {
-      this.options = options;
+  // src/core/chart.ts
+  var SVG_NS2 = "http://www.w3.org/2000/svg";
+  var PROGRESS_ATTRIBUTE = "data-topola-progress";
+  var nextInstanceNumber = 1;
+  function nodeContentSignature(node, dataVersion, configVersion) {
+    return [
+      node.indiId ?? "",
+      node.spouseId ?? "",
+      node.familyId ?? "",
+      node.generation,
+      node.isRoot,
+      dataVersion,
+      configVersion
+    ].join("|");
+  }
+  var noop2 = () => {
+  };
+  var regionKey = (region) => `${region.kind}:${region.id}`;
+  function geometryOf(node) {
+    const { bounds, extents, anchors, expanderAnchors, regions } = node;
+    return { bounds, extents, anchors, expanderAnchors, regions };
+  }
+  function sameGeometry(a, b) {
+    const same = (p, q) => p === q || p !== p && q !== q;
+    const sameBox = (p, q) => same(p.x, q.x) && same(p.y, q.y) && same(p.width, q.width) && same(p.height, q.height);
+    const sameSlots = (p, q) => SLOTS.every(
+      (slot) => same(p[slot].x, q[slot].x) && same(p[slot].y, q[slot].y)
+    );
+    return sameBox(a.bounds, b.bounds) && same(a.extents.alongBefore, b.extents.alongBefore) && same(a.extents.alongAfter, b.extents.alongAfter) && same(a.extents.acrossBefore, b.extents.acrossBefore) && same(a.extents.acrossAfter, b.extents.acrossAfter) && sameSlots(a.anchors, b.anchors) && sameSlots(a.expanderAnchors, b.expanderAnchors) && a.regions.length === b.regions.length && a.regions.every((region, i) => {
+      const other = b.regions[i];
+      return region.kind === other.kind && region.id === other.id && sameBox(region, other);
+    });
+  }
+  function mixGeometry(from, to, progress) {
+    const mix = (a, b) => a + (b - a) * progress;
+    const mixPoint = (a, b) => ({
+      x: mix(a.x, b.x),
+      y: mix(a.y, b.y)
+    });
+    const mixBox = (a, b) => ({
+      ...b,
+      x: mix(a.x, b.x),
+      y: mix(a.y, b.y),
+      width: mix(a.width, b.width),
+      height: mix(a.height, b.height)
+    });
+    const mixSlots = (a, b) => Object.fromEntries(
+      SLOTS.map((slot) => [slot, mixPoint(a[slot], b[slot])])
+    );
+    const fromRegions = new Map(from.regions.map((r) => [regionKey(r), r]));
+    return {
+      bounds: mixBox(from.bounds, to.bounds),
+      extents: {
+        alongBefore: mix(from.extents.alongBefore, to.extents.alongBefore),
+        alongAfter: mix(from.extents.alongAfter, to.extents.alongAfter),
+        acrossBefore: mix(from.extents.acrossBefore, to.extents.acrossBefore),
+        acrossAfter: mix(from.extents.acrossAfter, to.extents.acrossAfter)
+      },
+      anchors: mixSlots(from.anchors, to.anchors),
+      expanderAnchors: mixSlots(from.expanderAnchors, to.expanderAnchors),
+      regions: to.regions.map((region) => {
+        const start2 = fromRegions.get(regionKey(region));
+        return start2 ? mixBox(start2, region) : region;
+      })
+    };
+  }
+  function fontFamilyNames(fontFamily) {
+    return fontFamily.split(",").map(
+      (name) => name.trim().replace(/^['"]|['"]$/g, "").toLowerCase()
+    ).filter((name) => name.length > 0);
+  }
+  function resolveTargetContainer(svg) {
+    let el;
+    let what;
+    if (typeof svg !== "string") {
+      if (!svg) {
+        throw new Error(
+          "The chart container is missing: pass an <svg> or <g> element, or a selector for one."
+        );
+      }
+      el = svg;
+      what = "The chart container";
+    } else {
+      if (typeof document === "undefined") {
+        throw new Error(
+          `Cannot resolve selector "${svg}" without a DOM document.`
+        );
+      }
+      el = document.querySelector(svg);
+      if (!el) {
+        throw new Error(`No SVG container matched selector "${svg}".`);
+      }
+      what = `Selector "${svg}"`;
     }
-    getFamilyAnchor(node) {
-      return [0, 0];
+    const tag = el.localName;
+    if (el.namespaceURI !== SVG_NS2 || tag !== "svg" && tag !== "g") {
+      throw new Error(
+        `${what} is <${el.tagName.toLowerCase()}>, expected an SVG <svg> or <g> element.`
+      );
     }
-    getIndiAnchor(node) {
-      return [0, 0];
+    return el;
+  }
+  function createChart(options) {
+    const target = resolveTargetContainer(options.svg);
+    checkConfig(options.config);
+    const doc = target.ownerDocument;
+    let instanceId = (options.scopeId ?? "").replace(/[^a-zA-Z0-9_-]/g, "");
+    if (!instanceId) {
+      while (doc.querySelector(`.topola-${nextInstanceNumber}`)) {
+        nextInstanceNumber++;
+      }
+      instanceId = String(nextInstanceNumber++);
     }
-    getSpouseAnchor(node) {
-      return [0, 0];
+    const scopeClass = `topola-${instanceId}`;
+    const sizeTransitionName = `topola-size-${instanceId}`;
+    const scopeSelector = `.${scopeClass}`;
+    let currentConfig = { ...options.config };
+    let ownedMeasurer = currentConfig.textMeasurer ? null : createCanvasTextMeasurer(doc);
+    let lastViewState = null;
+    let prevLayout = null;
+    let disposed = false;
+    let dataVersion = 0;
+    let configVersion = 0;
+    const retainedNodes = /* @__PURE__ */ new Map();
+    const exitingElements = /* @__PURE__ */ new Map();
+    const helperAnimated = /* @__PURE__ */ new Map();
+    let cancelCurrentHelpers = null;
+    const layerGroups = { back: /* @__PURE__ */ new Map(), links: /* @__PURE__ */ new Map(), front: /* @__PURE__ */ new Map() };
+    let directLinkLayer = null;
+    const styleEl = doc.createElementNS(SVG_NS2, "style");
+    styleEl.setAttribute("class", `topola-style-${instanceId}`);
+    const rootG = doc.createElementNS(SVG_NS2, "g");
+    rootG.setAttribute("class", scopeClass);
+    const svgDefs = doc.createElementNS(SVG_NS2, "defs");
+    const layersBackG = doc.createElementNS(SVG_NS2, "g");
+    layersBackG.setAttribute("class", "layers-back");
+    const linksG = doc.createElementNS(SVG_NS2, "g");
+    linksG.setAttribute("class", "links");
+    const nodesG = doc.createElementNS(SVG_NS2, "g");
+    nodesG.setAttribute("class", "nodes");
+    const expandersG = doc.createElementNS(SVG_NS2, "g");
+    expandersG.setAttribute("class", "expanders");
+    const layersFrontG = doc.createElementNS(SVG_NS2, "g");
+    layersFrontG.setAttribute("class", "layers-front");
+    const progressProbe = doc.createElementNS(SVG_NS2, "g");
+    progressProbe.setAttribute(PROGRESS_ATTRIBUTE, "1");
+    svgDefs.appendChild(progressProbe);
+    rootG.appendChild(svgDefs);
+    rootG.appendChild(layersBackG);
+    rootG.appendChild(linksG);
+    rootG.appendChild(nodesG);
+    rootG.appendChild(expandersG);
+    rootG.appendChild(layersFrontG);
+    target.appendChild(styleEl);
+    target.appendChild(rootG);
+    const defaultLinkLayer = createDefaultLinkLayer();
+    const forwardExpanderClick = (info) => currentConfig.onExpanderClick?.(info);
+    const getActiveLayers = () => {
+      const userLayers = currentConfig.layers ? [...currentConfig.layers] : [];
+      const hasCustomLinksLayer = userLayers.some((l) => l.slot === "links");
+      if (!hasCustomLinksLayer) {
+        userLayers.push(defaultLinkLayer);
+      }
+      return userLayers;
+    };
+    const getMeasurer = () => {
+      if (currentConfig.textMeasurer) return currentConfig.textMeasurer;
+      if (!ownedMeasurer) ownedMeasurer = createCanvasTextMeasurer(doc);
+      return ownedMeasurer;
+    };
+    const refreshStylesheet = () => {
+      const theme = resolveChartTheme(currentConfig);
+      const css = generateChartCss({
+        scopeSelector,
+        theme,
+        nodePlugin: currentConfig.nodePlugin,
+        layers: getActiveLayers(),
+        schemes: currentConfig.schemes ?? [],
+        hasPersonClick: Boolean(currentConfig.onPersonClick),
+        hasFamilyClick: Boolean(currentConfig.onFamilyClick),
+        overrideCss: currentConfig.overrideCss
+      });
+      if (styleEl.textContent !== css) {
+        styleEl.textContent = css;
+      }
+    };
+    refreshStylesheet();
+    const fontLoadHandler = (event) => {
+      if (disposed || !lastViewState) {
+        return;
+      }
+      const loaded = event?.fontfaces;
+      if (loaded && loaded.length === 0) {
+        return;
+      }
+      if (loaded) {
+        const used = fontFamilyNames(
+          resolveChartTheme(currentConfig).fontFamily
+        );
+        const relevant = loaded.some(
+          (face) => fontFamilyNames(face.family).some((name) => used.includes(name))
+        );
+        if (!relevant) {
+          return;
+        }
+      }
+      remeasure();
+    };
+    const fontsObj = doc.fonts;
+    if (fontsObj?.addEventListener) {
+      fontsObj.addEventListener("loadingdone", fontLoadHandler);
     }
-    updateNodes(nodes) {
-      nodes.forEach((node) => {
-        [node.data.width, node.data.height] = node.data.family ? [120, 120] : [80, 80];
+    const refreshKeyboardAccess = (item) => {
+      const onClick = item.kind === "person" ? currentConfig.onPersonClick : currentConfig.onFamilyClick;
+      const wanted = Boolean(currentConfig.keyboard && onClick);
+      if (wanted === Boolean(item.keyboard)) return;
+      item.keyboard = wanted;
+      if (wanted) {
+        item.element.setAttribute("tabindex", "0");
+        item.element.setAttribute("role", "button");
+      } else {
+        item.element.removeAttribute("tabindex");
+        item.element.removeAttribute("role");
+      }
+    };
+    const refreshMarkedElements = (nodeId, state, schemes, viewState) => {
+      for (const item of state.marked) {
+        refreshKeyboardAccess(item);
+        const baseClass = item.kind === "person" ? "person-region" : "family-region";
+        const newTokens = [];
+        for (const scheme of schemes) {
+          const raw = item.kind === "person" ? scheme.classifyPerson?.({
+            personId: item.entityId,
+            nodeId,
+            generation: state.generation,
+            viewState
+          }) : scheme.classifyFamily?.({
+            familyId: item.entityId,
+            nodeId,
+            generation: state.generation,
+            viewState
+          });
+          if (raw) {
+            const clean = toClassToken(raw);
+            if (clean) newTokens.push(clean);
+          }
+        }
+        const tokens = newTokens.join(" ");
+        if (item.tokens === tokens && item.element.getAttribute("class") === item.classes) {
+          continue;
+        }
+        const prevTokens = (item.element.getAttribute("data-topola-tokens") ?? "").split(" ").filter(Boolean);
+        const prevTokenSet = new Set(prevTokens);
+        const existingClasses = (item.element.getAttribute("class") ?? "").split(/\s+/).filter((c) => c.length > 0 && !prevTokenSet.has(c) && c !== baseClass);
+        if (item.element.getAttribute("data-topola-tokens") !== tokens) {
+          item.element.setAttribute("data-topola-tokens", tokens);
+        }
+        const classes = [baseClass, ...existingClasses, ...newTokens].join(" ");
+        if (item.element.getAttribute("class") !== classes) {
+          item.element.setAttribute("class", classes);
+        }
+        item.tokens = tokens;
+        item.classes = classes;
+      }
+    };
+    const interruptAllTransitions = () => {
+      select_default2(rootG).interrupt();
+      interrupt_default(target, sizeTransitionName);
+      interrupt_default(progressProbe);
+      const notExiting = function() {
+        return !exitingElements.has(this);
+      };
+      const cutShort = [...helperAnimated.keys()];
+      helperAnimated.clear();
+      for (const element of cutShort) {
+        interrupt_default(element);
+      }
+      for (const state of retainedNodes.values()) {
+        interrupt_default(state.group);
+        for (const item of state.marked) {
+          interrupt_default(item.element);
+        }
+      }
+      select_default2(linksG).selectAll("*").filter(notExiting).interrupt();
+      select_default2(expandersG).selectAll("*").interrupt();
+      return cutShort;
+    };
+    const watchHelperTransition = (element, transition2) => {
+      let activeSet = helperAnimated.get(element);
+      if (!activeSet) {
+        activeSet = /* @__PURE__ */ new Set();
+        helperAnimated.set(element, activeSet);
+      }
+      activeSet.add(transition2);
+      transition2.on("end.helper interrupt.helper cancel.helper", () => {
+        const current = helperAnimated.get(element);
+        if (current) {
+          current.delete(transition2);
+          if (current.size === 0) {
+            helperAnimated.delete(element);
+          }
+        }
+      });
+    };
+    const createAnimationHelpers = (animate, track, touched, onCancel) => {
+      let active = true;
+      const pendingMoves = /* @__PURE__ */ new Map();
+      const moveTargets = /* @__PURE__ */ new Map();
+      cancelCurrentHelpers = () => {
+        active = false;
+        pendingMoves.clear();
+        moveTargets.clear();
+        onCancel();
+      };
+      return {
+        move(element, attributes) {
+          if (!active || disposed) return;
+          touched.add(element);
+          if (exitingElements.has(element)) {
+            exitingElements.delete(element);
+            interrupt_default(element);
+          }
+          if (!animate) {
+            for (const [name, value] of Object.entries(attributes)) {
+              element.setAttribute(name, String(value));
+            }
+            element.style.removeProperty("opacity");
+            return;
+          }
+          const pending = pendingMoves.get(element);
+          if (pending) {
+            for (const [name, value] of Object.entries(attributes)) {
+              pending.attributes[name] = value;
+              pending.transition.attr(name, value);
+            }
+            return;
+          }
+          const target2 = {
+            ...moveTargets.get(element),
+            ...attributes
+          };
+          moveTargets.set(element, target2);
+          const moveT = select_default2(element).transition().delay(ANIMATION_FADE_MS).duration(ANIMATION_MOVE_MS).style("opacity", "1");
+          moveT.on("start.pending interrupt.pending cancel.pending", () => {
+            if (pendingMoves.get(element)?.transition === moveT) {
+              pendingMoves.delete(element);
+            }
+          });
+          moveT.on("end.exact", () => {
+            for (const [name, value] of Object.entries(target2)) {
+              element.setAttribute(name, String(value));
+            }
+          });
+          for (const [name, value] of Object.entries(target2)) {
+            moveT.attr(name, value);
+          }
+          pendingMoves.set(element, { transition: moveT, attributes: target2 });
+          watchHelperTransition(element, moveT);
+          track(moveT);
+        },
+        appear(element) {
+          if (!active || disposed) return;
+          touched.add(element);
+          exitingElements.delete(element);
+          helperAnimated.delete(element);
+          pendingMoves.delete(element);
+          moveTargets.delete(element);
+          interrupt_default(element);
+          if (!animate) {
+            element.style.removeProperty("opacity");
+            return;
+          }
+          const enterT = select_default2(element).style("opacity", "0").transition().delay(ANIMATION_FADE_MS + ANIMATION_MOVE_MS).duration(ANIMATION_FADE_MS).style("opacity", "1");
+          watchHelperTransition(element, enterT);
+          track(enterT);
+        },
+        disappear(element) {
+          if (!active || disposed) return;
+          touched.add(element);
+          helperAnimated.delete(element);
+          pendingMoves.delete(element);
+          moveTargets.delete(element);
+          interrupt_default(element);
+          if (!animate) {
+            exitingElements.delete(element);
+            element.remove();
+            return;
+          }
+          const exitT = select_default2(element).transition().duration(ANIMATION_FADE_MS).style("opacity", "0").remove();
+          exitingElements.set(element, exitT);
+          exitT.on("end.exiting interrupt.exiting cancel.exiting", () => {
+            if (exitingElements.get(element) === exitT) {
+              exitingElements.delete(element);
+            }
+          });
+          track(exitT);
+        }
+      };
+    };
+    const emptyResult = () => ({
+      layout: {
+        direction: currentConfig.direction ?? "down",
+        size: [0, 0],
+        origin: [0, 0],
+        nodes: [],
+        links: [],
+        problems: []
+      },
+      finished: Promise.resolve()
+    });
+    function update(viewState, options2) {
+      return disposed ? emptyResult() : draw(viewState, false, options2);
+    }
+    function draw(viewState, forceStatic, options2) {
+      checkViewState(viewState);
+      const measurer = getMeasurer();
+      const layout = computeLayout(viewState, {
+        ...currentConfig,
+        textMeasurer: measurer
+      });
+      lastViewState = viewState;
+      const theme = resolveChartTheme(currentConfig);
+      const schemes = currentConfig.schemes ?? [];
+      const activeLayers = getActiveLayers();
+      const shouldAnimate = !forceStatic && (options2?.animate ?? Boolean(currentConfig.animate)) && prevLayout !== null;
+      cancelCurrentHelpers?.();
+      cancelCurrentHelpers = null;
+      const cutShort = interruptAllTransitions();
+      const transitionPromises = [];
+      const layerPromises = [];
+      const track = (transition2) => {
+        transitionPromises.push(transition2.end().then(noop2, noop2));
+      };
+      const touchedByHelpers = /* @__PURE__ */ new Set();
+      let resolveCancelled;
+      const cancelledPromise = new Promise((resolve) => {
+        resolveCancelled = resolve;
+      });
+      const animation = createAnimationHelpers(
+        shouldAnimate,
+        track,
+        touchedByHelpers,
+        resolveCancelled
+      );
+      const shouldUpdateSvgSize = currentConfig.updateSvgSize ?? target.localName === "svg";
+      if (shouldUpdateSvgSize) {
+        const [width, height] = layout.size;
+        const setSize = (w, h) => {
+          if (target.getAttribute("width") !== String(w)) {
+            target.setAttribute("width", String(w));
+          }
+          if (target.getAttribute("height") !== String(h)) {
+            target.setAttribute("height", String(h));
+          }
+        };
+        const rawWidth = parseFloat(target.getAttribute("width") ?? "");
+        const rawHeight = parseFloat(target.getAttribute("height") ?? "");
+        const shownWidth = Number.isFinite(rawWidth) ? rawWidth : width;
+        const shownHeight = Number.isFinite(rawHeight) ? rawHeight : height;
+        if (shouldAnimate && (width < shownWidth || height < shownHeight)) {
+          setSize(Math.max(width, shownWidth), Math.max(height, shownHeight));
+          track(
+            select_default2(target).transition(sizeTransitionName).delay(ANIMATION_FADE_MS).duration(ANIMATION_MOVE_MS).on("end", () => setSize(width, height))
+          );
+        } else {
+          setSize(width, height);
+        }
+      }
+      const prevProgress = Number(progressProbe.getAttribute(PROGRESS_ATTRIBUTE));
+      if (shouldAnimate) {
+        progressProbe.setAttribute(PROGRESS_ATTRIBUTE, "0");
+        select_default2(progressProbe).transition().delay(ANIMATION_FADE_MS).duration(ANIMATION_MOVE_MS).attr(PROGRESS_ATTRIBUTE, 1);
+      } else {
+        progressProbe.setAttribute(PROGRESS_ATTRIBUTE, "1");
+      }
+      const rootSel = select_default2(rootG);
+      const originTransform = `translate(${layout.origin[0]}, ${layout.origin[1]})`;
+      if (shouldAnimate) {
+        const t = rootSel.transition().delay(ANIMATION_FADE_MS).duration(ANIMATION_MOVE_MS).attr("transform", originTransform);
+        track(t);
+      } else {
+        rootSel.attr("transform", originTransform);
+      }
+      const nextNodeIds = new Set(layout.nodes.map((n) => n.id));
+      for (const [oldId, oldState] of retainedNodes.entries()) {
+        if (!nextNodeIds.has(oldId)) {
+          retainedNodes.delete(oldId);
+          if (shouldAnimate) {
+            for (const item of oldState.marked) {
+              if (item.keyboard) {
+                item.keyboard = false;
+                item.element.removeAttribute("tabindex");
+                item.element.removeAttribute("role");
+              }
+            }
+            oldState.group.style.pointerEvents = "none";
+            animation.disappear(oldState.group);
+          } else {
+            oldState.group.remove();
+          }
+        }
+      }
+      if (!shouldAnimate) {
+        for (const element of [...exitingElements.keys()]) {
+          interrupt_default(element);
+          element.remove();
+        }
+        exitingElements.clear();
+      }
+      for (const node of layout.nodes) {
+        const contentSig = nodeContentSignature(node, dataVersion, configVersion);
+        const geometry = geometryOf(node);
+        let state = retainedNodes.get(node.id);
+        const isEnter = !state;
+        if (!state) {
+          const g = doc.createElementNS(SVG_NS2, "g");
+          g.setAttribute("class", "node");
+          g.setAttribute("data-node-id", node.id);
+          g.setAttribute("transform", `translate(${node.x}, ${node.y})`);
+          nodesG.appendChild(g);
+          state = {
+            group: g,
+            contentSignature: "",
+            geometry,
+            geometryFrom: null,
+            marked: [],
+            generation: node.generation
+          };
+          retainedNodes.set(node.id, state);
+        } else {
+          state.generation = node.generation;
+        }
+        const { nodePlugin } = currentConfig;
+        const sameContent = !isEnter && state.contentSignature === contentSig;
+        const shown = state.geometryFrom && prevProgress < 1 ? mixGeometry(state.geometryFrom, state.geometry, prevProgress) : state.geometry;
+        const settled = isEnter || sameGeometry(shown, geometry);
+        const start2 = settled ? geometry : mixGeometry(shown, geometry, 0);
+        const geometryChanged = !settled && !sameGeometry(start2, geometry);
+        const resizes = nodePlugin.resizeNode !== void 0;
+        const unsettled = state.geometryFrom !== null && prevProgress < 1;
+        const resize = () => {
+          nodePlugin.resizeNode?.(state.group, node, {
+            direction: layout.direction,
+            theme,
+            animation
+          });
+        };
+        const resizesSmoothly = resizes && geometryChanged && shouldAnimate;
+        if (sameContent && resizes) {
+          if (geometryChanged || unsettled) {
+            resize();
+          }
+        } else if (!sameContent || geometryChanged) {
+          const prevTransforms = /* @__PURE__ */ new Map();
+          if (shouldAnimate && !isEnter && !resizes) {
+            for (const item of state.marked) {
+              const transform = item.element.getAttribute("transform");
+              if (transform !== null) {
+                prevTransforms.set(`${item.kind}:${item.entityId}`, transform);
+              }
+            }
+          }
+          while (state.group.firstChild) {
+            state.group.removeChild(state.group.firstChild);
+          }
+          state.marked = [];
+          const capturedState = state;
+          const mark = (kind, element, entityId) => {
+            capturedState.marked.push({
+              element,
+              kind,
+              entityId,
+              restTransform: null
+            });
+            element.addEventListener("click", (event) => {
+              if (retainedNodes.get(node.id) !== capturedState) return;
+              const onClick = kind === "person" ? currentConfig.onPersonClick : currentConfig.onFamilyClick;
+              if (!onClick) return;
+              event.stopPropagation();
+              onClick({
+                id: entityId,
+                nodeId: node.id,
+                generation: capturedState.generation,
+                modifiers: {
+                  shiftKey: event.shiftKey,
+                  ctrlKey: event.ctrlKey,
+                  altKey: event.altKey,
+                  metaKey: event.metaKey
+                },
+                event
+              });
+            });
+            element.addEventListener("keydown", (event) => {
+              if (retainedNodes.get(node.id) !== capturedState) return;
+              const onClick = kind === "person" ? currentConfig.onPersonClick : currentConfig.onFamilyClick;
+              if (currentConfig.keyboard && onClick && event.target === element && isActivationKey(event)) {
+                event.preventDefault();
+                clickFromKeyboard(element, event);
+              }
+            });
+          };
+          const helpers = {
+            ...animation,
+            markPerson: (element, personId) => mark("person", element, personId),
+            markFamily: (element, familyId) => mark("family", element, familyId)
+          };
+          currentConfig.nodePlugin.drawNode(
+            state.group,
+            resizesSmoothly ? { ...node, ...start2 } : node,
+            { direction: layout.direction, theme, helpers }
+          );
+          state.contentSignature = contentSig;
+          for (const item of state.marked) {
+            item.restTransform = item.element.getAttribute("transform");
+            const prev = prevTransforms.get(`${item.kind}:${item.entityId}`);
+            if (item.restTransform !== null && prev !== void 0) {
+              item.element.setAttribute("transform", prev);
+            }
+          }
+          if (resizesSmoothly) {
+            resize();
+          }
+        }
+        state.geometryFrom = resizesSmoothly ? start2 : null;
+        state.geometry = geometry;
+        if (!resizes) {
+          for (const item of state.marked) {
+            const rest = item.restTransform;
+            if (rest !== null && item.element.getAttribute("transform") !== rest) {
+              animation.move(item.element, { transform: rest });
+            }
+          }
+        }
+        refreshMarkedElements(node.id, state, schemes, viewState);
+        const targetTransform = `translate(${node.x}, ${node.y})`;
+        const nodeSel = select_default2(state.group);
+        if (shouldAnimate) {
+          if (isEnter) {
+            nodeSel.attr("transform", targetTransform).style("opacity", "0");
+            const enterT = nodeSel.transition().delay(ANIMATION_FADE_MS + ANIMATION_MOVE_MS).duration(ANIMATION_FADE_MS).style("opacity", "1");
+            track(enterT);
+          } else {
+            const moveT = nodeSel.transition().delay(ANIMATION_FADE_MS).duration(ANIMATION_MOVE_MS).attr("transform", targetTransform).style("opacity", "1");
+            track(moveT);
+          }
+        } else {
+          nodeSel.style("opacity", null).attr("transform", targetTransform);
+        }
+      }
+      const slotContainers = {
+        back: layersBackG,
+        links: linksG,
+        front: layersFrontG
+      };
+      const isDefaultLinks = (layer) => layer.slot === "links" && layer.id === "default-links";
+      const disposeErrors = [];
+      for (const slot of ["back", "links", "front"]) {
+        const keep = new Set(
+          activeLayers.filter((l) => l.slot === slot).map((l) => l.id)
+        );
+        for (const [layerId, entry] of layerGroups[slot]) {
+          if (!keep.has(layerId)) {
+            layerGroups[slot].delete(layerId);
+            try {
+              entry.layer.dispose?.({ group: entry.group, svgDefs, instanceId });
+            } catch (error) {
+              disposeErrors.push(error);
+            } finally {
+              interrupt_default(entry.group);
+              select_default2(entry.group).selectAll("*").interrupt();
+              entry.group.remove();
+            }
+          }
+        }
+        if (slot === "links" && !keep.has("default-links")) {
+          const left = directLinkLayer;
+          directLinkLayer = null;
+          try {
+            left?.dispose?.({ group: linksG, svgDefs, instanceId });
+          } catch (error) {
+            disposeErrors.push(error);
+          } finally {
+            const subGroups = new Set(
+              [...layerGroups.links.values()].map((entry) => entry.group)
+            );
+            for (const child of Array.from(linksG.children)) {
+              if (!subGroups.has(child)) {
+                interrupt_default(child);
+                select_default2(child).selectAll("*").interrupt();
+                child.remove();
+              }
+            }
+          }
+        }
+      }
+      const subGroupOf = (layer) => {
+        const groups = layerGroups[layer.slot];
+        let entry = groups.get(layer.id);
+        if (!entry) {
+          const group = doc.createElementNS(SVG_NS2, "g");
+          group.setAttribute("data-layer-id", layer.id);
+          slotContainers[layer.slot].appendChild(group);
+          entry = { layer, group };
+          groups.set(layer.id, entry);
+        }
+        entry.layer = layer;
+        return entry.group;
+      };
+      const layerTargets = activeLayers.map((layer) => {
+        if (isDefaultLinks(layer)) {
+          directLinkLayer = layer;
+          return { layer, group: linksG };
+        }
+        return { layer, group: subGroupOf(layer) };
+      });
+      for (const slot of ["back", "links", "front"]) {
+        const wanted = layerTargets.filter(({ layer }) => layer.slot === slot && !isDefaultLinks(layer)).map(({ group }) => group);
+        const wantedSet = new Set(wanted);
+        const present = Array.from(slotContainers[slot].children).filter(
+          (child) => wantedSet.has(child)
+        );
+        if (present.length !== wanted.length || present.some((child, i) => child !== wanted[i])) {
+          for (const group of wanted) {
+            slotContainers[slot].appendChild(group);
+          }
+        }
+      }
+      for (const { layer, group: layerGroup } of layerTargets) {
+        const res = layer.render({
+          group: layerGroup,
+          svgDefs,
+          instanceId,
+          scopeSelector,
+          layout,
+          prevLayout,
+          animate: shouldAnimate,
+          theme,
+          schemes,
+          viewState,
+          measurer,
+          animation
+        });
+        if (res) {
+          layerPromises.push(Promise.resolve(res).then(noop2, noop2));
+        }
+      }
+      const linkTargets = layerTargets.filter(
+        ({ layer }) => layer.slot === "links"
+      );
+      const defaultAt = linkTargets.findIndex(
+        ({ layer }) => isDefaultLinks(layer)
+      );
+      if (defaultAt !== -1 && linkTargets.length > 1) {
+        const under = linkTargets.slice(0, defaultAt).map(({ group }) => group);
+        const over = linkTargets.slice(defaultAt + 1).filter(({ layer }) => !isDefaultLinks(layer)).map(({ group }) => group);
+        let first = linksG.firstElementChild;
+        for (const group of under) {
+          if (first !== group) {
+            linksG.insertBefore(group, first);
+          } else {
+            first = first.nextElementSibling;
+          }
+        }
+        let last = linksG.lastElementChild;
+        for (const group of [...over].reverse()) {
+          if (last !== group) {
+            linksG.insertBefore(group, last ? last.nextSibling : null);
+          } else {
+            last = last.previousElementSibling;
+          }
+        }
+      }
+      const expPromise = renderExpanders({
+        container: expandersG,
+        nodes: layout.nodes,
+        direction: layout.direction,
+        enabled: Boolean(currentConfig.expanders),
+        animate: shouldAnimate,
+        onExpanderClick: forwardExpanderClick,
+        keyboard: Boolean(currentConfig.keyboard),
+        label: currentConfig.expanderLabel
+      });
+      if (expPromise) {
+        transitionPromises.push(expPromise);
+      }
+      for (const element of cutShort) {
+        if (!touchedByHelpers.has(element) && !exitingElements.has(element) && element.isConnected) {
+          animation.move(element, {});
+        }
+      }
+      prevLayout = layout;
+      currentConfig.onLayout?.(layout, { animated: shouldAnimate });
+      const waitForLayers = layerPromises.length > 0 ? Promise.race([Promise.allSettled(layerPromises), cancelledPromise]) : Promise.resolve();
+      const finished = waitForLayers.then(() => Promise.allSettled(transitionPromises)).then(noop2);
+      if (disposeErrors.length > 0) {
+        throw disposeErrors[0];
+      }
+      return { layout, finished };
+    }
+    function patchConfig(patch, viewState, options2) {
+      if (disposed) return void 0;
+      checkConfig({ ...currentConfig, ...patch });
+      if (viewState !== void 0) checkViewState(viewState);
+      if ("graph" in patch && patch.graph !== currentConfig.graph) {
+        dataVersion++;
+      }
+      if ("nodePlugin" in patch || "layers" in patch || "theme" in patch || "direction" in patch) {
+        configVersion++;
+      }
+      currentConfig = { ...currentConfig, ...patch };
+      refreshStylesheet();
+      const changesDrawing = Object.keys(patch).some(
+        (k) => k !== "animate" && k !== "onPersonClick" && k !== "onFamilyClick" && k !== "onExpanderClick" && k !== "onLayout"
+      );
+      const nextViewState = viewState ?? lastViewState;
+      if (nextViewState && (viewState || changesDrawing)) {
+        return update(nextViewState, options2);
+      }
+      if ("onPersonClick" in patch || "onFamilyClick" in patch) {
+        for (const state of retainedNodes.values()) {
+          for (const item of state.marked) {
+            refreshKeyboardAccess(item);
+          }
+        }
+      }
+      return void 0;
+    }
+    function setConfig(config, viewState, options2) {
+      if (disposed) return void 0;
+      checkConfig(config);
+      if (viewState !== void 0) checkViewState(viewState);
+      if (config.graph !== currentConfig.graph) {
+        dataVersion++;
+      }
+      configVersion++;
+      currentConfig = { ...config };
+      refreshStylesheet();
+      const nextViewState = viewState ?? lastViewState;
+      return nextViewState ? update(nextViewState, options2) : void 0;
+    }
+    function remeasure() {
+      if (disposed) return;
+      getMeasurer().invalidate?.();
+      configVersion++;
+      if (lastViewState) {
+        draw(lastViewState, true);
+      }
+    }
+    function dispose() {
+      if (disposed) return;
+      disposed = true;
+      cancelCurrentHelpers?.();
+      cancelCurrentHelpers = null;
+      interruptAllTransitions();
+      for (const element of [...exitingElements.keys()]) {
+        interrupt_default(element);
+      }
+      select_default2(rootG).selectAll("*").interrupt();
+      if (fontsObj?.removeEventListener) {
+        fontsObj.removeEventListener("loadingdone", fontLoadHandler);
+      }
+      const errors = [];
+      const disposeLayer = (layer, group) => {
+        try {
+          layer.dispose?.({ group, svgDefs, instanceId });
+        } catch (error) {
+          errors.push(error);
+        }
+      };
+      for (const groups of Object.values(layerGroups)) {
+        for (const { layer, group } of groups.values()) {
+          disposeLayer(layer, group);
+        }
+        groups.clear();
+      }
+      if (directLinkLayer) {
+        disposeLayer(directLinkLayer, linksG);
+        directLinkLayer = null;
+      }
+      retainedNodes.clear();
+      exitingElements.clear();
+      helperAnimated.clear();
+      styleEl.remove();
+      rootG.remove();
+      if (errors.length > 0) {
+        throw errors[0];
+      }
+    }
+    return {
+      update,
+      patchConfig,
+      setConfig,
+      remeasure,
+      dispose
+    };
+  }
+
+  // src/toolkit/text-box.ts
+  var SVG_NS3 = "http://www.w3.org/2000/svg";
+  var nextClipCounter = 1;
+  var BOX_PART_CLASSES = {
+    underlay: "underlay",
+    background: "background",
+    frame: "frame",
+    name: "name"
+  };
+  function paletteCss(options) {
+    const { prefix, schemes, parts } = options;
+    const colorTarget = options.colorTarget ?? "background";
+    const part = parts?.[colorTarget] ?? `.${BOX_PART_CLASSES[colorTarget]}`;
+    const rules = [];
+    for (const scheme of schemes) {
+      if (!scheme.palette) continue;
+      for (const [rawToken, twoTone] of Object.entries(scheme.palette)) {
+        const token = toClassToken(rawToken);
+        if (!token) continue;
+        if (colorTarget === "background") {
+          rules.push(`${prefix} .${token} ${part} { fill: ${twoTone.fill}; }`);
+        } else if (colorTarget === "frame") {
+          rules.push(
+            `${prefix} .${token} ${part} { stroke: ${twoTone.accent}; }`
+          );
+        } else {
+          rules.push(`${prefix} .${token} ${part} { fill: ${twoTone.accent}; }`);
+        }
+      }
+    }
+    return rules;
+  }
+  function drawBoxParts(group, parts) {
+    for (const part of parts) {
+      const element = group.ownerDocument.createElementNS(SVG_NS3, part.tag);
+      for (const attributes of [part.fixed, part.sized]) {
+        for (const [name, value] of Object.entries(attributes ?? {})) {
+          element.setAttribute(name, String(value));
+        }
+      }
+      if (part.text !== void 0) {
+        element.textContent = part.text;
+      }
+      drawBoxParts(element, part.children ?? []);
+      group.appendChild(element);
+    }
+  }
+  function resizeBoxParts(group, parts, animation) {
+    const matches = (element, expected) => element.children.length === expected.length && expected.every((part, i) => {
+      const child = element.children[i];
+      return child.tagName === part.tag && matches(child, part.children ?? []);
+    });
+    if (!matches(group, parts)) {
+      return false;
+    }
+    const resize = (element, expected) => {
+      expected.forEach((part, i) => {
+        const child = element.children[i];
+        const changed = Object.entries(part.sized ?? {}).filter(
+          ([name, value]) => child.getAttribute(name) !== String(value)
+        );
+        if (changed.length > 0) {
+          animation.move(child, Object.fromEntries(changed));
+        }
+        resize(child, part.children ?? []);
+      });
+    };
+    resize(group, parts);
+    return true;
+  }
+  var FALLBACK_ROLE = {
+    fontSize: 12,
+    lineHeight: 14,
+    align: "start"
+  };
+  function isSafeImageUrl(rawUrl) {
+    if (!rawUrl) return void 0;
+    const url = rawUrl.trim();
+    if (!url) return void 0;
+    if (/^(https?:\/\/|blob:|data:image\/|\/\/)/i.test(url)) {
+      return url;
+    }
+    const firstSlashOrQuery = url.search(/[/?#]/);
+    const colonIdx = url.indexOf(":");
+    if (colonIdx !== -1 && (firstSlashOrQuery === -1 || colonIdx < firstSlashOrQuery)) {
+      return void 0;
+    }
+    return url;
+  }
+  function resolveRole(roles, roleName, problems, reportedRoles) {
+    const spec = Object.hasOwn(roles, roleName) ? roles[roleName] : void 0;
+    if (spec) return spec;
+    if (problems && reportedRoles && !reportedRoles.has(roleName)) {
+      reportedRoles.add(roleName);
+      problems.push({
+        code: "UNKNOWN_LINE_ROLE",
+        message: `Unknown text box line role "${roleName}"; falling back to default typography.`,
+        entityId: roleName
       });
     }
-    getName(entry) {
-      if (!entry) {
-        return "";
+    return FALLBACK_ROLE;
+  }
+  function toFontSpec(fontFamily, role) {
+    return {
+      fontFamily,
+      fontSize: role.fontSize,
+      ...role.fontWeight != null ? { fontWeight: role.fontWeight } : {},
+      ...role.fontStyle != null ? { fontStyle: role.fontStyle } : {}
+    };
+  }
+  function assignDefined2(target, source) {
+    if (!source || typeof source !== "object" || Array.isArray(source)) {
+      return target;
+    }
+    for (const [key, value] of Object.entries(source)) {
+      if (value !== void 0 && key !== "__proto__") {
+        target[key] = value;
       }
-      const indi = this.options.data.getIndi(entry.id);
-      const firstName = indi.getFirstName();
-      return firstName ? firstName.split(" ")[0] : "";
     }
-    render(enter, update) {
-      enter = enter.append("g").attr("class", "circle");
-      update = update.select("g");
-      enter.append("circle").attr("r", (node) => node.data.width / 2).attr("cx", (node) => node.data.width / 2).attr("cy", (node) => node.data.height / 2);
-      enter.filter((node) => !!node.data.family).append("text").attr("text-anchor", "middle").attr(
-        "transform",
-        (node) => `translate(${node.data.width / 2}, ${node.data.height / 2 - 4})`
-      ).text((node) => this.getName(node.data.indi));
-      enter.filter((node) => !!node.data.family).append("text").attr("text-anchor", "middle").attr(
-        "transform",
-        (node) => `translate(${node.data.width / 2}, ${node.data.height / 2 + 14})`
-      ).text((node) => this.getName(node.data.spouse));
-      enter.filter((node) => !node.data.family).append("text").attr("text-anchor", "middle").attr(
-        "transform",
-        (node) => `translate(${node.data.width / 2}, ${node.data.height / 2 + 4})`
-      ).text((node) => this.getName(node.data.indi));
+    return target;
+  }
+  function resolveClipScopePrefix(group, instanceScopeId) {
+    const cleanExplicit = (instanceScopeId ?? "").replace(/[^a-zA-Z0-9_-]/g, "").replace(/^topola-/, "");
+    if (cleanExplicit) {
+      return `topola-${cleanExplicit}`;
     }
-    getCss() {
-      return `
-    circle {
-      fill: white;
-      stroke: #040;
-      stroke-width: 5px;
+    const nodeEl = group.closest("g.node");
+    let cur = nodeEl ? nodeEl.parentElement : group;
+    while (cur) {
+      const classes = (cur.getAttribute("class") ?? "").split(/\s+/);
+      const match = classes.find((cls) => /^topola-[a-zA-Z0-9_-]+$/.test(cls));
+      if (match) return match;
+      cur = cur.parentElement;
     }
-    .circle text {
-      font-family: Montserrat, verdana, arial, sans-serif;
-      font-size: 12px;
-    }
-    .background {
-      stroke: none;
-    }
-    `;
-    }
-  };
-
-  // src/data.ts
-  var JsonIndiDetails = class {
-    constructor(json) {
-      this.json = json;
-    }
-    getId() {
-      return this.json.id;
-    }
-    getFamiliesAsSpouse() {
-      return this.json.fams || [];
-    }
-    getFamilyAsChild() {
-      return this.json.famc || null;
-    }
-    getFirstName() {
-      return this.json.firstName || null;
-    }
-    getLastName() {
-      return this.json.lastName || null;
-    }
-    getBirthDate() {
-      return this.json.birth || null;
-    }
-    getMaidenName() {
-      return this.json.maidenName || null;
-    }
-    getNumberOfChildren() {
-      return this.json.numberOfChildren || null;
-    }
-    getNumberOfMarriages() {
-      return this.json.numberOfMarriages || null;
-    }
-    getBirthPlace() {
-      return this.json.birth && this.json.birth.place || null;
-    }
-    getDeathDate() {
-      return this.json.death || null;
-    }
-    getDeathPlace() {
-      return this.json.death && this.json.death.place || null;
-    }
-    isConfirmedDeath() {
-      return !!this.json.death && !!this.json.death.confirmed;
-    }
-    getSex() {
-      return this.json.sex || null;
-    }
-    getImageUrl() {
-      return this.json.images && this.json.images.length > 0 && this.json.images[0].url || null;
-    }
-    getImages() {
-      return this.json.images || null;
-    }
-    getNotes() {
-      return this.json.notes || null;
-    }
-    getEvents() {
-      return this.json.events || null;
-    }
-    showId() {
-      return !this.json.hideId;
-    }
-    showSex() {
-      return !this.json.hideSex;
-    }
-  };
-  var JsonFamDetails = class {
-    constructor(json) {
-      this.json = json;
-    }
-    getId() {
-      return this.json.id;
-    }
-    getFather() {
-      return this.json.husb || null;
-    }
-    getMother() {
-      return this.json.wife || null;
-    }
-    getChildren() {
-      return this.json.children || [];
-    }
-    getMarriageDate() {
-      return this.json.marriage || null;
-    }
-    getMarriagePlace() {
-      return this.json.marriage && this.json.marriage.place || null;
-    }
-  };
-  var JsonDataProvider = class {
-    constructor(json) {
-      this.json = json;
-      this.indis = /* @__PURE__ */ new Map();
-      this.fams = /* @__PURE__ */ new Map();
-      json.indis.forEach(
-        (indi) => this.indis.set(indi.id, new JsonIndiDetails(indi))
+    return "topola-local";
+  }
+  function createTextBox(options) {
+    const {
+      namespace,
+      defaultTheme,
+      content: contentFn,
+      suppressWhenEmpty = false
+    } = options;
+    const mergeBoxTheme = (theme) => {
+      const partial = theme;
+      const merged = assignDefined2(
+        assignDefined2(
+          { ...DEFAULT_CORE_THEME },
+          defaultTheme
+        ),
+        partial
       );
-      json.fams.forEach((fam) => this.fams.set(fam.id, new JsonFamDetails(fam)));
-    }
-    getIndi(id2) {
-      return this.indis.get(id2) || null;
-    }
-    getFam(id2) {
-      return this.fams.get(id2) || null;
-    }
-  };
+      const padding = assignDefined2({ ...defaultTheme.padding }, partial.padding);
+      for (const side of ["top", "right", "bottom", "left"]) {
+        if (!Number.isFinite(padding[side])) {
+          padding[side] = defaultTheme.padding[side];
+        }
+      }
+      merged.padding = padding;
+      const roles = { ...defaultTheme.roles };
+      if (partial?.roles && typeof partial.roles === "object" && !Array.isArray(partial.roles)) {
+        for (const [key, rawSpec] of Object.entries(partial.roles)) {
+          if (key === "__proto__" || !rawSpec || typeof rawSpec !== "object" || Array.isArray(rawSpec)) {
+            continue;
+          }
+          const base = Object.hasOwn(defaultTheme.roles, key) ? defaultTheme.roles[key] : FALLBACK_ROLE;
+          const fontSize = typeof rawSpec.fontSize === "number" && Number.isFinite(rawSpec.fontSize) && rawSpec.fontSize > 0 ? rawSpec.fontSize : base.fontSize;
+          const lineHeight = typeof rawSpec.lineHeight === "number" && Number.isFinite(rawSpec.lineHeight) && rawSpec.lineHeight >= 0 ? rawSpec.lineHeight : base.lineHeight;
+          roles[key] = {
+            fontSize,
+            lineHeight,
+            ...rawSpec.fontWeight != null ? { fontWeight: rawSpec.fontWeight } : {},
+            ...rawSpec.fontStyle != null ? { fontStyle: rawSpec.fontStyle } : {},
+            ...rawSpec.align != null ? { align: rawSpec.align } : {},
+            ...rawSpec.color != null ? { color: rawSpec.color } : {}
+          };
+        }
+      }
+      merged.roles = roles;
+      for (const key of [
+        "boxStrokeWidth",
+        "cornerRadius",
+        "minWidth",
+        "minHeight",
+        "imageWidth",
+        "imageMinHeight"
+      ]) {
+        if (!Number.isFinite(merged[key]) || merged[key] < 0) {
+          merged[key] = defaultTheme[key];
+        }
+      }
+      for (const key of ["symbolColumnWidth", "badgeGap"]) {
+        if (!Number.isFinite(merged[key])) {
+          merged[key] = defaultTheme[key];
+        }
+      }
+      return merged;
+    };
+    const boxParts = (item, width, height, rawTheme) => {
+      if (width <= 0 || height <= 0) return [];
+      const t = mergeBoxTheme(rawTheme);
+      const box = contentFn(item) ?? {};
+      const lines = box.lines ?? [];
+      const symbolLines = box.symbolLines ?? [];
+      const activeBadges = (box.badges ?? []).filter((b) => b.text.length > 0);
+      const safeImage = isSafeImageUrl(box.imageUrl);
+      const hasImage = Boolean(safeImage && t.imageWidth > 0);
+      const textAreaWidth = hasImage ? Math.max(0, width - t.imageWidth) : width;
+      const corners = t.cornerRadius > 0 ? { rx: t.cornerRadius, ry: t.cornerRadius } : {};
+      const parts = [];
+      const rect = (cls) => ({
+        tag: "rect",
+        fixed: { class: cls, ...corners },
+        sized: { width, height }
+      });
+      parts.push(rect(BOX_PART_CLASSES.underlay));
+      parts.push(rect(BOX_PART_CLASSES.background));
+      let cursorY = t.padding.top;
+      for (const line of lines) {
+        const spec = resolveRole(t.roles, line.role);
+        const baselineY = cursorY + Math.round(spec.lineHeight * 0.78);
+        cursorY += spec.lineHeight;
+        if (!line.text) continue;
+        const align = spec.align ?? "start";
+        const anchor = {};
+        let tx = t.padding.left;
+        if (align === "center") {
+          anchor["text-anchor"] = "middle";
+          tx = textAreaWidth / 2;
+        } else if (align === "end") {
+          anchor["text-anchor"] = "end";
+          tx = textAreaWidth - t.padding.right;
+        }
+        parts.push({
+          tag: "text",
+          fixed: { class: toClassToken(line.role) || "text", ...anchor },
+          sized: { transform: `translate(${tx}, ${baselineY})` },
+          text: line.text
+        });
+      }
+      for (const sLine of symbolLines) {
+        const spec = resolveRole(t.roles, sLine.role);
+        const baselineY = cursorY + Math.round(spec.lineHeight * 0.78);
+        cursorY += spec.lineHeight;
+        const roleCls = toClassToken(sLine.role) || "details";
+        if (sLine.symbol) {
+          const symX = t.padding.left + Math.round(t.symbolColumnWidth * 0.36);
+          parts.push({
+            tag: "text",
+            fixed: {
+              class: roleCls,
+              "text-anchor": "middle",
+              transform: `translate(${symX}, ${baselineY})`
+            },
+            text: sLine.symbol
+          });
+        }
+        if (sLine.text) {
+          const txtX = t.padding.left + t.symbolColumnWidth - 3;
+          parts.push({
+            tag: "text",
+            fixed: {
+              class: roleCls,
+              transform: `translate(${txtX}, ${baselineY})`
+            },
+            text: sLine.text
+          });
+        }
+      }
+      const badgeY = height - Math.max(4, t.padding.bottom - 1);
+      for (const badge of activeBadges) {
+        const cls = toClassToken(badge.role) || "badge";
+        if (badge.position === "right") {
+          const rx = textAreaWidth - Math.max(5, t.padding.right);
+          parts.push({
+            tag: "text",
+            fixed: { class: cls, "text-anchor": "end" },
+            sized: { transform: `translate(${rx}, ${badgeY})` },
+            text: badge.text
+          });
+        } else {
+          const lx = Math.max(8, t.padding.left + 4);
+          parts.push({
+            tag: "text",
+            fixed: { class: cls },
+            sized: { transform: `translate(${lx}, ${badgeY})` },
+            text: badge.text
+          });
+        }
+      }
+      if (hasImage && safeImage) {
+        parts.push({
+          tag: "clipPath",
+          children: [
+            {
+              tag: "rect",
+              fixed: { y: 0, ...corners },
+              sized: { x: -textAreaWidth, width, height }
+            }
+          ]
+        });
+        parts.push({
+          tag: "image",
+          fixed: {
+            class: "image",
+            width: t.imageWidth,
+            preserveAspectRatio: "xMidYMin slice",
+            href: safeImage
+          },
+          sized: { height, transform: `translate(${textAreaWidth}, 0)` }
+        });
+      }
+      parts.push(rect(BOX_PART_CLASSES.frame));
+      return parts;
+    };
+    const drawBox = (group, item, width, height, ctx) => {
+      drawBoxParts(group, boxParts(item, width, height, ctx.theme));
+      const children2 = Array.from(group.children);
+      const clipPath = children2.find((child) => child.tagName === "clipPath");
+      const image = children2.find((child) => child.tagName === "image");
+      if (clipPath && image) {
+        const rootCls = resolveClipScopePrefix(group, ctx.instanceScopeId);
+        const clipId = `${rootCls}-clip-${nextClipCounter++}`;
+        clipPath.setAttribute("id", clipId);
+        image.setAttribute("clip-path", `url(#${clipId})`);
+      }
+    };
+    return {
+      namespace,
+      defaultTheme,
+      getCss(scopeSelector, rawTheme, schemes) {
+        const t = mergeBoxTheme(rawTheme);
+        const ns = `.${namespace}`;
+        const underlayFill = t.underlayFill ?? "#ffffff";
+        const rules = [
+          `${scopeSelector} ${ns} text { font-family: ${t.fontFamily}; font-size: ${FALLBACK_ROLE.fontSize}px; fill: ${t.textColor}; }`,
+          `${scopeSelector} ${ns} .underlay { fill: ${underlayFill}; stroke: none; }`,
+          `${scopeSelector} ${ns} .background { fill: ${t.boxFill}; stroke: none; }`,
+          `${scopeSelector} ${ns} .frame { fill: none; stroke: ${t.boxStroke}; stroke-width: ${t.boxStrokeWidth}px; }`
+        ];
+        for (const [roleName, roleSpec] of Object.entries(t.roles)) {
+          const cleanRole = toClassToken(roleName);
+          if (!cleanRole) continue;
+          const decls = [`font-size: ${roleSpec.fontSize}px;`];
+          if (roleSpec.fontWeight != null) {
+            decls.push(`font-weight: ${roleSpec.fontWeight};`);
+          }
+          if (roleSpec.fontStyle != null) {
+            decls.push(`font-style: ${roleSpec.fontStyle};`);
+          }
+          if (roleSpec.color != null) {
+            decls.push(`fill: ${roleSpec.color};`);
+          }
+          rules.push(
+            `${scopeSelector} ${ns} .${cleanRole} { ${decls.join(" ")} }`
+          );
+        }
+        rules.push(
+          ...paletteCss({
+            prefix: `${scopeSelector} ${ns}`,
+            schemes,
+            colorTarget: t.colorTarget
+          })
+        );
+        return rules.join("\n");
+      },
+      measureBox(item, ctx) {
+        const t = mergeBoxTheme(ctx.theme);
+        const box = contentFn(item);
+        if (!box) {
+          return suppressWhenEmpty ? { width: 0, height: 0 } : { width: t.minWidth, height: t.minHeight };
+        }
+        const lines = box.lines ?? [];
+        const symbolLines = box.symbolLines ?? [];
+        const activeBadges = (box.badges ?? []).filter((b) => b.text.length > 0);
+        const safeImage = isSafeImageUrl(box.imageUrl);
+        if (suppressWhenEmpty && !lines.some((line) => line.text) && !symbolLines.some((line) => line.symbol || line.text) && activeBadges.length === 0 && !safeImage) {
+          return { width: 0, height: 0 };
+        }
+        const reportedRoles = /* @__PURE__ */ new Set();
+        const hPad = t.padding.left + t.padding.right;
+        let maxTextWidth = 0;
+        let totalLinesHeight = 0;
+        for (const line of lines) {
+          const spec = resolveRole(
+            t.roles,
+            line.role,
+            ctx.problems,
+            reportedRoles
+          );
+          const w = (line.text ? ctx.measurer.measureWidth(
+            line.text,
+            toFontSpec(t.fontFamily, spec)
+          ) : 0) + hPad;
+          if (w > maxTextWidth) maxTextWidth = w;
+          totalLinesHeight += spec.lineHeight;
+        }
+        for (const sLine of symbolLines) {
+          const spec = resolveRole(
+            t.roles,
+            sLine.role,
+            ctx.problems,
+            reportedRoles
+          );
+          const w = (sLine.text ? ctx.measurer.measureWidth(
+            sLine.text,
+            toFontSpec(t.fontFamily, spec)
+          ) : 0) + t.padding.left + t.symbolColumnWidth + t.padding.right;
+          if (w > maxTextWidth) maxTextWidth = w;
+          totalLinesHeight += spec.lineHeight;
+        }
+        if (activeBadges.length > 0) {
+          let leftW = 0;
+          let rightW = 0;
+          let badgeRowH = 0;
+          for (const badge of activeBadges) {
+            const spec = resolveRole(
+              t.roles,
+              badge.role,
+              ctx.problems,
+              reportedRoles
+            );
+            const bw = ctx.measurer.measureWidth(
+              badge.text,
+              toFontSpec(t.fontFamily, spec)
+            );
+            if (badge.position === "left") {
+              leftW += bw;
+            } else {
+              rightW += bw;
+            }
+            if (spec.lineHeight > badgeRowH) badgeRowH = spec.lineHeight;
+          }
+          const badgeOuterPad = Math.max(8, t.padding.left + 4) + Math.max(5, t.padding.right);
+          const badgeW = leftW + rightW + (leftW > 0 ? t.badgeGap : 0) + badgeOuterPad;
+          if (badgeW > maxTextWidth) maxTextWidth = badgeW;
+          totalLinesHeight += badgeRowH;
+        }
+        const textColWidth = Math.max(t.minWidth, maxTextWidth);
+        const textColHeight = Math.max(
+          t.minHeight,
+          t.padding.top + totalLinesHeight + t.padding.bottom
+        );
+        if (safeImage && t.imageWidth > 0) {
+          return {
+            width: textColWidth + t.imageWidth,
+            height: Math.max(textColHeight, t.imageMinHeight)
+          };
+        }
+        return { width: textColWidth, height: textColHeight };
+      },
+      drawBox,
+      resizeBox(group, item, width, height, ctx) {
+        const parts = boxParts(item, width, height, ctx.theme);
+        if (!resizeBoxParts(group, parts, ctx.animation)) {
+          while (group.firstChild) {
+            group.removeChild(group.firstChild);
+          }
+          drawBox(group, item, width, height, { theme: ctx.theme });
+        }
+      }
+    };
+  }
 
-  // src/date-format.ts
+  // src/toolkit/couple-assembler.ts
+  var SVG_NS4 = "http://www.w3.org/2000/svg";
+  var REGION_ATTRIBUTE = "data-topola-region";
+  var regionKey2 = (region) => `${region.kind}:${region.id}`;
+  function splitPlainRules(css) {
+    const rules = [];
+    let depth = 0;
+    let ruleStart = -1;
+    let i = 0;
+    while (i < css.length) {
+      const ch = css[i];
+      if (depth === 0 && ruleStart === -1 && /\s/.test(ch)) {
+        i++;
+        continue;
+      }
+      if (ch === "/" && css[i + 1] === "*") {
+        const end = css.indexOf("*/", i + 2);
+        if (end === -1) return void 0;
+        i = end + 2;
+        continue;
+      }
+      if (ch === '"' || ch === "'") {
+        if (depth === 0 && ruleStart === -1) {
+          ruleStart = i;
+        }
+        i++;
+        let closed = false;
+        while (i < css.length) {
+          const sc = css[i];
+          if (sc === "\\") {
+            i += 2;
+            continue;
+          }
+          if (sc === "\n" || sc === "\r") return void 0;
+          if (sc === ch) {
+            closed = true;
+            i++;
+            break;
+          }
+          i++;
+        }
+        if (!closed) return void 0;
+        continue;
+      }
+      if (ch === "@") return void 0;
+      if (ch === "{") {
+        if (depth !== 0 || ruleStart === -1) return void 0;
+        depth = 1;
+        i++;
+        continue;
+      }
+      if (ch === "}") {
+        if (depth !== 1) return void 0;
+        depth = 0;
+        rules.push(css.slice(ruleStart, i + 1).trim());
+        ruleStart = -1;
+        i++;
+        continue;
+      }
+      if (depth === 0 && ruleStart === -1) {
+        ruleStart = i;
+      }
+      i++;
+    }
+    if (depth !== 0 || ruleStart !== -1) return void 0;
+    return rules;
+  }
+  function createCoupleAssembler(options) {
+    const { personBox, familyBox } = options;
+    return {
+      defaultTheme: options.defaultTheme,
+      getCss(scopeSelector, theme, schemes) {
+        const personCss = personBox.getCss(scopeSelector, theme, schemes);
+        if (!familyBox) return personCss;
+        const familyCss = familyBox.getCss(scopeSelector, theme, schemes);
+        if (familyBox.namespace !== personBox.namespace) {
+          return [personCss, familyCss].filter(Boolean).join("\n");
+        }
+        const personRules = splitPlainRules(personCss);
+        const familyRules = splitPlainRules(familyCss);
+        if (!personRules || !familyRules) {
+          return [personCss, familyCss].filter(Boolean).join("\n");
+        }
+        const known = new Set(personRules);
+        const ownRules = familyRules.filter((rule) => !known.has(rule));
+        return [personCss, ...ownRules].filter(Boolean).join("\n");
+      },
+      sizeNodes(nodes, ctx) {
+        const rawMap = /* @__PURE__ */ new Map();
+        const maxPersonAlongPerRow = /* @__PURE__ */ new Map();
+        for (const input of nodes) {
+          const sub = {};
+          let nodePersonMaxAlong = 0;
+          if (input.indiId !== void 0) {
+            const sz = personBox.measureBox(
+              {
+                personId: input.indiId,
+                nodeId: input.nodeId,
+                generation: input.generation,
+                isRoot: input.isRoot
+              },
+              ctx
+            );
+            const abs = screenSizeToAbstract(sz.width, sz.height, ctx.direction);
+            sub.indi = abs;
+            if (abs.along > nodePersonMaxAlong) nodePersonMaxAlong = abs.along;
+          }
+          if (input.spouseId !== void 0) {
+            const sz = personBox.measureBox(
+              {
+                personId: input.spouseId,
+                nodeId: input.nodeId,
+                generation: input.generation,
+                isRoot: input.isRoot
+              },
+              ctx
+            );
+            const abs = screenSizeToAbstract(sz.width, sz.height, ctx.direction);
+            sub.spouse = abs;
+            if (abs.along > nodePersonMaxAlong) nodePersonMaxAlong = abs.along;
+          }
+          if (familyBox && input.familyId !== void 0) {
+            const sz = familyBox.measureBox(
+              {
+                familyId: input.familyId,
+                nodeId: input.nodeId,
+                generation: input.generation,
+                isRoot: input.isRoot
+              },
+              ctx
+            );
+            if (sz.width > 0 && sz.height > 0) {
+              sub.family = screenSizeToAbstract(
+                sz.width,
+                sz.height,
+                ctx.direction
+              );
+            }
+          }
+          rawMap.set(input.nodeId, sub);
+          const prevRowMax = maxPersonAlongPerRow.get(input.rowId) ?? 0;
+          if (nodePersonMaxAlong > prevRowMax) {
+            maxPersonAlongPerRow.set(input.rowId, nodePersonMaxAlong);
+          }
+        }
+        const result = /* @__PURE__ */ new Map();
+        const isHoriz = isHorizontalDirection(ctx.direction);
+        for (const input of nodes) {
+          const sub = rawMap.get(input.nodeId);
+          const hasAnyPerson = Boolean(sub.indi || sub.spouse);
+          const personAlong = hasAnyPerson ? maxPersonAlongPerRow.get(input.rowId) ?? 0 : 0;
+          const famAlong = sub.family?.along ?? 0;
+          const famAcross = sub.family?.across ?? 0;
+          const hasFam = famAlong > 0 && famAcross > 0;
+          const regions = [];
+          if (sub.indi && sub.spouse) {
+            const ai = sub.indi.across;
+            const as = sub.spouse.across;
+            let famAcrossStart = 0;
+            if (hasFam) {
+              if (isHoriz) {
+                famAcrossStart = -famAcross / 2;
+              } else if (ai + as <= famAcross) {
+                famAcrossStart = -ai - (famAcross - ai - as) / 2;
+              } else {
+                famAcrossStart = Math.max(
+                  -ai,
+                  Math.min(-famAcross / 2, as - famAcross)
+                );
+              }
+            }
+            const acrossBefore = Math.max(ai, hasFam ? -famAcrossStart : 0);
+            const acrossAfter = Math.max(
+              as,
+              hasFam ? famAcrossStart + famAcross : 0
+            );
+            regions.push({
+              kind: "person",
+              id: input.indiId,
+              x: -ai,
+              y: -personAlong,
+              width: ai,
+              height: personAlong
+            });
+            regions.push({
+              kind: "person",
+              id: input.spouseId,
+              x: 0,
+              y: -personAlong,
+              width: as,
+              height: personAlong
+            });
+            if (hasFam && input.familyId !== void 0) {
+              regions.push({
+                kind: "family",
+                id: input.familyId,
+                x: famAcrossStart,
+                y: 0,
+                width: famAcross,
+                height: famAlong
+              });
+            }
+            result.set(input.nodeId, {
+              extents: {
+                alongBefore: personAlong,
+                alongAfter: famAlong,
+                acrossBefore,
+                acrossAfter
+              },
+              anchors: {
+                indiParents: { along: -personAlong, across: -ai / 2 },
+                spouseParents: { along: -personAlong, across: as / 2 },
+                children: { along: famAlong, across: 0 }
+              },
+              regions
+            });
+          } else {
+            const singlePerson = sub.indi ?? sub.spouse;
+            const singlePersonId = sub.indi !== void 0 ? input.indiId : input.spouseId;
+            const singleAcross = singlePerson?.across ?? 0;
+            const halfAcross = Math.max(singleAcross, hasFam ? famAcross : 0) / 2;
+            if (singlePerson && singlePersonId !== void 0) {
+              regions.push({
+                kind: "person",
+                id: singlePersonId,
+                x: -singleAcross / 2,
+                y: -personAlong,
+                width: singleAcross,
+                height: personAlong
+              });
+            }
+            if (hasFam && input.familyId !== void 0) {
+              regions.push({
+                kind: "family",
+                id: input.familyId,
+                x: -famAcross / 2,
+                y: 0,
+                width: famAcross,
+                height: famAlong
+              });
+            }
+            result.set(input.nodeId, {
+              extents: {
+                alongBefore: personAlong,
+                alongAfter: famAlong,
+                acrossBefore: halfAcross,
+                acrossAfter: halfAcross
+              },
+              anchors: {
+                indiParents: { along: -personAlong, across: 0 },
+                spouseParents: { along: -personAlong, across: 0 },
+                children: { along: famAlong, across: 0 }
+              },
+              regions
+            });
+          }
+        }
+        return result;
+      },
+      drawNode(group, node, ctx) {
+        const doc = group.ownerDocument;
+        const wrapper = doc.createElementNS(SVG_NS4, "g");
+        wrapper.setAttribute("class", personBox.namespace);
+        group.appendChild(wrapper);
+        for (const region of node.regions) {
+          if (region.kind === "person") {
+            const pGroup = doc.createElementNS(SVG_NS4, "g");
+            pGroup.setAttribute(REGION_ATTRIBUTE, regionKey2(region));
+            pGroup.setAttribute(
+              "transform",
+              `translate(${region.x}, ${region.y})`
+            );
+            wrapper.appendChild(pGroup);
+            personBox.drawBox(
+              pGroup,
+              {
+                personId: region.id,
+                nodeId: node.id,
+                generation: node.generation,
+                isRoot: node.isRoot
+              },
+              region.width,
+              region.height,
+              { theme: ctx.theme }
+            );
+            ctx.helpers.markPerson(pGroup, region.id);
+          } else if (region.kind === "family" && familyBox) {
+            const fContainer = familyBox.namespace === personBox.namespace ? wrapper : (() => {
+              const fw = doc.createElementNS(SVG_NS4, "g");
+              fw.setAttribute("class", familyBox.namespace);
+              group.appendChild(fw);
+              return fw;
+            })();
+            const fGroup = doc.createElementNS(SVG_NS4, "g");
+            fGroup.setAttribute(REGION_ATTRIBUTE, regionKey2(region));
+            fGroup.setAttribute(
+              "transform",
+              `translate(${region.x}, ${region.y})`
+            );
+            fContainer.appendChild(fGroup);
+            familyBox.drawBox(
+              fGroup,
+              {
+                familyId: region.id,
+                nodeId: node.id,
+                generation: node.generation,
+                isRoot: node.isRoot
+              },
+              region.width,
+              region.height,
+              { theme: ctx.theme }
+            );
+            ctx.helpers.markFamily(fGroup, region.id);
+          }
+        }
+      },
+      /**
+       * Moves every box to its new place and brings it to its new size. A box
+       * that cannot resize itself is drawn again inside its group.
+       */
+      resizeNode(group, node, ctx) {
+        const boxGroups = /* @__PURE__ */ new Map();
+        for (const boxGroup of Array.from(
+          group.querySelectorAll(`[${REGION_ATTRIBUTE}]`)
+        )) {
+          const key = boxGroup.getAttribute(REGION_ATTRIBUTE);
+          const groups = boxGroups.get(key) ?? [];
+          groups.push(boxGroup);
+          boxGroups.set(key, groups);
+        }
+        const resize = (box, item, region) => {
+          const boxGroup = boxGroups.get(regionKey2(region))?.shift();
+          if (!boxGroup) return;
+          ctx.animation.move(boxGroup, {
+            transform: `translate(${region.x}, ${region.y})`
+          });
+          if (box.resizeBox) {
+            box.resizeBox(boxGroup, item, region.width, region.height, ctx);
+          } else {
+            while (boxGroup.firstChild) {
+              boxGroup.removeChild(boxGroup.firstChild);
+            }
+            box.drawBox(boxGroup, item, region.width, region.height, {
+              theme: ctx.theme
+            });
+          }
+        };
+        for (const region of node.regions) {
+          const item = {
+            nodeId: node.id,
+            generation: node.generation,
+            isRoot: node.isRoot
+          };
+          if (region.kind === "person") {
+            resize(personBox, { ...item, personId: region.id }, region);
+          } else if (familyBox) {
+            resize(familyBox, { ...item, familyId: region.id }, region);
+          }
+        }
+      }
+    };
+  }
+
+  // src/model/graph-adapter.ts
+  var EMPTY_STRINGS = Object.freeze([]);
+  var EMPTY_PARTNERS = Object.freeze([
+    null,
+    null
+  ]);
+  function isModelGraph(value) {
+    return Boolean(value) && typeof value === "object" && typeof value.getPerson === "function" && typeof value.hasPerson === "function";
+  }
+  function toModelGraph(model) {
+    return isModelGraph(model) ? model : createModelGraph(model);
+  }
+  function createModelGraph(data) {
+    if (!data || typeof data !== "object" || !Array.isArray(data.indis) || !Array.isArray(data.fams)) {
+      throw new TypeError(
+        "createModelGraph() expects { indis, fams } model data."
+      );
+    }
+    const personMap = /* @__PURE__ */ new Map();
+    const familyMap = /* @__PURE__ */ new Map();
+    const problems = [];
+    for (const indi of data.indis) {
+      if (!indi?.id) continue;
+      if (personMap.has(indi.id)) {
+        problems.push({
+          code: "DUPLICATE_ID",
+          message: `Person "${indi.id}" has more than one record; the last one is used.`,
+          entityId: indi.id
+        });
+      }
+      personMap.set(indi.id, indi);
+    }
+    for (const fam of data.fams) {
+      if (!fam?.id) continue;
+      if (familyMap.has(fam.id)) {
+        problems.push({
+          code: "DUPLICATE_ID",
+          message: `Family "${fam.id}" has more than one record; the last one is used.`,
+          entityId: fam.id
+        });
+      }
+      familyMap.set(fam.id, fam);
+    }
+    const parentFamilyByPerson = /* @__PURE__ */ new Map();
+    const spouseFamiliesByPerson = /* @__PURE__ */ new Map();
+    const partnersByFamily = /* @__PURE__ */ new Map();
+    const childrenByFamily = /* @__PURE__ */ new Map();
+    const spouseFamilySets = /* @__PURE__ */ new Map();
+    const childSets = /* @__PURE__ */ new Map();
+    const uniqueLinks = (ids, describe, ownerId) => {
+      const nonEmpty = ids?.filter((id2) => Boolean(id2));
+      const unique2 = new Set(nonEmpty);
+      if (nonEmpty && unique2.size !== nonEmpty.length) {
+        problems.push({
+          code: "DUPLICATE_LINK",
+          message: `${describe()} more than once.`,
+          entityId: ownerId
+        });
+      }
+      return unique2;
+    };
+    for (const indi of personMap.values()) {
+      parentFamilyByPerson.set(indi.id, indi.famc || null);
+      const fams = uniqueLinks(
+        indi.fams,
+        () => `Person "${indi.id}" lists a family in fams`,
+        indi.id
+      );
+      spouseFamilySets.set(indi.id, fams);
+      spouseFamiliesByPerson.set(indi.id, [...fams]);
+    }
+    for (const fam of familyMap.values()) {
+      const husb = fam.husb || null;
+      let wife = fam.wife || null;
+      if (husb !== null && husb === wife) {
+        wife = null;
+        problems.push({
+          code: "DUPLICATE_LINK",
+          message: `Family "${fam.id}" lists "${husb}" as both partners.`,
+          entityId: fam.id
+        });
+      }
+      partnersByFamily.set(fam.id, [husb, wife]);
+      const children2 = uniqueLinks(
+        fam.children,
+        () => `Family "${fam.id}" lists a child`,
+        fam.id
+      );
+      childSets.set(fam.id, children2);
+      childrenByFamily.set(fam.id, [...children2]);
+    }
+    for (const indi of personMap.values()) {
+      if (indi.famc) {
+        const famChildren = childrenByFamily.get(indi.famc);
+        const famChildSet = childSets.get(indi.famc);
+        if (!famChildren || !famChildSet) {
+          problems.push({
+            code: "MISSING_FAMILY",
+            message: `Person "${indi.id}" references missing famc "${indi.famc}".`,
+            entityId: indi.famc
+          });
+        } else if (!famChildSet.has(indi.id)) {
+          famChildSet.add(indi.id);
+          famChildren.push(indi.id);
+          problems.push({
+            code: "ASYMMETRIC_CHILD_LINK",
+            message: `Person "${indi.id}" has famc "${indi.famc}", but family did not list them in children.`,
+            entityId: indi.id
+          });
+        }
+      }
+      for (const famId of spouseFamilySets.get(indi.id)) {
+        const partners = partnersByFamily.get(famId);
+        if (!partners) {
+          problems.push({
+            code: "MISSING_FAMILY",
+            message: `Person "${indi.id}" references missing fams "${famId}".`,
+            entityId: famId
+          });
+          continue;
+        }
+        if (partners[0] !== indi.id && partners[1] !== indi.id) {
+          const slots = indi.sex === "F" ? [1, 0] : [0, 1];
+          const isMissing = (slot2) => {
+            const partnerId = partners[slot2];
+            return partnerId !== null && !personMap.has(partnerId);
+          };
+          const slot = slots.find((s) => partners[s] === null) ?? slots.find(isMissing);
+          if (slot !== void 0) {
+            const missing = partners[slot];
+            if (missing !== null) {
+              problems.push({
+                code: "MISSING_PERSON",
+                message: `Family "${famId}" references missing partner "${missing}".`,
+                entityId: missing
+              });
+            }
+            partners[slot] = indi.id;
+          } else {
+            spouseFamilySets.get(indi.id).delete(famId);
+            spouseFamiliesByPerson.set(
+              indi.id,
+              spouseFamiliesByPerson.get(indi.id).filter((id2) => id2 !== famId)
+            );
+            problems.push({
+              code: "UNRESOLVED_SPOUSE_LINK",
+              message: `Person "${indi.id}" has fams "${famId}", but the family already has two other partners; the link is ignored.`,
+              entityId: indi.id
+            });
+            continue;
+          }
+          problems.push({
+            code: "ASYMMETRIC_SPOUSE_LINK",
+            message: `Person "${indi.id}" has fams "${famId}", but family did not list them as partner.`,
+            entityId: indi.id
+          });
+        }
+      }
+    }
+    for (const fam of familyMap.values()) {
+      const [husb, wife] = partnersByFamily.get(fam.id);
+      for (const partnerId of [husb, wife]) {
+        if (!partnerId) continue;
+        const pFams = spouseFamiliesByPerson.get(partnerId);
+        const pFamSet = spouseFamilySets.get(partnerId);
+        if (!pFams || !pFamSet) {
+          problems.push({
+            code: "MISSING_PERSON",
+            message: `Family "${fam.id}" references missing partner "${partnerId}".`,
+            entityId: partnerId
+          });
+        } else if (!pFamSet.has(fam.id)) {
+          pFamSet.add(fam.id);
+          pFams.push(fam.id);
+          problems.push({
+            code: "ASYMMETRIC_SPOUSE_LINK",
+            message: `Family "${fam.id}" lists partner "${partnerId}", but person did not list "${fam.id}" in fams.`,
+            entityId: fam.id
+          });
+        }
+      }
+      for (const childId of childSets.get(fam.id)) {
+        if (!personMap.has(childId)) {
+          problems.push({
+            code: "MISSING_PERSON",
+            message: `Family "${fam.id}" references missing child "${childId}".`,
+            entityId: childId
+          });
+          continue;
+        }
+        const curFamc = parentFamilyByPerson.get(childId);
+        if (!curFamc) {
+          parentFamilyByPerson.set(childId, fam.id);
+          problems.push({
+            code: "ASYMMETRIC_CHILD_LINK",
+            message: `Family "${fam.id}" lists child "${childId}", but person had no famc.`,
+            entityId: childId
+          });
+        } else if (!familyMap.has(curFamc)) {
+          parentFamilyByPerson.set(childId, fam.id);
+          problems.push({
+            code: "ASYMMETRIC_CHILD_LINK",
+            message: `Family "${fam.id}" lists child "${childId}", whose famc "${curFamc}" does not exist.`,
+            entityId: childId
+          });
+        }
+      }
+    }
+    return {
+      problems,
+      hasPerson(id2) {
+        return personMap.has(id2);
+      },
+      hasFamily(id2) {
+        return familyMap.has(id2);
+      },
+      getPerson(id2) {
+        return personMap.get(id2);
+      },
+      getFamily(id2) {
+        return familyMap.get(id2);
+      },
+      getPersonParentFamily(personId) {
+        return parentFamilyByPerson.get(personId) ?? null;
+      },
+      getPersonSpouseFamilies(personId) {
+        return spouseFamiliesByPerson.get(personId) ?? EMPTY_STRINGS;
+      },
+      getFamilyPartners(familyId) {
+        return partnersByFamily.get(familyId) ?? EMPTY_PARTNERS;
+      },
+      getFamilyChildren(familyId) {
+        return childrenByFamily.get(familyId) ?? EMPTY_STRINGS;
+      }
+    };
+  }
+
+  // src/model/date-format.ts
   var MONTHS_EN = /* @__PURE__ */ new Map([
     [1, "Jan"],
     [2, "Feb"],
@@ -4496,6 +7941,16 @@ var topola = (() => {
       ])
     ],
     [
+      "en",
+      /* @__PURE__ */ new Map([
+        ["cal", "cal"],
+        ["abt", "abt"],
+        ["est", "est"],
+        ["before", "before"],
+        ["after", "after"]
+      ])
+    ],
+    [
       "fr",
       /* @__PURE__ */ new Map([
         ["cal", "calc."],
@@ -4534,792 +7989,1342 @@ var topola = (() => {
         ["before", "\u0434\u043E"],
         ["after", "\u043F\u043E\u0441\u043B\u0435"]
       ])
+    ],
+    [
+      "sv",
+      /* @__PURE__ */ new Map([
+        ["cal", "ber."],
+        ["abt", "ung."],
+        ["est", "uppsk."],
+        ["before", "f\xF6re"],
+        ["after", "efter"]
+      ])
     ]
   ]);
-  var shortMonthCache = /* @__PURE__ */ new Map();
-  function getShortMonth(month, locale) {
-    if (!Intl || !Intl.DateTimeFormat) {
-      return MONTHS_EN.get(month);
+  var formatterCache = /* @__PURE__ */ new Map();
+  var MAX_FORMATTERS = 256;
+  function getFormatter(locale, parts) {
+    const key = `${locale}|${+parts.day}${+parts.month}${+parts.year}`;
+    let formatter = formatterCache.get(key);
+    if (formatter === void 0) {
+      const options = { timeZone: "UTC" };
+      if (parts.day) options.day = "numeric";
+      if (parts.month) options.month = "short";
+      if (parts.year) options.year = "numeric";
+      try {
+        formatter = new Intl.DateTimeFormat(normalizeIntlLocale(locale), options);
+      } catch {
+        const language = normalizeLanguage(locale);
+        try {
+          formatter = language ? new Intl.DateTimeFormat(language, options) : null;
+        } catch {
+          formatter = null;
+        }
+      }
+      if (formatterCache.size >= MAX_FORMATTERS) {
+        const oldest = formatterCache.keys().next();
+        if (!oldest.done) formatterCache.delete(oldest.value);
+      }
+      formatterCache.set(key, formatter);
     }
-    const cacheKey = `${month}|${locale || ""}`;
-    if (shortMonthCache.has(cacheKey)) {
-      return shortMonthCache.get(cacheKey);
-    }
-    const result = new Intl.DateTimeFormat(locale, { month: "short" }).format(
-      new Date(2e3, month - 1)
-    );
-    shortMonthCache.set(cacheKey, result);
-    return result;
+    return formatter;
+  }
+  function normalizeLanguage(locale) {
+    if (!locale) return void 0;
+    return locale.trim().split(/[-_.@]/)[0]?.toLowerCase() || void 0;
+  }
+  function normalizeIntlLocale(locale) {
+    return locale.trim().replace(/[.@].*$/, "").replace(/_/g, "-");
+  }
+  function getShortMonth(month) {
+    return MONTHS_EN.get(month) ?? String(month);
+  }
+  function formatDatePlainly(day, month, year) {
+    return [
+      day !== void 0 ? String(day) : "",
+      month !== void 0 ? getShortMonth(month) : "",
+      year !== void 0 ? String(year) : ""
+    ].filter(Boolean).join(" ");
   }
   function getQualifier(qualifier, locale) {
-    const language = locale && locale.split(/[-_]/)[0];
-    const languageMap = language && QUALIFIERS_I18N.get(language);
-    return languageMap ? languageMap.get(qualifier) : qualifier;
+    const language = normalizeLanguage(locale) ?? "en";
+    const key = qualifier.toLowerCase();
+    return QUALIFIERS_I18N.get(language)?.get(key) ?? QUALIFIERS_I18N.get("en")?.get(key) ?? qualifier;
   }
+  function normalizeWhitespace(s) {
+    return s.trim().replace(/\s+/g, " ");
+  }
+  var formattedDates = /* @__PURE__ */ new Map();
+  var MAX_FORMATTED_DATES = 1e5;
   function formatDateOnly(day, month, year, locale) {
-    if (!day && !month && !year) {
+    if (day === void 0 && month === void 0 && year === void 0) {
       return "";
     }
-    if (!Intl || !Intl.DateTimeFormat || !locale || locale === "en") {
-      return [day, month && getShortMonth(month, locale), year].join(" ");
+    const language = normalizeLanguage(locale);
+    if (typeof Intl === "undefined" || !Intl.DateTimeFormat || !locale || language === "en") {
+      return formatDatePlainly(day, month, year);
     }
-    const format = {
-      day: day ? "numeric" : void 0,
-      month: month ? "short" : void 0,
-      year: year ? "numeric" : void 0
-    };
-    return new Intl.DateTimeFormat(locale, format).format(
-      new Date(year ?? 2e3, month ? month - 1 : 1, day ?? 1)
-    );
+    const key = `${locale}|${day}|${month}|${year}`;
+    let formatted = formattedDates.get(key);
+    if (formatted === void 0) {
+      formatted = formatDateWithIntl(day, month, year, locale);
+      if (formattedDates.size >= MAX_FORMATTED_DATES) {
+        const oldest = formattedDates.keys().next();
+        if (!oldest.done) formattedDates.delete(oldest.value);
+      }
+      formattedDates.set(key, formatted);
+    }
+    return formatted;
+  }
+  function formatDateWithIntl(day, month, year, locale) {
+    const formatter = getFormatter(locale, {
+      day: day !== void 0,
+      month: month !== void 0,
+      year: year !== void 0
+    });
+    if (!formatter) {
+      return formatDatePlainly(day, month, year);
+    }
+    const d = new Date(Date.UTC(2e3, 0, 1));
+    d.setUTCFullYear(year ?? 2e3, month !== void 0 ? month - 1 : 0, day ?? 1);
+    if (d.getUTCFullYear() !== (year ?? 2e3) || d.getUTCMonth() !== (month ?? 1) - 1 || d.getUTCDate() !== (day ?? 1) || year !== void 0 && year < 1) {
+      return formatDatePlainly(day, month, year);
+    }
+    return formatter.format(d);
   }
   function formatDate(date, locale) {
-    return [
-      date.qualifier && getQualifier(date.qualifier, locale),
-      formatDateOnly(date.day, date.month, date.year, locale),
-      date.text
-    ].join(" ");
+    if (!date) return "";
+    const day = date.day ?? void 0;
+    const month = date.month ?? void 0;
+    const year = date.year ?? void 0;
+    const qualifier = date.qualifier ?? void 0;
+    const text = date.text ?? "";
+    const parts = [
+      qualifier ? getQualifier(qualifier, locale) : "",
+      formatDateOnly(day, month, year, locale),
+      text
+    ].filter(Boolean);
+    return normalizeWhitespace(parts.join(" "));
   }
   function formatDateOrRange(dateOrRange, locale) {
+    if (!dateOrRange) return "";
     if (dateOrRange.date) {
       return formatDate(dateOrRange.date, locale);
     }
     if (!dateOrRange.dateRange) {
       return "";
     }
-    const from = dateOrRange.dateRange.from && formatDate(dateOrRange.dateRange.from, locale);
-    const to = dateOrRange.dateRange.to && formatDate(dateOrRange.dateRange.to, locale);
+    const from = dateOrRange.dateRange.from ? formatDate(dateOrRange.dateRange.from, locale) : "";
+    const to = dateOrRange.dateRange.to ? formatDate(dateOrRange.dateRange.to, locale) : "";
     if (from && to) {
-      return `${from} .. ${to}`;
+      return normalizeWhitespace(`${from} .. ${to}`);
     }
     if (from) {
-      return `${getQualifier("after", locale)} ${from}`;
+      return normalizeWhitespace(`${getQualifier("after", locale)} ${from}`);
     }
     if (to) {
-      return `${getQualifier("before", locale)} ${to}`;
+      return normalizeWhitespace(`${getQualifier("before", locale)} ${to}`);
     }
     return "";
   }
 
-  // src/descendant-chart.ts
-  var DUMMY_ROOT_NODE_ID = "DUMMY_ROOT_NODE";
-  function layOutDescendants(options, layoutOptions = {}) {
-    const descendants = new DescendantChart(options);
-    const descendantsRoot = descendants.createHierarchy();
-    return removeDummyNode(
-      new ChartUtil(options).layOutChart(descendantsRoot, layoutOptions)
-    );
+  // src/model/confidence.ts
+  var UNLIMITED = 4;
+  function toLevel(value) {
+    if (value == null || Number.isNaN(value)) return void 0;
+    return Math.max(0, Math.min(UNLIMITED, Math.floor(value)));
   }
-  function removeDummyNode(allNodes) {
-    if (allNodes[0].id !== DUMMY_ROOT_NODE_ID) {
-      return allNodes;
-    }
-    const nodes = allNodes.slice(1);
-    const dx = -nodes[0].x;
-    const dy = -nodes[0].y;
-    nodes.forEach((node) => {
-      if (node.parent && node.parent.id === DUMMY_ROOT_NODE_ID && !node.data.additionalMarriage) {
-        node.parent = null;
+  function isRated(person) {
+    return person !== void 0 && ((toLevel(person.confidence) ?? UNLIMITED) < UNLIMITED || (toLevel(person.parentLinkConfidence) ?? UNLIMITED) < UNLIMITED);
+  }
+  function computeConfidenceMap(input, startIndiId, unrated) {
+    if (isModelGraph(input)) {
+      if (unrated?.has(startIndiId)) {
+        return /* @__PURE__ */ new Map();
       }
-      node.x += dx;
-      node.y += dy;
-      node.data.generation--;
-    });
-    return nodes;
-  }
-  function getSpouse(indiId, fam) {
-    if (fam.getFather() === indiId) {
-      return fam.getMother();
+    } else {
+      if (!input || typeof input !== "object" || !Array.isArray(input.indis) || !Array.isArray(input.fams)) {
+        throw new TypeError(
+          "computeConfidenceMap() expects a ModelGraph or { indis, fams } model data."
+        );
+      }
+      if (!input.indis.some((indi) => Boolean(indi?.id) && isRated(indi))) {
+        if (unrated) {
+          for (const indi of input.indis) {
+            if (indi?.id) unrated.add(indi.id);
+          }
+        }
+        return /* @__PURE__ */ new Map();
+      }
     }
-    return fam.getFather();
-  }
-  var DescendantChart = class {
-    constructor(options) {
-      this.options = options;
-      this.util = new ChartUtil(options);
+    const graph = toModelGraph(input);
+    const allPersonIds = /* @__PURE__ */ new Set();
+    const knownFamilyIds = /* @__PURE__ */ new Set();
+    if (!isModelGraph(input)) {
+      for (const indi of input.indis) {
+        if (indi?.id) allPersonIds.add(indi.id);
+      }
+      for (const fam of input.fams) {
+        if (fam?.id && graph.hasFamily(fam.id)) knownFamilyIds.add(fam.id);
+      }
+    } else {
+      const queue = [];
+      let anyRated = false;
+      if (graph.hasPerson(startIndiId)) {
+        allPersonIds.add(startIndiId);
+        queue.push(startIndiId);
+        anyRated = isRated(graph.getPerson(startIndiId));
+      }
+      const visitPerson = (p) => {
+        if (p && !allPersonIds.has(p) && graph.hasPerson(p)) {
+          allPersonIds.add(p);
+          queue.push(p);
+          anyRated ||= isRated(graph.getPerson(p));
+        }
+      };
+      const visitFamily = (familyId) => {
+        if (!familyId || knownFamilyIds.has(familyId) || !graph.hasFamily(familyId)) {
+          return;
+        }
+        knownFamilyIds.add(familyId);
+        const [h, w] = graph.getFamilyPartners(familyId);
+        visitPerson(h);
+        visitPerson(w);
+        for (const child of graph.getFamilyChildren(familyId)) {
+          visitPerson(child);
+        }
+      };
+      while (queue.length > 0) {
+        const pid = queue.pop();
+        visitFamily(graph.getPersonParentFamily(pid));
+        for (const sf of graph.getPersonSpouseFamilies(pid)) {
+          visitFamily(sf);
+        }
+      }
+      if (!anyRated) {
+        if (unrated) {
+          for (const pid of allPersonIds) unrated.add(pid);
+        }
+        return /* @__PURE__ */ new Map();
+      }
     }
-    getNodes(id2) {
-      const indi = this.options.data.getIndi(id2);
-      const famIds = indi.getFamiliesAsSpouse();
-      if (!famIds.length) {
-        return [
-          {
-            id: id2,
-            indi: {
-              id: id2
+    const personIds = [...allPersonIds];
+    const personIndex = /* @__PURE__ */ new Map();
+    for (let n = 0; n < personIds.length; n++) {
+      personIndex.set(personIds[n], n);
+    }
+    const familyNumbers = /* @__PURE__ */ new Map();
+    const linkPerson = [];
+    const linkFamily = [];
+    const linkWeight = [];
+    const personLinks = Array.from(
+      { length: personIds.length },
+      () => []
+    );
+    const familyLinks = [];
+    const addLink = (person, familyId, weight) => {
+      let family = familyNumbers.get(familyId);
+      if (family === void 0) {
+        family = familyLinks.length;
+        familyNumbers.set(familyId, family);
+        familyLinks.push([]);
+      }
+      const idx = linkPerson.length;
+      personLinks[person].push(idx);
+      familyLinks[family].push(idx);
+      linkPerson.push(person);
+      linkFamily.push(family);
+      linkWeight.push(weight);
+    };
+    const parentWeight = (pid) => {
+      const person = graph.getPerson(pid);
+      return toLevel(person?.parentLinkConfidence) ?? toLevel(person?.confidence) ?? UNLIMITED;
+    };
+    let startPerson = -1;
+    for (let n = 0; n < personIds.length; n++) {
+      const pid = personIds[n];
+      if (pid === startIndiId) startPerson = n;
+      const famc = graph.getPersonParentFamily(pid);
+      if (famc && graph.hasFamily(famc)) {
+        knownFamilyIds.add(famc);
+        addLink(n, famc, parentWeight(pid));
+      }
+      for (const famsId of graph.getPersonSpouseFamilies(pid)) {
+        if (graph.hasFamily(famsId)) {
+          knownFamilyIds.add(famsId);
+          addLink(n, famsId, UNLIMITED);
+        }
+      }
+    }
+    for (const fid of knownFamilyIds) {
+      for (const partnerId of graph.getFamilyPartners(fid)) {
+        if (!partnerId) continue;
+        const pIdx = personIndex.get(partnerId);
+        if (pIdx !== void 0 && !graph.getPersonSpouseFamilies(partnerId).includes(fid)) {
+          addLink(pIdx, fid, UNLIMITED);
+        }
+      }
+      const seenChildren = /* @__PURE__ */ new Set();
+      for (const childId of graph.getFamilyChildren(fid)) {
+        if (seenChildren.has(childId)) continue;
+        seenChildren.add(childId);
+        const cIdx = personIndex.get(childId);
+        if (cIdx !== void 0 && graph.getPersonParentFamily(childId) !== fid) {
+          addLink(cIdx, fid, parentWeight(childId));
+        }
+      }
+    }
+    const bestPerson = new Int8Array(personIds.length).fill(-1);
+    const bestFamily = new Int8Array(familyLinks.length).fill(-1);
+    const buckets = [[], [], [], [], []];
+    if (startPerson !== -1) {
+      bestPerson[startPerson] = UNLIMITED;
+      buckets[UNLIMITED].push(startPerson);
+    }
+    for (let level = UNLIMITED; level >= 0; level--) {
+      const bucket = buckets[level];
+      while (bucket.length > 0) {
+        const node = bucket.pop();
+        if (node >= 0) {
+          if (bestPerson[node] !== level) continue;
+          for (const link of personLinks[node]) {
+            const family = linkFamily[link];
+            const val = Math.min(level, linkWeight[link]);
+            if (val > bestFamily[family]) {
+              bestFamily[family] = val;
+              buckets[val].push(-family - 1);
             }
           }
-        ];
-      }
-      const nodes = famIds.map((famId) => {
-        const entry = {
-          id: famId,
-          indi: {
-            id: id2
-          },
-          family: {
-            id: famId
+        } else {
+          const family = -node - 1;
+          if (bestFamily[family] !== level) continue;
+          for (const link of familyLinks[family]) {
+            const person = linkPerson[link];
+            const val = Math.min(level, linkWeight[link]);
+            if (val > bestPerson[person]) {
+              bestPerson[person] = val;
+              buckets[val].push(person);
+            }
           }
-        };
-        const fam = this.options.data.getFam(famId);
-        const spouse = getSpouse(id2, fam);
-        if (spouse) {
-          entry.spouse = { id: spouse };
         }
-        return entry;
-      });
-      nodes.slice(1).forEach((node) => {
-        node.additionalMarriage = true;
-      });
-      return nodes;
+      }
     }
-    getFamNode(famId) {
-      const node = { id: famId, family: { id: famId } };
-      const fam = this.options.data.getFam(famId);
-      const father = fam.getFather();
-      if (father) {
-        node.indi = { id: father };
+    const result = /* @__PURE__ */ new Map();
+    for (let n = 0; n < personIds.length; n++) {
+      const pid = personIds[n];
+      const own = toLevel(graph.getPerson(pid)?.confidence) ?? UNLIMITED;
+      const pathVal = bestPerson[n];
+      const effective = pathVal !== -1 ? Math.min(own, pathVal) : own;
+      if (effective < UNLIMITED) {
+        result.set(pid, effective);
       }
-      const mother = fam.getMother();
-      if (mother) {
-        node.spouse = { id: mother };
-      }
-      return node;
     }
-    /** Creates a d3 hierarchy from the input data. */
-    createHierarchy() {
-      const parents = [];
-      const nodes = this.options.startIndi ? this.getNodes(this.options.startIndi) : [this.getFamNode(this.options.startFam)];
-      const idGenerator = this.options.idGenerator || new IdGenerator();
-      nodes.forEach((node) => node.id = idGenerator.getId(node.id));
-      if (nodes.length > 1) {
-        const dummyNode = {
-          id: DUMMY_ROOT_NODE_ID,
-          height: 1,
-          width: 1
-        };
-        parents.push(dummyNode);
-        nodes.forEach((node) => node.parentId = dummyNode.id);
+    return result;
+  }
+
+  // src/presets/simple.ts
+  var SIMPLE_BOX_THEME = {
+    colorTarget: "background",
+    boxFill: "#ffffff",
+    boxStroke: "#000000",
+    boxStrokeWidth: 1,
+    underlayFill: "#ffffff",
+    textColor: "#000000",
+    cornerRadius: 0,
+    minWidth: 50,
+    minHeight: 27,
+    padding: { top: 6, right: 4, bottom: 7, left: 4 },
+    symbolColumnWidth: 14,
+    badgeGap: 12,
+    imageWidth: 0,
+    imageMinHeight: 0,
+    roles: {
+      name: {
+        fontSize: 12,
+        fontWeight: "bold",
+        lineHeight: 14,
+        align: "center"
+      },
+      details: {
+        fontSize: 12,
+        lineHeight: 14,
+        align: "center"
       }
-      parents.push(...nodes);
-      const stack = [];
-      nodes.forEach((node) => {
-        if (node.family) {
-          stack.push(node);
-        }
-      });
-      while (stack.length) {
-        const entry = stack.pop();
-        const fam = this.options.data.getFam(entry.family.id);
-        const children2 = fam.getChildren();
-        const collapsed = this.options.collapsedFamily?.has(entry.id);
-        if (children2.length) {
-          entry.family.expander = collapsed ? 0 /* PLUS */ : 1 /* MINUS */;
-        }
-        if (!collapsed) {
-          children2.forEach((childId) => {
-            const childNodes = this.getNodes(childId);
-            childNodes.forEach((node) => {
-              node.parentId = entry.id;
-              if (node.family) {
-                node.id = `${idGenerator.getId(node.family.id)}`;
-                stack.push(node);
-              }
-            });
-            parents.push(...childNodes);
+    }
+  };
+  function simpleContent(ctx) {
+    const { person } = ctx;
+    const name = [person?.firstName, person?.lastName].filter(Boolean).join(" ").trim();
+    const birthYear = person?.birth?.date?.year;
+    const deathYear = person?.death?.date?.year;
+    const hasBirth = typeof birthYear === "number" && Number.isFinite(birthYear);
+    const hasDeath = typeof deathYear === "number" && Number.isFinite(deathYear);
+    const years = hasBirth || hasDeath ? `${hasBirth ? birthYear : ""} \u2013 ${hasDeath ? deathYear : ""}` : "";
+    const lines = [{ role: "name", text: name }];
+    if (years) {
+      lines.push({ role: "details", text: years });
+    }
+    return { lines };
+  }
+  function createSimpleNodePlugin(options) {
+    const graph = toModelGraph(options.model);
+    const userContent = options.content ?? simpleContent;
+    const namespace = options.namespace ?? "simple";
+    const personBox = createTextBox({
+      namespace,
+      defaultTheme: SIMPLE_BOX_THEME,
+      content: (boxCtx) => userContent({
+        ...boxCtx,
+        person: graph.getPerson(boxCtx.personId)
+      })
+    });
+    return createCoupleAssembler({
+      personBox
+    });
+  }
+
+  // src/presets/detailed.ts
+  var OCCUPATION_SYMBOL = "\u26CF";
+  var TITLE_SYMBOL = "\u2655";
+  var SEX_SYMBOLS = {
+    F: "\u2640",
+    M: "\u2642"
+  };
+  var DETAILED_PERSON_BOX_THEME = {
+    colorTarget: "background",
+    boxFill: "#ffffff",
+    boxStroke: "#000000",
+    boxStrokeWidth: 2,
+    underlayFill: "#ffffff",
+    textColor: "#000000",
+    cornerRadius: 5,
+    minWidth: 64,
+    minHeight: 44,
+    padding: { top: 6, right: 4, bottom: 6, left: 4 },
+    symbolColumnWidth: 14,
+    badgeGap: 12,
+    imageWidth: 70,
+    imageMinHeight: 90,
+    roles: {
+      name: {
+        fontSize: 12,
+        fontWeight: "bold",
+        lineHeight: 16,
+        align: "center"
+      },
+      details: {
+        fontSize: 10,
+        lineHeight: 14,
+        align: "start"
+      },
+      id: {
+        fontSize: 10,
+        fontStyle: "italic",
+        lineHeight: 14,
+        align: "start"
+      }
+    }
+  };
+  var DETAILED_FAMILY_BOX_THEME = {
+    ...DETAILED_PERSON_BOX_THEME,
+    minWidth: 0,
+    minHeight: 0,
+    padding: { top: 5, right: 4, bottom: 5, left: 4 },
+    imageWidth: 0,
+    imageMinHeight: 0
+  };
+  function uncertainSuffix(confidence) {
+    return typeof confidence === "number" && Math.floor(confidence) <= 1 ? " ?" : "";
+  }
+  function resolveHidePredicate(person, recordFlag, optionPredicate) {
+    if (recordFlag) return true;
+    if (typeof optionPredicate === "function") {
+      return person ? optionPredicate(person) : false;
+    }
+    return Boolean(optionPredicate);
+  }
+  function detailedPersonContent(ctx, options) {
+    const { person, personId } = ctx;
+    const locale = options?.locale;
+    const firstName = person?.firstName ?? "";
+    const lastName = person?.lastName ?? "";
+    const maidenName = person?.maidenName ?? "";
+    const surnameLine = lastName && maidenName && lastName !== maidenName ? `${lastName} (${maidenName})` : lastName || maidenName;
+    const symbolLines = [];
+    const rawBirthDate = person?.birth ? formatDateOrRange(person.birth, locale) : "";
+    const birthDate = rawBirthDate ? rawBirthDate + uncertainSuffix(person?.birth?.confidence) : "";
+    const birthPlace = person?.birth?.place ?? "";
+    if (birthDate) {
+      symbolLines.push({ role: "details", symbol: "", text: birthDate });
+    }
+    if (birthPlace) {
+      symbolLines.push({ role: "details", symbol: "", text: birthPlace });
+    }
+    if ((birthDate || birthPlace) && symbolLines[0]) {
+      symbolLines[0].symbol = "*";
+    }
+    const deathStartIdx = symbolLines.length;
+    const rawDeathDate = person?.death ? formatDateOrRange(person.death, locale) : "";
+    const deathDate = rawDeathDate ? rawDeathDate + uncertainSuffix(person?.death?.confidence) : "";
+    const deathPlace = person?.death?.place ?? "";
+    if (deathDate) {
+      symbolLines.push({ role: "details", symbol: "", text: deathDate });
+    }
+    if (deathPlace) {
+      symbolLines.push({ role: "details", symbol: "", text: deathPlace });
+    }
+    if (deathDate || deathPlace) {
+      const firstDeath = symbolLines[deathStartIdx];
+      if (firstDeath) firstDeath.symbol = "+";
+    } else if (person?.death?.confirmed) {
+      symbolLines.push({ role: "details", symbol: "+", text: "" });
+    }
+    if (options?.showOccupations && person?.occupations) {
+      for (const occupation of person.occupations) {
+        if (occupation) {
+          symbolLines.push({
+            role: "details",
+            symbol: OCCUPATION_SYMBOL,
+            text: occupation
           });
         }
       }
-      return stratify_default()(parents);
     }
-    /**
-     * Renders the tree, calling the provided renderer to draw boxes for
-     * individuals.
-     */
-    render() {
-      const root2 = this.createHierarchy();
-      const nodes = removeDummyNode(this.util.layOutChart(root2));
-      const animationPromise = this.util.renderChart(nodes);
-      const info = getChartInfo(nodes);
-      this.util.updateSvgDimensions(info);
-      return Object.assign(info, { animationPromise });
+    if (options?.showTitles && person?.titles) {
+      for (const title of person.titles) {
+        if (title) {
+          symbolLines.push({
+            role: "details",
+            symbol: TITLE_SYMBOL,
+            text: title
+          });
+        }
+      }
     }
-  };
+    const badges = [];
+    const hideId = resolveHidePredicate(person, person?.hideId, options?.hideId);
+    const hideSex = resolveHidePredicate(
+      person,
+      person?.hideSex,
+      options?.hideSex
+    );
+    if (!hideId && personId) {
+      badges.push({ role: "id", position: "left", text: personId });
+    }
+    if (!hideSex && person?.sex) {
+      const sym = Object.hasOwn(SEX_SYMBOLS, person.sex) ? SEX_SYMBOLS[person.sex] : void 0;
+      if (sym) {
+        badges.push({ role: "details", position: "right", text: sym });
+      }
+    }
+    const imageUrl = person?.images?.[0]?.url;
+    return {
+      lines: [
+        { role: "name", text: firstName },
+        { role: "name", text: surnameLine }
+      ],
+      symbolLines,
+      badges,
+      ...imageUrl !== void 0 ? { imageUrl } : {}
+    };
+  }
+  function detailedFamilyContent(ctx, options) {
+    const { family } = ctx;
+    const locale = options?.locale;
+    const symbolLines = [];
+    const rawMarriageDate = family?.marriage ? formatDateOrRange(family.marriage, locale) : "";
+    const marriageDate = rawMarriageDate ? rawMarriageDate + uncertainSuffix(family?.marriage?.confidence) : "";
+    const marriagePlace = family?.marriage?.place ?? "";
+    if (marriageDate) {
+      symbolLines.push({ role: "details", symbol: "", text: marriageDate });
+    }
+    if (marriagePlace) {
+      symbolLines.push({ role: "details", symbol: "", text: marriagePlace });
+    }
+    if ((marriageDate || marriagePlace) && symbolLines[0]) {
+      symbolLines[0].symbol = "\u26AD";
+    }
+    return { symbolLines };
+  }
+  function createDetailedNodePlugin(options) {
+    const graph = toModelGraph(options.model);
+    const namespace = options.namespace ?? "detailed";
+    const personFn = options.personContent ?? ((ctx) => detailedPersonContent(ctx, {
+      locale: options.locale,
+      hideId: options.hideId,
+      hideSex: options.hideSex,
+      showOccupations: options.showOccupations,
+      showTitles: options.showTitles
+    }));
+    const familyFn = options.familyContent ?? ((ctx) => detailedFamilyContent(ctx, { locale: options.locale }));
+    const personBox = createTextBox({
+      namespace,
+      defaultTheme: DETAILED_PERSON_BOX_THEME,
+      content: (boxCtx) => personFn({
+        ...boxCtx,
+        person: graph.getPerson(boxCtx.personId)
+      })
+    });
+    const familyBox = createTextBox({
+      namespace,
+      defaultTheme: DETAILED_FAMILY_BOX_THEME,
+      suppressWhenEmpty: true,
+      content: (boxCtx) => familyFn({
+        ...boxCtx,
+        family: graph.getFamily(boxCtx.familyId)
+      })
+    });
+    return createCoupleAssembler({
+      personBox,
+      familyBox
+    });
+  }
 
-  // src/fancy-chart.ts
-  function branch(x1, y1, x2, y2) {
+  // src/presets/circle.ts
+  var SVG_NS5 = "http://www.w3.org/2000/svg";
+  var DEFAULT_CIRCLE_THEME = {
+    colorTarget: "background",
+    singleDiameter: 80,
+    coupleDiameter: 120,
+    circleFill: "#ffffff",
+    circleStroke: "#004400",
+    circleStrokeWidth: 5,
+    circleTextColor: "#000000",
+    circleFontSize: 12
+  };
+  function defaultCircleLabel(person) {
+    const first = person?.firstName?.trim() ?? "";
+    return first ? first.split(/\s+/)[0] ?? "" : "";
+  }
+  function mergeCircleTheme(raw) {
+    const merged = {
+      ...DEFAULT_CORE_THEME,
+      ...DEFAULT_CIRCLE_THEME
+    };
+    if (raw && typeof raw === "object" && !Array.isArray(raw)) {
+      for (const [key, value] of Object.entries(raw)) {
+        if (value !== void 0 && key !== "__proto__") {
+          merged[key] = value;
+        }
+      }
+    }
+    for (const key of [
+      "singleDiameter",
+      "coupleDiameter",
+      "circleFontSize"
+    ]) {
+      if (!Number.isFinite(merged[key]) || merged[key] <= 0) {
+        merged[key] = DEFAULT_CIRCLE_THEME[key];
+      }
+    }
+    if (!Number.isFinite(merged.circleStrokeWidth) || merged.circleStrokeWidth < 0) {
+      merged.circleStrokeWidth = DEFAULT_CIRCLE_THEME.circleStrokeWidth;
+    }
+    return merged;
+  }
+  function createCircleNodePlugin(options) {
+    const graph = toModelGraph(options.model);
+    const labelFn = options.label ?? defaultCircleLabel;
+    const namespace = options.namespace ?? "circle";
+    return {
+      defaultTheme: DEFAULT_CIRCLE_THEME,
+      getCss(scopeSelector, rawTheme, schemes) {
+        const t = mergeCircleTheme(rawTheme);
+        const ns = `.${namespace}`;
+        const rules = [
+          `${scopeSelector} ${ns} text { font-family: ${t.fontFamily}; font-size: ${t.circleFontSize}px; fill: ${t.circleTextColor}; }`,
+          `${scopeSelector} ${ns} .underlay { fill: #ffffff; stroke: none; }`,
+          `${scopeSelector} ${ns} .background { fill: ${t.circleFill}; stroke: none; }`,
+          `${scopeSelector} ${ns} .frame { fill: none; stroke: ${t.circleStroke}; stroke-width: ${t.circleStrokeWidth}px; pointer-events: none; }`
+        ];
+        rules.push(
+          ...paletteCss({
+            prefix: `${scopeSelector} ${ns}`,
+            schemes,
+            colorTarget: t.colorTarget
+          })
+        );
+        return rules.join("\n");
+      },
+      sizeNodes(nodes, ctx) {
+        const t = mergeCircleTheme(ctx.theme);
+        const map = /* @__PURE__ */ new Map();
+        for (const input of nodes) {
+          const hasIndi = input.indiId !== void 0;
+          const hasSpouse = input.spouseId !== void 0;
+          const personCount = (hasIndi ? 1 : 0) + (hasSpouse ? 1 : 0);
+          const diameter = personCount >= 2 ? t.coupleDiameter : t.singleDiameter;
+          const radius = diameter / 2;
+          const outerHalf = radius + t.circleStrokeWidth / 2;
+          const absSpan = screenSizeToAbstract(
+            outerHalf * 2,
+            outerHalf * 2,
+            ctx.direction
+          );
+          const halfAlong = absSpan.along / 2;
+          const halfAcross = absSpan.across / 2;
+          const regions = [];
+          const isHoriz = isHorizontalDirection(ctx.direction);
+          if (personCount >= 2 && input.indiId && input.spouseId) {
+            if (isHoriz) {
+              regions.push({
+                kind: "person",
+                id: input.indiId,
+                x: -radius,
+                y: -radius,
+                width: radius,
+                height: diameter
+              });
+              regions.push({
+                kind: "person",
+                id: input.spouseId,
+                x: 0,
+                y: -radius,
+                width: radius,
+                height: diameter
+              });
+            } else {
+              const sign = ctx.direction === "up" ? -1 : 1;
+              regions.push({
+                kind: "person",
+                id: input.indiId,
+                x: -radius,
+                y: sign === 1 ? -radius : 0,
+                width: diameter,
+                height: radius
+              });
+              regions.push({
+                kind: "person",
+                id: input.spouseId,
+                x: -radius,
+                y: sign === 1 ? 0 : -radius,
+                width: diameter,
+                height: radius
+              });
+            }
+          } else {
+            const singleId = input.indiId ?? input.spouseId;
+            if (singleId) {
+              regions.push({
+                kind: "person",
+                id: singleId,
+                x: -radius,
+                y: -radius,
+                width: diameter,
+                height: diameter
+              });
+            }
+          }
+          map.set(input.nodeId, {
+            extents: {
+              alongBefore: halfAlong,
+              alongAfter: halfAlong,
+              acrossBefore: halfAcross,
+              acrossAfter: halfAcross
+            },
+            anchors: {
+              indiParents: { along: 0, across: 0 },
+              spouseParents: { along: 0, across: 0 },
+              children: { along: 0, across: 0 }
+            },
+            expanderAnchors: {
+              indiParents: {
+                along: -halfAlong,
+                across: personCount >= 2 ? -radius / 3 : 0
+              },
+              spouseParents: {
+                along: -halfAlong,
+                across: personCount >= 2 ? radius / 3 : 0
+              },
+              children: {
+                along: halfAlong,
+                across: 0
+              }
+            },
+            regions
+          });
+        }
+        return map;
+      },
+      drawNode(group, node, ctx) {
+        const doc = group.ownerDocument;
+        const t = mergeCircleTheme(ctx.theme);
+        const hasIndi = node.indiId !== void 0;
+        const hasSpouse = node.spouseId !== void 0;
+        const personCount = (hasIndi ? 1 : 0) + (hasSpouse ? 1 : 0);
+        const diameter = personCount >= 2 ? t.coupleDiameter : t.singleDiameter;
+        const radius = diameter / 2;
+        const maxLabelWidth = Math.max(20, diameter - 16);
+        const wrapper = doc.createElementNS(SVG_NS5, "g");
+        wrapper.setAttribute("class", namespace);
+        group.appendChild(wrapper);
+        const underlay = doc.createElementNS(SVG_NS5, "circle");
+        underlay.setAttribute("class", "underlay");
+        underlay.setAttribute("cx", "0");
+        underlay.setAttribute("cy", "0");
+        underlay.setAttribute("r", String(radius));
+        wrapper.appendChild(underlay);
+        const appendFittedLabel = (parent, personId, yOffset) => {
+          const text = labelFn(graph.getPerson(personId), personId);
+          if (!text) return;
+          const textEl = doc.createElementNS(SVG_NS5, "text");
+          textEl.setAttribute("class", "name");
+          textEl.setAttribute("text-anchor", "middle");
+          textEl.setAttribute("transform", `translate(0, ${yOffset})`);
+          const approxW = text.length * t.circleFontSize * 0.62;
+          if (approxW > maxLabelWidth) {
+            textEl.setAttribute("textLength", String(maxLabelWidth));
+            textEl.setAttribute("lengthAdjust", "spacingAndGlyphs");
+          }
+          textEl.textContent = text;
+          parent.appendChild(textEl);
+        };
+        const frameElement = (tag, attributes) => {
+          const frame2 = doc.createElementNS(SVG_NS5, tag);
+          frame2.setAttribute("class", "frame");
+          for (const [name, value] of Object.entries(attributes)) {
+            frame2.setAttribute(name, String(value));
+          }
+          return frame2;
+        };
+        if (personCount >= 2 && node.indiId && node.spouseId) {
+          const topG = doc.createElementNS(SVG_NS5, "g");
+          const topPath = doc.createElementNS(SVG_NS5, "path");
+          topPath.setAttribute("class", "background");
+          topPath.setAttribute(
+            "d",
+            `M ${-radius} 0 A ${radius} ${radius} 0 0 1 ${radius} 0 Z`
+          );
+          topG.appendChild(topPath);
+          appendFittedLabel(topG, node.indiId, -4);
+          wrapper.appendChild(topG);
+          ctx.helpers.markPerson(topG, node.indiId);
+          const botG = doc.createElementNS(SVG_NS5, "g");
+          const botPath = doc.createElementNS(SVG_NS5, "path");
+          botPath.setAttribute("class", "background");
+          botPath.setAttribute(
+            "d",
+            `M ${-radius} 0 A ${radius} ${radius} 0 0 0 ${radius} 0 Z`
+          );
+          botG.appendChild(botPath);
+          appendFittedLabel(botG, node.spouseId, 14);
+          wrapper.appendChild(botG);
+          ctx.helpers.markPerson(botG, node.spouseId);
+          if (t.colorTarget === "frame") {
+            topG.appendChild(
+              frameElement("path", {
+                d: `M ${-radius} 0 A ${radius} ${radius} 0 0 1 ${radius} 0`
+              })
+            );
+            botG.appendChild(
+              frameElement("path", {
+                d: `M ${-radius} 0 A ${radius} ${radius} 0 0 0 ${radius} 0`
+              })
+            );
+          } else {
+            wrapper.appendChild(
+              frameElement("circle", { cx: 0, cy: 0, r: radius })
+            );
+          }
+        } else {
+          const singleId = node.indiId ?? node.spouseId;
+          const pGroup = doc.createElementNS(SVG_NS5, "g");
+          const bg = doc.createElementNS(SVG_NS5, "circle");
+          bg.setAttribute("class", "background");
+          bg.setAttribute("cx", "0");
+          bg.setAttribute("cy", "0");
+          bg.setAttribute("r", String(radius));
+          pGroup.appendChild(bg);
+          if (singleId) {
+            appendFittedLabel(pGroup, singleId, 4);
+            ctx.helpers.markPerson(pGroup, singleId);
+          }
+          pGroup.appendChild(frameElement("circle", { cx: 0, cy: 0, r: radius }));
+          wrapper.appendChild(pGroup);
+        }
+      }
+    };
+  }
+
+  // src/presets/fancy.ts
+  var SVG_NS6 = "http://www.w3.org/2000/svg";
+  var FANCY_COLORS = {
+    skyColor: "#ccffff",
+    grassColor: "#449944",
+    leafSolidColor: "#449933",
+    leafGlowColor: "#88ff88",
+    woodColor: "#663322"
+  };
+  var FANCY_LAYOUT_THEME = { generationSpacing: 100 };
+  var DEFAULT_FANCY_THEME = {
+    ...DEFAULT_CIRCLE_THEME,
+    ...FANCY_LAYOUT_THEME,
+    ...FANCY_COLORS
+  };
+  function computeLeafRadius(node, minGeneration2) {
+    return 280 - 180 / Math.sqrt(1 + Math.max(0, node.generation - minGeneration2));
+  }
+  function organicBranchPath(x1, y1, x2, y2) {
     const yMid = y2 + 110;
     if (x2 > x1 + 100) {
-      return `
-      M ${x1 + 10}       ${y1}
-      C ${x1 + 10}       ${yMid + 25}
-        ${x1 + 45}       ${yMid + 10}
-        ${(x1 + x2) / 2} ${yMid + 5}
-        ${x2 - 45}       ${yMid}
-        ${x2 + 2}        ${yMid - 25}
-        ${x2 + 2}        ${y2}
-      L ${x2 - 2}        ${y2}
-      C ${x2 - 2}        ${yMid - 25}
-        ${x2 - 45}       ${yMid - 10}
-        ${(x1 + x2) / 2} ${yMid - 5}
-        ${x1 + 45}       ${yMid}
-        ${x1 - 10}       ${yMid + 25}
-        ${x1 - 10}       ${y1}`;
+      return `M ${x1 + 10} ${y1} C ${x1 + 10} ${yMid + 25} ${x1 + 45} ${yMid + 10} ${(x1 + x2) / 2} ${yMid + 5} C ${x2 - 45} ${yMid} ${x2 + 2} ${yMid - 25} ${x2 + 2} ${y2} L ${x2 - 2} ${y2} C ${x2 - 2} ${yMid - 25} ${x2 - 45} ${yMid - 10} ${(x1 + x2) / 2} ${yMid - 5} C ${x1 + 45} ${yMid} ${x1 - 10} ${yMid + 25} ${x1 - 10} ${y1} Z`;
     }
     if (x2 < x1 - 100) {
-      return `
-      M ${x1 - 10}       ${y1}
-      C ${x1 - 10}       ${yMid + 25}
-        ${x1 - 45}       ${yMid + 10}
-        ${(x1 + x2) / 2} ${yMid + 5}
-        ${x2 + 45}       ${yMid}
-        ${x2 - 2}        ${yMid - 25}
-        ${x2 - 2}        ${y2}
-      L ${x2 + 2}        ${y2}
-      C ${x2 + 2}        ${yMid - 25}
-        ${x2 + 45}       ${yMid - 10}
-        ${(x1 + x2) / 2} ${yMid - 5}
-        ${x1 - 45}       ${yMid}
-        ${x1 + 10}       ${yMid + 25}
-        ${x1 + 10}       ${y1}`;
+      return `M ${x1 - 10} ${y1} C ${x1 - 10} ${yMid + 25} ${x1 - 45} ${yMid + 10} ${(x1 + x2) / 2} ${yMid + 5} C ${x2 + 45} ${yMid} ${x2 - 2} ${yMid - 25} ${x2 - 2} ${y2} L ${x2 + 2} ${y2} C ${x2 + 2} ${yMid - 25} ${x2 + 45} ${yMid - 10} ${(x1 + x2) / 2} ${yMid - 5} C ${x1 - 45} ${yMid} ${x1 + 10} ${yMid + 25} ${x1 + 10} ${y1} Z`;
     }
-    return `
-    M ${x1 + 10}       ${y1}
-    C ${x1 + 10}       ${yMid + 25}
-      ${x2 + 2}        ${yMid - 25}
-      ${x2 + 2}        ${y2}
-    L ${x2 - 2}        ${y2}
-    C ${x2 - 2}        ${yMid - 25}
-      ${x1 - 10}       ${yMid + 25}
-      ${x1 - 10}       ${y1}`;
+    return `M ${x1 + 10} ${y1} C ${x1 + 10} ${yMid + 25} ${x2 + 2} ${yMid - 25} ${x2 + 2} ${y2} L ${x2 - 2} ${y2} C ${x2 - 2} ${yMid - 25} ${x1 - 10} ${yMid + 25} ${x1 - 10} ${y1} Z`;
   }
-  var FancyChart = class {
-    constructor(options) {
-      this.options = options;
-      this.util = new ChartUtil(options);
-    }
-    /** Creates a path from parent to the child node (vertical layout). */
-    linkVertical(s, d) {
-      const sAnchor = this.options.renderer.getFamilyAnchor(s.data);
-      const dAnchor = s.id === d.data.spouseParentNodeId ? this.options.renderer.getSpouseAnchor(d.data) : this.options.renderer.getIndiAnchor(d.data);
-      const [sx, sy] = [s.x + sAnchor[0], s.y + sAnchor[1]];
-      const [dx, dy] = [d.x + dAnchor[0], d.y + dAnchor[1]];
-      return branch(dx, dy, sx, sy);
-    }
-    linkAdditionalMarriage(node) {
-      const nodeIndex = node.parent.children.findIndex((n) => n.id === node.id);
-      const siblingNode = node.parent.children[nodeIndex - 1];
-      const sAnchor = this.options.renderer.getIndiAnchor(node.data);
-      const dAnchor = this.options.renderer.getIndiAnchor(siblingNode.data);
-      const [sx, sy] = [node.x + sAnchor[0], node.y + sAnchor[1]];
-      const [dx, dy] = [siblingNode.x + dAnchor[0], siblingNode.y + dAnchor[1]];
-      return `M ${sx}, ${sy + 2}
-              L ${dx}, ${dy + 10}
-              ${dx}, ${dy - 10}
-              ${sx}, ${sy - 2}`;
-    }
-    renderBackground(chartInfo, svg) {
-      svg.select("g").append("rect").attr("x", -chartInfo.origin[0]).attr("y", -chartInfo.origin[1]).attr("width", chartInfo.size[0]).attr("height", chartInfo.origin[1]).attr("fill", "#cff");
-      svg.select("g").append("rect").attr("x", -chartInfo.origin[0]).attr("y", 0).attr("width", chartInfo.size[0]).attr("height", chartInfo.size[1] - chartInfo.origin[1]).attr("fill", "#494");
-    }
-    renderLeaves(nodes, svg) {
-      const gradient = svg.select("g").append("radialGradient").attr("id", "gradient");
-      gradient.append("stop").attr("offset", "0%").attr("stop-color", "#8f8");
-      gradient.append("stop").attr("offset", "80%").attr("stop-color", "#8f8").attr("stop-opacity", 0.5);
-      gradient.append("stop").attr("offset", "100%").attr("stop-color", "#8f8").attr("stop-opacity", 0);
-      const backgroundNodes = nodes.filter(
-        (n) => n.parent && n.parent.id !== DUMMY_ROOT_NODE_ID
-      );
-      const minGeneration = min(backgroundNodes, (node) => node.data.generation) || 0;
-      const sizeFunction = (node) => 280 - 180 / Math.sqrt(1 + node.data.generation - minGeneration);
-      {
-        const boundNodes = svg.select("g").selectAll("g.background").data(backgroundNodes, (d) => d.id);
-        const enter = boundNodes.enter().append("g");
-        enter.merge(boundNodes).attr("class", "background").attr(
-          "transform",
-          (node) => `translate(${node.x - node.data.width / 2}, ${node.y - node.data.height / 2})`
-        );
-        const background = enter.append("g").attr("class", "background");
-        background.append("circle").attr("class", "background").attr("r", sizeFunction).attr("cx", (node) => node.data.width / 2).attr("cy", (node) => node.data.height / 2).style("fill", "#493");
-      }
-      {
-        const boundNodes = svg.select("g").selectAll("g.background2").data(backgroundNodes, (d) => d.id);
-        const enter = boundNodes.enter().append("g");
-        enter.merge(boundNodes).attr("class", "background2").attr(
-          "transform",
-          (node) => `translate(${node.x - node.data.width / 2}, ${node.y - node.data.height / 2})`
-        );
-        const background = enter.append("g").attr("class", "background2");
-        background.append("circle").attr("class", "background").attr("r", sizeFunction).attr("cx", (node) => node.data.width / 2).attr("cy", (node) => node.data.height / 2).style("fill", "url(#gradient)");
-      }
-    }
-    renderLinks(nodes, svg) {
-      const link = (parent, child) => {
-        if (child.data.additionalMarriage) {
-          return this.linkAdditionalMarriage(child);
+  function createFancySkyGrassLayer() {
+    return {
+      id: "fancy-sky-grass",
+      slot: "back",
+      defaultTheme: {
+        skyColor: FANCY_COLORS.skyColor,
+        grassColor: FANCY_COLORS.grassColor
+      },
+      render(ctx) {
+        const { group, layout, theme } = ctx;
+        const doc = group.ownerDocument;
+        while (group.firstChild) {
+          group.removeChild(group.firstChild);
         }
-        return this.linkVertical(child, parent);
-      };
-      const links = nodes.filter((n) => !!n.parent);
-      svg.select("g").selectAll("path.branch").data(links, linkId).enter().append("path").attr(
-        "class",
-        (node) => node.data.additionalMarriage ? "branch additional-marriage" : "branch"
-      ).attr("d", (node) => link(node.parent, node));
-    }
-    renderTreeTrunk(nodes, svg) {
-      const trunkNodes = nodes.filter(
-        (n) => !n.parent || n.parent.id === DUMMY_ROOT_NODE_ID
-      );
-      svg.select("g").selectAll("g.trunk").data(trunkNodes, (d) => d.id).enter().append("g").attr("class", "trunk").attr("transform", (node) => `translate(${node.x}, ${node.y})`).append("path").attr(
-        "d",
-        `
-          M 10 20
-          L 10 40
-          C 10 60 10 90 40 90
-          L -40 90
-          C -10 90 -10 60 -10 40
-          L -10 20`
-      );
-    }
-    render() {
-      const nodes = layOutDescendants(this.options, {
-        flipVertically: true,
-        vSpacing: 100
-      });
-      const info = getChartInfo(nodes);
-      info.origin[0] += 150;
-      info.origin[1] += 150;
-      info.size[0] += 300;
-      info.size[1] += 250;
-      const svg = this.util.getSvgForRendering();
-      svg.append("style").text(`
-      .branch, .trunk {
-        fill: #632;
-        stroke: #632;
-      }`);
-      this.renderBackground(info, svg);
-      this.renderLeaves(nodes, svg);
-      this.renderLinks(nodes, svg);
-      this.renderTreeTrunk(nodes, svg);
-      this.util.renderNodes(nodes, svg);
-      this.util.updateSvgDimensions(info);
-      return Object.assign(info, { animationPromise: Promise.resolve() });
-    }
-  };
-
-  // src/detailed-renderer.ts
-  var INDI_MIN_HEIGHT = 44;
-  var INDI_MIN_WIDTH = 64;
-  var IMAGE_WIDTH = 70;
-  var IMAGE_HEIGHT = 90;
-  var DETAILS_HEIGHT = 14;
-  var ANIMATION_DELAY_MS = 200;
-  var ANIMATION_DURATION_MS = 500;
-  var textLengthCache = /* @__PURE__ */ new Map();
-  function getLength(text, textClass) {
-    const cacheKey = `${text}|${textClass}`;
-    if (textLengthCache.has(cacheKey)) {
-      return textLengthCache.get(cacheKey);
-    }
-    const g = select_default2("svg").append("g").attr("class", "detailed node");
-    const x = g.append("text").attr("class", textClass).text(text);
-    const length = x.node().getComputedTextLength();
-    g.remove();
-    textLengthCache.set(cacheKey, length);
-    return length;
+        const raw = theme;
+        const skyColor = raw.skyColor ?? FANCY_COLORS.skyColor;
+        const grassColor = raw.grassColor ?? FANCY_COLORS.grassColor;
+        const [width, height] = layout.size;
+        const [originX, originY] = layout.origin;
+        if (width <= 0 || height <= 0) return;
+        const skyHeight = Math.max(0, Math.min(height, originY));
+        const grassHeight = Math.max(0, height - skyHeight);
+        if (skyHeight > 0) {
+          const sky = doc.createElementNS(SVG_NS6, "rect");
+          sky.setAttribute("class", "fancy-sky");
+          sky.setAttribute("x", String(-originX));
+          sky.setAttribute("y", String(-originY));
+          sky.setAttribute("width", String(width));
+          sky.setAttribute("height", String(skyHeight));
+          sky.setAttribute("fill", skyColor);
+          group.appendChild(sky);
+        }
+        if (grassHeight > 0) {
+          const grass = doc.createElementNS(SVG_NS6, "rect");
+          grass.setAttribute("class", "fancy-grass");
+          grass.setAttribute("x", String(-originX));
+          grass.setAttribute("y", String(-originY + skyHeight));
+          grass.setAttribute("width", String(width));
+          grass.setAttribute("height", String(grassHeight));
+          grass.setAttribute("fill", grassColor);
+          group.appendChild(grass);
+        }
+      }
+    };
   }
-  var SEX_SYMBOLS = /* @__PURE__ */ new Map([
-    ["F", "\u2640"],
-    ["M", "\u2642"]
-  ]);
-  var DetailedRenderer = class extends CompositeRenderer {
-    constructor(options) {
-      super(options);
-      this.options = options;
+  function minGeneration(nodes) {
+    let min = Infinity;
+    for (const n of nodes) {
+      if (n.generation < min) min = n.generation;
     }
-    getColoringClass() {
-      switch (this.options.colors) {
-        case 0 /* NO_COLOR */:
-          return "nocolor";
-        case 2 /* COLOR_BY_SEX */:
-          return "bysex";
-        default:
-          return "bygeneration";
-      }
-    }
-    /** Extracts lines of details for a person. */
-    getIndiDetails(indi) {
-      const detailsList = [];
-      const birthDate = indi.getBirthDate() && formatDateOrRange(indi.getBirthDate(), this.options.locale);
-      const birthPlace = indi.getBirthPlace();
-      const deathDate = indi.getDeathDate() && formatDateOrRange(indi.getDeathDate(), this.options.locale);
-      const deathPlace = indi.getDeathPlace();
-      if (birthDate) {
-        detailsList.push({ symbol: "", text: birthDate });
-      }
-      if (birthPlace) {
-        detailsList.push({ symbol: "", text: birthPlace });
-      }
-      if (birthDate || birthPlace) {
-        detailsList[0].symbol = "*";
-      }
-      const listIndex = detailsList.length;
-      if (deathDate) {
-        detailsList.push({ symbol: "", text: deathDate });
-      }
-      if (deathPlace) {
-        detailsList.push({ symbol: "", text: deathPlace });
-      }
-      if (deathDate || deathPlace) {
-        detailsList[listIndex].symbol = "+";
-      } else if (indi.isConfirmedDeath()) {
-        detailsList.push({ symbol: "+", text: "" });
-      }
-      return detailsList;
-    }
-    /** Extracts lines of details for a family. */
-    getFamDetails(fam) {
-      const detailsList = [];
-      const marriageDate = fam.getMarriageDate() && formatDateOrRange(fam.getMarriageDate(), this.options.locale);
-      const marriagePlace = fam.getMarriagePlace();
-      if (marriageDate) {
-        detailsList.push({ symbol: "", text: marriageDate });
-      }
-      if (marriagePlace) {
-        detailsList.push({ symbol: "", text: marriagePlace });
-      }
-      if (marriageDate || marriagePlace) {
-        detailsList[0].symbol = "\u26AD";
-      }
-      return detailsList;
-    }
-    getPreferredIndiSize(id2) {
-      const indi = this.options.data.getIndi(id2);
-      const details = this.getIndiDetails(indi);
-      const idAndSexHeight = indi.showId() || indi.showSex() ? DETAILS_HEIGHT : 0;
-      const height = max([
-        INDI_MIN_HEIGHT + details.length * DETAILS_HEIGHT + idAndSexHeight,
-        indi.getImageUrl() ? IMAGE_HEIGHT : 0
-      ]);
-      const maxDetailsWidth = max(
-        details.map((x) => getLength(x.text, "details"))
-      );
-      const width = max([
-        maxDetailsWidth + 22,
-        getLength(indi.getFirstName() || "", "name") + 8,
-        getLength(indi.getLastName() || "", "name") + 8,
-        getLength(id2, "id") + 32,
-        INDI_MIN_WIDTH
-      ]) + (indi.getImageUrl() ? IMAGE_WIDTH : 0);
-      return [width, height];
-    }
-    getPreferredFamSize(id2) {
-      const fam = this.options.data.getFam(id2);
-      const details = this.getFamDetails(fam);
-      if (!details.length) {
-        return [0, 0];
-      }
-      const height = 10 + details.length * DETAILS_HEIGHT;
-      const maxDetailsWidth = max(
-        details.map((x) => getLength(x.text, "details"))
-      );
-      const width = maxDetailsWidth + 22;
-      return [width, height];
-    }
-    render(enter, update) {
-      enter = enter.append("g").attr("class", "detailed");
-      update = update.select("g");
-      const indiUpdate = enter.merge(update).selectAll("g.indi").data(
-        (node) => {
-          const result = [];
-          const famXOffset = !this.options.horizontal && node.data.family ? max([-getFamPositionVertical(node.data), 0]) : 0;
-          const famYOffset = this.options.horizontal && node.data.family ? max([-getFamPositionHorizontal(node.data), 0]) : 0;
-          if (node.data.indi) {
-            result.push({
-              indi: node.data.indi,
-              generation: node.data.generation,
-              xOffset: famXOffset,
-              yOffset: 0
-            });
+    return min;
+  }
+  function createFancyLeavesLayer() {
+    return {
+      id: "fancy-leaves",
+      slot: "back",
+      defaultTheme: {
+        leafSolidColor: FANCY_COLORS.leafSolidColor,
+        leafGlowColor: FANCY_COLORS.leafGlowColor
+      },
+      getBounds({ nodes }) {
+        const leafNodes = nodes.filter((n) => !n.isRoot);
+        if (leafNodes.length === 0) return null;
+        const minGen = minGeneration(leafNodes);
+        let minX = Infinity;
+        let minY = Infinity;
+        let maxX = -Infinity;
+        let maxY = -Infinity;
+        for (const n of leafNodes) {
+          const r = computeLeafRadius(n, minGen);
+          if (n.x - r < minX) minX = n.x - r;
+          if (n.y - r < minY) minY = n.y - r;
+          if (n.x + r > maxX) maxX = n.x + r;
+          if (n.y + r > maxY) maxY = n.y + r;
+        }
+        return {
+          x: minX,
+          y: minY,
+          width: maxX - minX,
+          height: maxY - minY
+        };
+      },
+      render(ctx) {
+        const { group, svgDefs, instanceId, layout, theme } = ctx;
+        const doc = group.ownerDocument;
+        while (group.firstChild) {
+          group.removeChild(group.firstChild);
+        }
+        const leafNodes = layout.nodes.filter((n) => !n.isRoot);
+        if (leafNodes.length === 0) return;
+        const gradId = `topola-fancy-grad-${instanceId}`;
+        const raw = theme;
+        const glowColor = raw.leafGlowColor ?? FANCY_COLORS.leafGlowColor;
+        const solidColor = raw.leafSolidColor ?? FANCY_COLORS.leafSolidColor;
+        let gradEl = svgDefs.querySelector(`#${gradId}`);
+        if (!gradEl) {
+          gradEl = doc.createElementNS(SVG_NS6, "radialGradient");
+          gradEl.setAttribute("id", gradId);
+          const stops = [
+            ["0%", "1"],
+            ["80%", "0.5"],
+            ["100%", "0"]
+          ];
+          for (const [offset, opacity] of stops) {
+            const stop = doc.createElementNS(SVG_NS6, "stop");
+            stop.setAttribute("offset", offset);
+            stop.setAttribute("stop-color", glowColor);
+            stop.setAttribute("stop-opacity", opacity);
+            gradEl.appendChild(stop);
           }
-          if (node.data.spouse) {
-            result.push({
-              indi: node.data.spouse,
-              generation: node.data.generation,
-              xOffset: !this.options.horizontal && node.data.indi ? node.data.indi.width + famXOffset : 0,
-              yOffset: this.options.horizontal && node.data.indi ? node.data.indi.height + famYOffset : 0
-            });
+          svgDefs.appendChild(gradEl);
+        }
+        for (const stop of Array.from(gradEl.children)) {
+          if (stop.getAttribute("stop-color") !== glowColor) {
+            stop.setAttribute("stop-color", glowColor);
           }
-          return result;
-        },
-        (data) => data.indi.id
-      );
-      const indiEnter = indiUpdate.enter().append("g").attr("class", "indi");
-      this.transition(indiEnter.merge(indiUpdate)).attr(
-        "transform",
-        (node) => `translate(${node.xOffset}, ${node.yOffset})`
-      );
-      this.renderIndi(indiEnter, indiUpdate);
-      const familyEnter = enter.select(function(node) {
-        return node.data.family ? this : null;
-      }).append("g").attr("class", "family");
-      const familyUpdate = update.select(function(node) {
-        return node.data.family ? this : null;
-      }).select("g.family");
-      this.transition(familyEnter.merge(familyUpdate)).attr(
-        "transform",
-        (node) => this.getFamTransform(node.data)
-      );
-      this.renderFamily(familyEnter, familyUpdate);
-    }
-    getCss() {
-      return `
-.detailed text {
-  font-family: Montserrat, verdana, arial, sans-serif;
-  fill: black;
-}
-
-.detailed .name {
-  font-size: 12px;
-  font-weight: bold;
-}
-
-.link {
-  fill: none;
-  stroke: #000;
-  stroke-width: 1px;
-}
-
-.additional-marriage {
-  stroke-dasharray: 2;
-}
-
-.detailed rect {
-  stroke: black;
-}
-
-.detailed {
-  stroke-width: 2px;
-}
-
-.detailed .details {
-  font-size: 10px;
-}
-
-.detailed .id {
-  font-size: 10px;
-  font-style: italic;
-}
-
-.detailed rect.nocolor {
-  fill: #ffffff;
-}
-
-.detailed rect.bysex {
-  fill: #eeeeee;
-}
-
-.detailed rect.bysex.male {
-  fill: #dbffff;
-}
-
-.detailed rect.bysex.female {
-  fill: #ffdbed;
-}
-
-.detailed rect.bygeneration {
-  fill: #ffffdd;
-}
-
-.generation-11 .detailed rect.bygeneration, .generation1 .detailed rect.bygeneration {
-  fill: #edffdb;
-}
-
-.generation-10 .detailed rect.bygeneration, .generation2 .detailed rect.bygeneration {
-  fill: #dbffdb;
-}
-
-.generation-9 .detailed rect.bygeneration, .generation3 .detailed rect.bygeneration {
-  fill: #dbffed;
-}
-
-.generation-8 .detailed rect.bygeneration, .generation4 .detailed rect.bygeneration {
-  fill: #dbffff;
-}
-
-.generation-7 .detailed rect.bygeneration, .generation5 .detailed rect.bygeneration {
-  fill: #dbedff;
-}
-
-.generation-6 .detailed rect.bygeneration, .generation6 .detailed rect.bygeneration {
-  fill: #dbdbff;
-}
-
-.generation-5 .detailed rect.bygeneration, .generation7 .detailed rect.bygeneration {
-  fill: #eddbff;
-}
-
-.generation-4 .detailed rect.bygeneration, .generation8 .detailed rect.bygeneration {
-  fill: #ffdbff;
-}
-
-.generation-3 .detailed rect.bygeneration, .generation9 .detailed rect.bygeneration {
-  fill: #ffdbed;
-}
-
-.generation-2 .detailed rect.bygeneration, .generation10 .detailed rect.bygeneration {
-  fill: #ffdbdb;
-}
-
-.generation-1 .detailed rect.bygeneration, .generation11 .detailed rect.bygeneration {
-  fill: #ffeddb;
-}`;
-    }
-    transition(selection2) {
-      return this.options.animate ? selection2.transition().delay(ANIMATION_DELAY_MS).duration(ANIMATION_DURATION_MS) : selection2;
-    }
-    getFamTransform(node) {
-      if (this.options.horizontal) {
-        return `translate(${node.indi && node.indi.width || node.spouse.width}, ${max([getFamPositionHorizontal(node), 0])})`;
+        }
+        const minGen = minGeneration(leafNodes);
+        for (const n of leafNodes) {
+          const r = computeLeafRadius(n, minGen);
+          const c = doc.createElementNS(SVG_NS6, "circle");
+          c.setAttribute("class", "fancy-leaf-solid");
+          c.setAttribute("cx", String(n.x));
+          c.setAttribute("cy", String(n.y));
+          c.setAttribute("r", String(r));
+          c.setAttribute("fill", solidColor);
+          group.appendChild(c);
+        }
+        for (const n of leafNodes) {
+          const r = computeLeafRadius(n, minGen);
+          const c = doc.createElementNS(SVG_NS6, "circle");
+          c.setAttribute("class", "fancy-leaf-glow");
+          c.setAttribute("cx", String(n.x));
+          c.setAttribute("cy", String(n.y));
+          c.setAttribute("r", String(r));
+          c.setAttribute("fill", `url(#${gradId})`);
+          group.appendChild(c);
+        }
+      },
+      dispose({ svgDefs, instanceId }) {
+        svgDefs.querySelector(`#topola-fancy-grad-${instanceId}`)?.remove();
       }
-      return `translate(${max([getFamPositionVertical(node), 0])}, ${node.indi && node.indi.height || node.spouse.height})`;
-    }
-    getSexClass(indiId) {
-      const sex = this.options.data.getIndi(indiId)?.getSex();
-      switch (sex) {
-        case "M":
-          return "male";
-        case "F":
-          return "female";
-        default:
-          return "";
+    };
+  }
+  function createFancyTrunkLayer() {
+    return {
+      id: "fancy-trunk",
+      slot: "back",
+      defaultTheme: {
+        woodColor: FANCY_COLORS.woodColor
+      },
+      getBounds({ nodes }) {
+        const roots = nodes.filter((n) => n.isRoot);
+        if (roots.length === 0) return null;
+        let minX = Infinity;
+        let minY = Infinity;
+        let maxX = -Infinity;
+        let maxY = -Infinity;
+        for (const r of roots) {
+          if (r.x - 40 < minX) minX = r.x - 40;
+          if (r.y + 20 < minY) minY = r.y + 20;
+          if (r.x + 40 > maxX) maxX = r.x + 40;
+          if (r.y + 90 > maxY) maxY = r.y + 90;
+        }
+        return {
+          x: minX,
+          y: minY,
+          width: maxX - minX,
+          height: maxY - minY
+        };
+      },
+      getCss(scopeSelector, theme) {
+        const wood = theme.woodColor ?? FANCY_COLORS.woodColor;
+        return `${scopeSelector} .trunk { fill: ${wood}; stroke: ${wood}; }`;
+      },
+      render(ctx) {
+        const { group, layout } = ctx;
+        const doc = group.ownerDocument;
+        while (group.firstChild) {
+          group.removeChild(group.firstChild);
+        }
+        for (const r of layout.nodes.filter((n) => n.isRoot)) {
+          const tg = doc.createElementNS(SVG_NS6, "g");
+          tg.setAttribute("class", "trunk");
+          tg.setAttribute("transform", `translate(${r.x}, ${r.y})`);
+          const path = doc.createElementNS(SVG_NS6, "path");
+          path.setAttribute(
+            "d",
+            "M 10 20 L 10 40 C 10 60 10 90 40 90 L -40 90 C -10 90 -10 60 -10 40 L -10 20 Z"
+          );
+          tg.appendChild(path);
+          group.appendChild(tg);
+        }
       }
-    }
-    renderIndi(enter, update) {
-      if (this.options.indiHrefFunc) {
-        enter = enter.append("a").attr("href", (data) => this.options.indiHrefFunc(data.indi.id));
-        update = update.select("a");
+    };
+  }
+  function createFancyBranchLayer() {
+    return {
+      id: "fancy-branches",
+      slot: "links",
+      defaultTheme: {
+        woodColor: FANCY_COLORS.woodColor,
+        ...FANCY_LAYOUT_THEME
+      },
+      getCss(scopeSelector, theme) {
+        const wood = theme.woodColor ?? FANCY_COLORS.woodColor;
+        return `${scopeSelector} .branch { fill: ${wood}; stroke: ${wood}; }`;
+      },
+      render(ctx) {
+        const { group, layout } = ctx;
+        const doc = group.ownerDocument;
+        while (group.firstChild) {
+          group.removeChild(group.firstChild);
+        }
+        const nodeMap = /* @__PURE__ */ new Map();
+        for (const n of layout.nodes) {
+          nodeMap.set(n.id, n);
+        }
+        for (const link of layout.links) {
+          const fromNode = nodeMap.get(link.fromNodeId);
+          const toNode = nodeMap.get(link.toNodeId);
+          if (!fromNode || !toNode) continue;
+          const sx = fromNode.x + fromNode.anchors[link.fromSlot].x;
+          const sy = fromNode.y + fromNode.anchors[link.fromSlot].y;
+          const dx = toNode.x + toNode.anchors[link.toSlot].x;
+          const dy = toNode.y + toNode.anchors[link.toSlot].y;
+          const path = doc.createElementNS(SVG_NS6, "path");
+          if (link.kind === "additionalMarriage") {
+            path.setAttribute("class", "branch additional-marriage");
+            path.setAttribute(
+              "d",
+              `M ${sx} ${sy + 2} L ${dx} ${dy + 10} L ${dx} ${dy - 10} L ${sx} ${sy - 2} Z`
+            );
+          } else {
+            path.setAttribute("class", "branch");
+            path.setAttribute("d", organicBranchPath(sx, sy, dx, dy));
+          }
+          group.appendChild(path);
+        }
       }
-      if (this.options.indiCallback) {
-        enter.on(
-          "click",
-          (event, data) => this.options.indiCallback({
-            id: data.indi.id,
-            generation: data.generation
-          })
-        );
-      }
-      const background = enter.append("rect").attr("rx", 5).attr("stroke-width", 0).attr(
-        "class",
-        (node) => `background ${this.getColoringClass()} ${this.getSexClass(
-          node.indi.id
-        )}`
-      ).merge(update.select("rect.background"));
-      const transition2 = this.transition(background);
-      transition2.attr("width", (node) => node.indi.width);
-      transition2.attr("height", (node) => node.indi.height);
-      const getClipId = (id3) => `clip-${id3}`;
-      enter.append("clipPath").attr("id", (node) => getClipId(node.indi.id)).append("rect").attr("rx", 5).merge(update.select("clipPath rect")).attr("width", (node) => node.indi.width).attr("height", (node) => node.indi.height);
-      const getIndi = (data) => this.options.data.getIndi(data.indi.id);
-      const getDetailsWidth = (data) => data.indi.width - (getIndi(data).getImageUrl() ? IMAGE_WIDTH : 0);
-      enter.append("text").attr("text-anchor", "middle").attr("class", "name").attr(
-        "transform",
-        (node) => `translate(${getDetailsWidth(node) / 2}, 17)`
-      ).text((node) => getIndi(node).getFirstName());
-      enter.append("text").attr("text-anchor", "middle").attr("class", "name").attr(
-        "transform",
-        (node) => `translate(${getDetailsWidth(node) / 2}, 33)`
-      ).text((node) => getIndi(node).getLastName());
-      const details = /* @__PURE__ */ new Map();
-      enter.each((node) => {
-        const indi = getIndi(node);
-        const detailsList = this.getIndiDetails(indi);
-        details.set(node.indi.id, detailsList);
-      });
-      const maxDetails = max(Array.from(details.values(), (v) => v.length));
-      for (let i = 0; i < maxDetails; ++i) {
-        const lineGroup = enter.filter(
-          (data) => details.get(data.indi.id).length > i
-        );
-        lineGroup.append("text").attr("text-anchor", "middle").attr("class", "details").attr("transform", `translate(9, ${49 + i * DETAILS_HEIGHT})`).text((data) => details.get(data.indi.id)[i].symbol);
-        lineGroup.append("text").attr("class", "details").attr("transform", `translate(15, ${49 + i * DETAILS_HEIGHT})`).text((data) => details.get(data.indi.id)[i].text);
-      }
-      const id2 = enter.append("text").attr("class", "id").text((data) => getIndi(data).showId() ? data.indi.id : "").merge(update.select("text.id"));
-      this.transition(id2).attr(
-        "transform",
-        (data) => `translate(9, ${data.indi.height - 5})`
-      );
-      const sex = enter.append("text").attr("class", "details sex").attr("text-anchor", "end").text((data) => {
-        const sexSymbol = SEX_SYMBOLS.get(getIndi(data).getSex() || "") || "";
-        return getIndi(data).showSex() ? sexSymbol : "";
-      }).merge(update.select("text.sex"));
-      this.transition(sex).attr(
-        "transform",
-        (data) => `translate(${getDetailsWidth(data) - 5}, ${data.indi.height - 5})`
-      );
-      enter.filter((data) => !!getIndi(data).getImageUrl()).append("image").attr("width", IMAGE_WIDTH).attr("height", (data) => data.indi.height).attr("preserveAspectRatio", "xMidYMin").attr(
-        "transform",
-        (data) => `translate(${data.indi.width - IMAGE_WIDTH}, 0)`
-      ).attr("clip-path", (data) => `url(#${getClipId(data.indi.id)})`).attr("href", (data) => getIndi(data).getImageUrl());
-      const border = enter.append("rect").attr("rx", 5).attr("fill-opacity", 0).attr("class", "border").merge(update.select("rect.border"));
-      const borderTransition = this.transition(border);
-      borderTransition.attr("width", (data) => data.indi.width);
-      borderTransition.attr("height", (data) => data.indi.height);
-    }
-    renderFamily(enter, update) {
-      if (this.options.famHrefFunc) {
-        enter = enter.append("a").attr(
-          "href",
-          (node) => this.options.famHrefFunc(node.data.family.id)
-        );
-      }
-      if (this.options.famCallback) {
-        enter.on(
-          "click",
-          (event, node) => this.options.famCallback({
-            id: node.data.family.id,
-            generation: node.data.generation
-          })
-        );
-      }
-      const details = /* @__PURE__ */ new Map();
-      enter.each((node) => {
-        const famId = node.data.family.id;
-        const fam = this.options.data.getFam(famId);
-        const detailsList = this.getFamDetails(fam);
-        details.set(famId, detailsList);
-      });
-      const maxDetails = max(Array.from(details.values(), (v) => v.length));
-      enter.filter((node) => {
-        const detail = details.get(node.data.family.id);
-        return 0 < detail.length;
-      }).append("rect").attr("class", this.getColoringClass()).attr("rx", 5).attr("ry", 5).attr("width", (node) => node.data.family.width).attr("height", (node) => node.data.family.height);
-      for (let i = 0; i < maxDetails; ++i) {
-        const lineGroup = enter.filter(
-          (node) => details.get(node.data.family.id).length > i
-        );
-        lineGroup.append("text").attr("text-anchor", "middle").attr("class", "details").attr("transform", `translate(9, ${16 + i * DETAILS_HEIGHT})`).text((node) => details.get(node.data.family.id)[i].symbol);
-        lineGroup.append("text").attr("text-anchor", "start").attr("class", "details").attr("transform", `translate(15, ${16 + i * DETAILS_HEIGHT})`).text((node) => details.get(node.data.family.id)[i].text);
+    };
+  }
+  function createFancyConfig(options) {
+    const graph = toModelGraph(options.model);
+    const nodePlugin = options.nodePlugin ?? createCircleNodePlugin({ model: graph });
+    return {
+      graph,
+      chart: "hourglass",
+      direction: "up",
+      maxAncestorGenerations: 0,
+      maxDescendantGenerations: options.maxDescendantGenerations,
+      animate: options.animate ?? false,
+      expanders: options.expanders,
+      updateSvgSize: options.updateSvgSize,
+      nodePlugin,
+      layers: [
+        createFancySkyGrassLayer(),
+        createFancyLeavesLayer(),
+        createFancyTrunkLayer(),
+        createFancyBranchLayer()
+      ],
+      schemes: options.schemes,
+      theme: { ...options.theme ?? {} },
+      overrideCss: options.overrideCss,
+      textMeasurer: options.textMeasurer,
+      keyboard: options.keyboard,
+      expanderLabel: options.expanderLabel,
+      onPersonClick: options.onPersonClick,
+      onFamilyClick: options.onFamilyClick,
+      onExpanderClick: options.onExpanderClick,
+      onLayout: options.onLayout
+    };
+  }
+
+  // src/presets/schemes.ts
+  var GENERATION_COLOR_COUNT = 12;
+  function generationColorIndex(generation) {
+    const whole = Number.isFinite(generation) ? Math.floor(generation) : 0;
+    return (whole % GENERATION_COLOR_COUNT + GENERATION_COLOR_COUNT) % GENERATION_COLOR_COUNT;
+  }
+  function mergePalette(defaults2, overrides) {
+    const merged = { ...defaults2 };
+    if (overrides && typeof overrides === "object") {
+      for (const [key, color2] of Object.entries(overrides)) {
+        if (color2 && key !== "__proto__") merged[key] = color2;
       }
     }
+    return merged;
+  }
+  var DEFAULT_SEX_PALETTE = {
+    male: { fill: "#dbffff", accent: "#1565c0" },
+    female: { fill: "#ffdbed", accent: "#ad1457" },
+    unknown: { fill: "#eeeeee", accent: "#666666" },
+    "sex-family": { fill: "#eeeeee", accent: "#000000" }
   };
+  var DEFAULT_GENERATION_PALETTE = {
+    "gen-0": { fill: "#ffffdd", accent: "#8d6e00" },
+    "gen-1": { fill: "#edffdb", accent: "#4e8a10" },
+    "gen-2": { fill: "#dbffdb", accent: "#1b7e26" },
+    "gen-3": { fill: "#dbffed", accent: "#0d7a5f" },
+    "gen-4": { fill: "#dbffff", accent: "#00768f" },
+    "gen-5": { fill: "#dbedff", accent: "#155fa0" },
+    "gen-6": { fill: "#dbdbff", accent: "#3949ab" },
+    "gen-7": { fill: "#eddbff", accent: "#6a1b9a" },
+    "gen-8": { fill: "#ffdbff", accent: "#9c1484" },
+    "gen-9": { fill: "#ffdbed", accent: "#b0145a" },
+    "gen-10": { fill: "#ffdbdb", accent: "#b71c1c" },
+    "gen-11": { fill: "#ffeddb", accent: "#bf5600" }
+  };
+  function isSexSchemeOptions(value) {
+    return Boolean(value) && typeof value === "object" && "model" in value && !("indis" in value) && typeof value.hasPerson !== "function";
+  }
+  function sexScheme(modelOrOptions, paletteOverrides) {
+    const isOpts = isSexSchemeOptions(modelOrOptions);
+    const rawModel = isOpts ? modelOrOptions.model : modelOrOptions;
+    const overrides = isOpts ? modelOrOptions.palette : paletteOverrides;
+    const graph = toModelGraph(rawModel);
+    const mergedPalette = mergePalette(DEFAULT_SEX_PALETTE, overrides);
+    return {
+      id: "sex",
+      palette: mergedPalette,
+      classifyPerson({ personId }) {
+        const sex = graph.getPerson(personId)?.sex;
+        if (sex === "M") return "male";
+        if (sex === "F") return "female";
+        return "unknown";
+      },
+      classifyFamily() {
+        return "sex-family";
+      }
+    };
+  }
+  function generationScheme(paletteOverrides) {
+    const mergedPalette = mergePalette(
+      DEFAULT_GENERATION_PALETTE,
+      paletteOverrides
+    );
+    return {
+      id: "generation",
+      palette: mergedPalette,
+      classifyPerson({ generation }) {
+        return `gen-${generationColorIndex(generation)}`;
+      },
+      classifyFamily({ generation }) {
+        return `gen-${generationColorIndex(generation)}`;
+      }
+    };
+  }
+  function formatQuayToken(value) {
+    if (value == null || Number.isNaN(value)) {
+      return void 0;
+    }
+    const level = Math.max(0, Math.floor(value));
+    return level <= 3 ? `quay-${level}` : void 0;
+  }
+  function quayScheme(model) {
+    const graph = toModelGraph(model);
+    let cachedStartIndi = null;
+    let cachedConfMap = null;
+    const unrated = /* @__PURE__ */ new Set();
+    const getConfMap = (startIndi) => {
+      if (cachedStartIndi === startIndi && cachedConfMap) {
+        return cachedConfMap;
+      }
+      cachedStartIndi = startIndi;
+      cachedConfMap = computeConfidenceMap(graph, startIndi, unrated);
+      return cachedConfMap;
+    };
+    return {
+      id: "quay",
+      classifyPerson({ personId, viewState }) {
+        const conf = getConfMap(viewState.startIndi).get(personId);
+        return formatQuayToken(conf);
+      },
+      classifyFamily({ familyId }) {
+        const conf = graph.getFamily(familyId)?.marriage?.confidence;
+        return formatQuayToken(conf);
+      },
+      classifyLink({ link }) {
+        if (link.kind !== "parentChild" || !link.childIndiId) {
+          return void 0;
+        }
+        const child = graph.getPerson(link.childIndiId);
+        const parentConf = child?.parentLinkConfidence;
+        const conf = parentConf != null && !Number.isNaN(parentConf) ? parentConf : child?.confidence;
+        return formatQuayToken(conf);
+      },
+      getCss(scopeSelector) {
+        return [
+          `${scopeSelector} .quay-2 .frame { stroke-dasharray: 8 4; }`,
+          `${scopeSelector} .quay-1 .frame { stroke-dasharray: 3 3; }`,
+          `${scopeSelector} .quay-0 .frame { stroke-dasharray: 1 3; }`,
+          `${scopeSelector} .quay-1 .background { fill-opacity: 0.6; }`,
+          `${scopeSelector} .quay-0 .background { fill-opacity: 0.35; }`,
+          `${scopeSelector} .link.quay-2 { stroke-dasharray: 8 4; }`,
+          `${scopeSelector} .link.quay-1 { stroke-dasharray: 3 3; }`,
+          `${scopeSelector} .link.quay-0 { stroke-dasharray: 2 4; }`
+        ].join("\n");
+      }
+    };
+  }
 
-  // src/gedcom.ts
-  var import_parse_gedcom = __toESM(require_parse_gedcom());
+  // src/gedcom/gedcom-parser.ts
+  var import_parse_gedcom = __toESM(require_parse_gedcom(), 1);
   function findTag(tree, tag) {
-    return tree.find((entry) => entry.tag === tag);
+    return tree?.find((entry) => entry.tag === tag);
   }
   function findTags(tree, tag) {
-    return tree.filter((entry) => entry.tag === tag);
+    return tree ? tree.filter((entry) => entry.tag === tag) : [];
   }
-  function pointerToId(pointer) {
-    return pointer.substring(1, pointer.length - 1);
+  function rawText(entry) {
+    if (!entry) return "";
+    let text = entry.data ?? "";
+    for (const child of entry.tree ?? []) {
+      if (child.tag === "CONC") {
+        text += child.data ?? "";
+      } else if (child.tag === "CONT") {
+        text += `
+${child.data ?? ""}`;
+      }
+    }
+    return text;
+  }
+  function valueOf(entry) {
+    return rawText(entry).trim();
+  }
+  function pointerToId(rawPointer) {
+    const pointer = (rawPointer ?? "").trim();
+    if (pointer.startsWith("@") && pointer.endsWith("@")) {
+      return pointer.length > 2 ? pointer.slice(1, -1) : "";
+    }
+    return pointer;
+  }
+  function unique(ids) {
+    return [...new Set(ids)];
+  }
+  function parseCount(entry) {
+    const value = valueOf(entry);
+    return /^\d+$/.test(value) ? Number(value) : void 0;
   }
   function extractName(name) {
-    const arr = name.split("/");
+    const arr = (name ?? "").split("/");
+    const first = arr[0]?.trim();
     if (arr.length === 1) {
-      return { firstName: arr[0].trim() };
+      return first ? { firstName: first } : {};
     }
-    return { firstName: arr[0].trim(), lastName: arr[1].trim() };
+    const last = arr[1]?.trim();
+    return {
+      ...first ? { firstName: first } : {},
+      ...last ? { lastName: last } : {}
+    };
   }
   var MONTHS = /* @__PURE__ */ new Map([
     ["jan", 1],
@@ -5335,1398 +9340,316 @@ var topola = (() => {
     ["nov", 11],
     ["dec", 12]
   ]);
-  function parseDate(parts) {
-    if (!parts || !parts.length) {
+  function hasWrappingParens(text) {
+    if (!text.startsWith("(") || !text.endsWith(")")) return false;
+    let depth = 0;
+    for (let i = 0; i < text.length - 1; i++) {
+      const ch = text[i];
+      if (ch === "(") {
+        depth++;
+      } else if (ch === ")") {
+        depth--;
+        if (depth === 0) return false;
+      }
+    }
+    return depth === 1;
+  }
+  function parseSingleDateTokens(rawParts) {
+    let parts = rawParts.filter(Boolean);
+    if (parts.length === 0) {
       return void 0;
     }
     const result = {};
-    if (parts[0].startsWith("(") && parts[parts.length - 1].endsWith(")")) {
-      parts[0] = parts[0].substring(1);
-      const lastPart = parts[parts.length - 1];
-      parts[parts.length - 1] = lastPart.substring(0, lastPart.length - 1);
+    const joined = parts.join(" ");
+    if (hasWrappingParens(joined)) {
+      const inner = joined.slice(1, -1).trim();
+      if (!inner) return void 0;
+      parts = inner.split(/\s+/).filter(Boolean);
     }
     const fullText = parts.join(" ");
-    const firstPart = parts[0].toLowerCase();
-    if (firstPart === "cal" || firstPart === "abt" || firstPart === "est") {
-      result.qualifier = firstPart;
+    const firstLower = parts[0].toLowerCase();
+    if (firstLower === "cal" || firstLower === "abt" || firstLower === "est") {
+      result.qualifier = firstLower;
       parts = parts.slice(1);
     }
-    if (parts.length && parts[parts.length - 1].match(/^\d{1,4}$/)) {
+    if (parts.length > 0 && /^\d{1,4}$/.test(parts[parts.length - 1])) {
       result.year = Number(parts[parts.length - 1]);
       parts = parts.slice(0, parts.length - 1);
     }
-    if (parts.length) {
-      const lastPart = parts[parts.length - 1].toLowerCase();
-      if (MONTHS.has(lastPart)) {
-        result.month = MONTHS.get(lastPart);
+    if (parts.length > 0) {
+      const lastLower = parts[parts.length - 1].toLowerCase();
+      const monthNum = MONTHS.get(lastLower);
+      if (monthNum !== void 0) {
+        result.month = monthNum;
         parts = parts.slice(0, parts.length - 1);
       }
     }
-    if (parts.length && parts[0].match(/^\d\d?$/)) {
-      result.day = Number(parts[0]);
-      parts = parts.slice(0, parts.length - 1);
+    if (result.month !== void 0 && parts.length > 0 && /^\d\d?$/.test(parts[0])) {
+      const day = Number(parts[0]);
+      if (day >= 1 && day <= 31) {
+        result.day = day;
+        parts = parts.slice(1);
+      }
     }
-    if (parts.length) {
+    if (parts.length > 0) {
+      return { text: fullText };
+    }
+    if (result.year === void 0 && result.month === void 0 && result.day === void 0) {
       return { text: fullText };
     }
     return result;
   }
-  function getDate(gedcomDate) {
-    const parts = gedcomDate.replace(/@.*@/, "").trim().split(" ");
-    const firstPart = parts[0].toLowerCase();
-    if (firstPart.startsWith("bet")) {
-      const i = parts.findIndex((x) => x.toLowerCase() === "and");
-      const from = parseDate(parts.slice(1, i));
-      const to = parseDate(parts.slice(i + 1));
+  function hasDatePart(date) {
+    return date !== void 0 && (date.year !== void 0 || date.month !== void 0 || date.day !== void 0);
+  }
+  function parseGedcomDate(gedcomDate) {
+    const cleaned = gedcomDate.replace(/@#?[^@]*@/g, "").trim();
+    if (!cleaned) return void 0;
+    const parts = cleaned.split(/\s+/).filter(Boolean);
+    if (parts.length === 0) return void 0;
+    const fullText = parts.join(" ");
+    const firstLower = parts[0].toLowerCase();
+    if (/^(?:bet|bet\.|between)$/.test(firstLower)) {
+      const andIdx = parts.findIndex((x) => x.toLowerCase() === "and");
+      if (andIdx === -1) {
+        const fallback = parseSingleDateTokens(parts.slice(1));
+        return hasDatePart(fallback) ? { dateRange: { from: fallback } } : { date: { text: fullText } };
+      }
+      const from = parseSingleDateTokens(parts.slice(1, andIdx));
+      const to = parseSingleDateTokens(parts.slice(andIdx + 1));
+      if (!hasDatePart(from) && !hasDatePart(to)) {
+        return { date: { text: fullText } };
+      }
       const dateRange = {};
-      if (from) {
-        dateRange.from = from;
-      }
-      if (to) {
-        dateRange.to = to;
-      }
+      if (from) dateRange.from = from;
+      if (to) dateRange.to = to;
       return { dateRange };
     }
-    if (firstPart.startsWith("bef") || firstPart.startsWith("aft")) {
-      const date2 = parseDate(parts.slice(1));
-      if (!date2) {
-        return void 0;
-      }
-      if (firstPart.startsWith("bef")) {
-        return { dateRange: { to: date2 } };
-      }
-      return { dateRange: { from: date2 } };
+    if (/^(?:bef|bef\.|before|aft|aft\.|after)$/.test(firstLower)) {
+      const date2 = parseSingleDateTokens(parts.slice(1));
+      if (!hasDatePart(date2)) return { date: { text: fullText } };
+      return firstLower.startsWith("bef") ? { dateRange: { to: date2 } } : { dateRange: { from: date2 } };
     }
-    const date = parseDate(parts);
-    if (date) {
-      return { date };
-    }
-    return void 0;
+    const date = parseSingleDateTokens(parts);
+    return date ? { date } : void 0;
   }
-  function createNotes(notesTag) {
-    if (!notesTag || notesTag.tag !== "NOTE") return void 0;
-    return findTags(notesTag.tree, "CONT").filter((x) => x.data).reduce((a, i) => a.concat(i.data), [notesTag.data]);
-  }
-  function createEvent(entry) {
-    if (!entry) {
-      return void 0;
+  function createNotes(tree, shared) {
+    const lines = [];
+    for (const noteTag of findTags(tree, "NOTE")) {
+      const reference = /^@([^@#][^@]*)@$/.exec((noteTag.data ?? "").trim());
+      const note = reference ? shared.notes.get(reference[1]) : noteTag;
+      if (!note) continue;
+      lines.push(note.data ?? "");
+      for (const entry of note.tree ?? []) {
+        if (entry.tag === "CONC") {
+          lines[lines.length - 1] += entry.data ?? "";
+        } else if (entry.tag === "CONT") {
+          lines.push(entry.data ?? "");
+        }
+      }
     }
+    return lines.some((line) => line.trim() !== "") ? lines : void 0;
+  }
+  function bestCitationQuality(entries) {
+    let best;
+    for (const entry of entries) {
+      if (!entry) continue;
+      for (const sour of findTags(entry.tree, "SOUR")) {
+        const quay = findTag(sour.tree, "QUAY");
+        const raw = valueOf(quay);
+        const val = /^[0-3]$/.test(raw) ? Number(raw) : NaN;
+        if (val >= 0 && val <= 3 && (best === void 0 || val > best)) {
+          best = val;
+        }
+      }
+    }
+    return best;
+  }
+  function createEvent(entry, shared) {
+    if (!entry) return void 0;
     const typeTag = findTag(entry.tree, "TYPE");
     const dateTag = findTag(entry.tree, "DATE");
     const placeTag = findTag(entry.tree, "PLAC");
-    const date = dateTag && dateTag.data && getDate(dateTag.data);
-    const place = placeTag && placeTag.data;
-    if (date || place) {
-      const result = date || {};
-      if (place) {
-        result.place = place;
-      }
+    const confidence = bestCitationQuality([entry]);
+    const dateText = rawText(dateTag);
+    const parsedDate = dateText ? parseGedcomDate(dateText) : void 0;
+    const place = valueOf(placeTag) || void 0;
+    const type = valueOf(typeTag);
+    let result;
+    if (parsedDate || place) {
+      result = parsedDate ? { ...parsedDate } : {};
+      if (place) result.place = place;
       result.confirmed = true;
-      if (typeTag) {
-        result.type = typeTag.data;
-      }
-      const notes = createNotes(findTag(entry.tree, "NOTE"));
-      if (notes) {
-        result.notes = notes;
-      }
-      return result;
+      if (type) result.type = type;
+      const notes = createNotes(entry.tree, shared);
+      if (notes) result.notes = notes;
+    } else if (valueOf(entry).toLowerCase() === "y") {
+      result = { confirmed: true };
     }
-    if (entry.data && entry.data.toLowerCase() === "y") {
-      return { confirmed: true };
+    if (result && confidence !== void 0) {
+      result.confidence = confidence;
     }
-    return void 0;
+    return result;
   }
-  function createIndi(entry, objects, existingIds) {
+  function createIndi(entry, shared, familyIds) {
     const id2 = pointerToId(entry.pointer);
-    const fams = findTags(entry.tree, "FAMS").map((entry2) => pointerToId(entry2.data)).filter((id3) => existingIds.has(id3));
+    const fams = unique(
+      findTags(entry.tree, "FAMS").map((e) => pointerToId(e.data)).filter((fid) => familyIds.has(fid))
+    );
     const indi = { id: id2, fams };
     const nameTags = findTags(entry.tree, "NAME");
     const isMaiden = (nameTag) => {
       const type = findTag(nameTag.tree, "TYPE");
-      return type !== void 0 && type.data === "maiden";
+      return valueOf(type).toLowerCase() === "maiden";
     };
     const main = nameTags.find((x) => !isMaiden(x));
     const maiden = nameTags.find(isMaiden);
     if (main) {
-      const { firstName, lastName } = extractName(main.data);
-      if (firstName) {
-        indi.firstName = firstName;
-      }
-      if (lastName) {
-        indi.lastName = lastName;
-      }
+      const { firstName, lastName } = extractName(rawText(main));
+      if (firstName) indi.firstName = firstName;
+      if (lastName) indi.lastName = lastName;
     }
     if (maiden) {
-      const { firstName, lastName } = extractName(maiden.data);
-      if (lastName) {
-        indi.maidenName = lastName;
-      }
-      if (firstName && !indi.firstName) {
-        indi.firstName = firstName;
-      }
+      const { firstName, lastName } = extractName(rawText(maiden));
+      if (lastName) indi.maidenName = lastName;
+      if (firstName && !indi.firstName) indi.firstName = firstName;
     }
-    const nchiTag = findTag(entry.tree, "NCHI");
-    if (nchiTag) {
-      indi.numberOfChildren = +nchiTag.data;
+    const numberOfChildren = parseCount(findTag(entry.tree, "NCHI"));
+    if (numberOfChildren !== void 0) {
+      indi.numberOfChildren = numberOfChildren;
     }
-    const nmrTag = findTag(entry.tree, "NMR");
-    if (nmrTag) {
-      indi.numberOfMarriages = +nmrTag.data;
+    const numberOfMarriages = parseCount(findTag(entry.tree, "NMR"));
+    if (numberOfMarriages !== void 0) {
+      indi.numberOfMarriages = numberOfMarriages;
     }
-    const sexTag = findTag(entry.tree, "SEX");
-    if (sexTag) {
-      indi.sex = sexTag.data;
+    const sex = valueOf(findTag(entry.tree, "SEX"));
+    if (sex) {
+      indi.sex = sex;
     }
-    const famcTag = findTag(entry.tree, "FAMC");
-    if (famcTag) {
-      const id3 = pointerToId(famcTag.data);
-      if (existingIds.has(id3)) {
-        indi.famc = id3;
+    for (const famcTag of findTags(entry.tree, "FAMC")) {
+      const famcId = pointerToId(famcTag.data);
+      if (familyIds.has(famcId)) {
+        indi.famc = famcId;
+        break;
       }
     }
     const objeTags = findTags(entry.tree, "OBJE");
     if (objeTags.length > 0) {
-      const getFileTag = (tag) => {
-        const realObjeTag = tag.data ? objects.get(pointerToId(tag.data)) : tag;
-        if (!realObjeTag) return void 0;
-        const file = findTag(realObjeTag.tree, "FILE");
-        const title = findTag(realObjeTag.tree, "TITL");
-        if (!file) return void 0;
-        return {
-          url: file.data,
-          title: title && title.data
-        };
-      };
-      indi.images = objeTags.map(getFileTag).filter((x) => x !== void 0);
+      const images = [];
+      for (const tag of objeTags) {
+        const reference = /^@([^@#][^@]*)@$/.exec((tag.data ?? "").trim());
+        const realObje = reference ? shared.objects.get(reference[1]) : tag;
+        if (!realObje) continue;
+        const url = valueOf(findTag(realObje.tree, "FILE"));
+        const title = valueOf(findTag(realObje.tree, "TITL"));
+        if (!url) continue;
+        images.push({ url, ...title ? { title } : {} });
+      }
+      indi.images = images;
     }
-    const birth = createEvent(findTag(entry.tree, "BIRT"));
-    if (birth) {
-      indi.birth = birth;
+    const birth = createEvent(findTag(entry.tree, "BIRT"), shared);
+    if (birth) indi.birth = birth;
+    const death = createEvent(findTag(entry.tree, "DEAT"), shared);
+    if (death) indi.death = death;
+    const confidence = bestCitationQuality([
+      entry,
+      findTag(entry.tree, "BIRT"),
+      findTag(entry.tree, "CHR"),
+      findTag(entry.tree, "BAPM")
+    ]);
+    if (confidence !== void 0) {
+      indi.confidence = confidence;
+      indi.parentLinkConfidence = confidence;
     }
-    const death = createEvent(findTag(entry.tree, "DEAT"));
-    if (death) {
-      indi.death = death;
-    }
-    const notes = createNotes(findTag(entry.tree, "NOTE"));
-    if (notes) {
-      indi.notes = notes;
-    }
-    indi.events = findTags(entry.tree, "EVEN").map(createEvent).filter((x) => x !== null);
+    const notes = createNotes(entry.tree, shared);
+    if (notes) indi.notes = notes;
+    const occupations = unique(
+      findTags(entry.tree, "OCCU").map((e) => valueOf(e)).filter((v) => Boolean(v))
+    );
+    if (occupations.length > 0) indi.occupations = occupations;
+    const titles = unique(
+      findTags(entry.tree, "TITL").map((e) => valueOf(e)).filter((v) => Boolean(v))
+    );
+    if (titles.length > 0) indi.titles = titles;
+    indi.events = findTags(entry.tree, "EVEN").map((even) => createEvent(even, shared)).filter((x) => x !== void 0);
     return indi;
   }
-  function createFam(entry, existingIds) {
+  function createFam(entry, shared, personIds) {
     const id2 = pointerToId(entry.pointer);
-    const children2 = findTags(entry.tree, "CHIL").map((entry2) => pointerToId(entry2.data)).filter((id3) => existingIds.has(id3));
+    const children2 = unique(
+      findTags(entry.tree, "CHIL").map((e) => pointerToId(e.data)).filter((cid) => personIds.has(cid))
+    );
     const fam = { id: id2, children: children2 };
-    const husbTag = findTag(entry.tree, "HUSB");
-    if (husbTag) {
-      const id3 = pointerToId(husbTag.data);
-      if (existingIds.has(id3)) {
-        fam.husb = pointerToId(husbTag.data);
-      }
+    const validHusbs = unique(
+      findTags(entry.tree, "HUSB").map((t) => pointerToId(t.data)).filter((pid) => personIds.has(pid))
+    );
+    const validWifes = unique(
+      findTags(entry.tree, "WIFE").map((t) => pointerToId(t.data)).filter((pid) => personIds.has(pid))
+    );
+    if (validHusbs.length >= 2 && validWifes.length === 0) {
+      fam.husb = validHusbs[0];
+      fam.wife = validHusbs[1];
+    } else if (validWifes.length >= 2 && validHusbs.length === 0) {
+      fam.husb = validWifes[0];
+      fam.wife = validWifes[1];
+    } else {
+      if (validHusbs[0]) fam.husb = validHusbs[0];
+      const wife = validWifes.find((pid) => pid !== fam.husb);
+      if (wife) fam.wife = wife;
     }
-    const wifeTag = findTag(entry.tree, "WIFE");
-    if (wifeTag) {
-      const id3 = pointerToId(wifeTag.data);
-      if (existingIds.has(id3)) {
-        fam.wife = pointerToId(wifeTag.data);
-      }
-    }
-    const marriage = createEvent(findTag(entry.tree, "MARR"));
-    if (marriage) {
-      fam.marriage = marriage;
-    }
+    const marriage = createEvent(findTag(entry.tree, "MARR"), shared);
+    if (marriage) fam.marriage = marriage;
     return fam;
   }
-  function createMap(entries) {
-    return new Map(entries.map((entry) => [pointerToId(entry.pointer), entry]));
-  }
-  function gedcomToJson(gedcomContents) {
-    return gedcomEntriesToJson((0, import_parse_gedcom.parse)(gedcomContents));
-  }
-  function gedcomEntriesToJson(gedcom) {
-    const objects = createMap(findTags(gedcom, "OBJE"));
-    const existingIds = new Set(
-      gedcom.map((entry) => pointerToId(entry.pointer)).filter((id2) => !!id2)
-    );
-    const indis = findTags(gedcom, "INDI").map(
-      (entry) => createIndi(entry, objects, existingIds)
-    );
-    const fams = findTags(gedcom, "FAM").map(
-      (entry) => createFam(entry, existingIds)
-    );
+  function gedcomEntriesToModel(entries) {
+    const recordsByTag = (tag) => {
+      const records = /* @__PURE__ */ new Map();
+      for (const e of entries) {
+        const id2 = e.tag === tag ? pointerToId(e.pointer) : "";
+        if (id2 && id2 !== "VOID") records.set(id2, e);
+      }
+      return records;
+    };
+    const shared = {
+      objects: recordsByTag("OBJE"),
+      notes: recordsByTag("NOTE")
+    };
+    const personEntries = recordsByTag("INDI");
+    const familyEntries = recordsByTag("FAM");
+    const personIds = new Set(personEntries.keys());
+    const familyIds = new Set(familyEntries.keys());
+    const hasId = (e) => {
+      const id2 = pointerToId(e.pointer);
+      return id2 !== "" && id2 !== "VOID";
+    };
+    const indis = entries.filter((e) => e.tag === "INDI" && hasId(e)).map((e) => createIndi(e, shared, familyIds));
+    const fams = entries.filter((e) => e.tag === "FAM" && hasId(e)).map((e) => createFam(e, shared, personIds));
     return { indis, fams };
   }
-
-  // src/hourglass-chart.ts
-  var HourglassChart = class {
-    constructor(options) {
-      this.options = options;
-      this.util = new ChartUtil(options);
-    }
-    render() {
-      const ancestorsRoot = getAncestorsTree(this.options);
-      const ancestorNodes = this.util.layOutChart(ancestorsRoot, {
-        flipVertically: true
-      });
-      const descendantNodes = layOutDescendants(this.options);
-      if (ancestorNodes[0].data.indi?.expander !== void 0) {
-        descendantNodes[0].data.indi.expander = ancestorNodes[0].data.indi?.expander;
-      }
-      if (ancestorNodes[0].data.spouse?.expander !== void 0) {
-        descendantNodes[0].data.spouse.expander = ancestorNodes[0].data.spouse?.expander;
-      }
-      const nodes = ancestorNodes.slice(1).concat(descendantNodes);
-      const animationPromise = this.util.renderChart(nodes);
-      const info = getChartInfo(nodes);
-      this.util.updateSvgDimensions(info);
-      return Object.assign(info, { animationPromise });
-    }
-  };
-
-  // src/kinship/api.ts
-  var ChildNodes = class _ChildNodes {
-    constructor(overrides = {}) {
-      this.indiParents = [];
-      this.indiSiblings = [];
-      this.spouseParents = [];
-      this.spouseSiblings = [];
-      this.children = [];
-      Object.assign(this, overrides);
-    }
-    static {
-      this.EMPTY = new _ChildNodes();
-    }
-    get(type) {
-      switch (type) {
-        case 0 /* IndiParents */:
-          return this.indiParents;
-        case 1 /* IndiSiblings */:
-          return this.indiSiblings;
-        case 2 /* SpouseParents */:
-          return this.spouseParents;
-        case 3 /* SpouseSiblings */:
-          return this.spouseSiblings;
-        case 4 /* Children */:
-          return this.children;
-      }
-    }
-    getAll() {
-      return [].concat(
-        this.indiSiblings,
-        this.indiParents,
-        this.children,
-        this.spouseParents,
-        this.spouseSiblings
+  function gedcomToModel(gedcomText) {
+    if (typeof gedcomText !== "string") {
+      throw new TypeError(
+        "gedcomToModel() takes the text of a GEDCOM file as a string."
       );
     }
-  };
-  function otherSideLinkType(type) {
-    switch (type) {
-      case 0 /* IndiParents */:
-        return 4 /* Children */;
-      case 1 /* IndiSiblings */:
-        return 1 /* IndiSiblings */;
-      case 2 /* SpouseParents */:
-        return 4 /* Children */;
-      case 3 /* SpouseSiblings */:
-        return 1 /* IndiSiblings */;
-      case 4 /* Children */:
-        return 0 /* IndiParents */;
+    const text = gedcomText.replace(/\r\n?/g, "\n");
+    let entries;
+    try {
+      entries = (0, import_parse_gedcom.parse)(text);
+    } catch (cause) {
+      throw new Error(
+        'Invalid GEDCOM: the text has to start with a level 0 line, such as "0 HEAD".',
+        { cause }
+      );
     }
+    const withoutBom = text.startsWith("\uFEFF") ? text.slice(1) : text;
+    const firstLine = withoutBom.split("\n").find((line) => line.trim() !== "");
+    if (firstLine !== void 0 && (entries.length === 0 || !/^\s*0 (?:@[^@]+@ )?[A-Za-z_][A-Za-z0-9_]*(?:\s|$)/.test(firstLine))) {
+      throw new Error(
+        'Invalid GEDCOM: the text has no GEDCOM line, such as "0 HEAD".'
+      );
+    }
+    return gedcomEntriesToModel(entries);
   }
-
-  // src/utils.ts
-  function nonEmpty(array2) {
-    return !!(array2 && array2.length);
-  }
-  function last(array2) {
-    return array2[array2.length - 1];
-  }
-  function points2pathd(points) {
-    let result = `M ${points[0].x} ${points[0].y} L`;
-    for (const s of points.slice(1)) {
-      result += ` ${s.x} ${s.y}`;
-    }
-    return result;
-  }
-
-  // src/kinship/renderer.ts
-  var LINKS_BASE_OFFSET = 17;
-  var PARENT_LINK_ANCHOR_X_OFFSET = 15;
-  var SIBLING_LINK_ANCHOR_Y_OFFSET = 5;
-  var SIBLING_LINK_STARTER_LENGTH = 7;
-  var LINKS_SEPARATION = 6;
-  var LINK_STUB_CIRCLE_R = 3;
-  var KinshipChartRenderer = class {
-    constructor(options) {
-      this.options = options;
-      this.util = new ChartUtil(this.options);
-    }
-    layOut(upRoot, downRoot) {
-      const svg = this.util.getSvgForRendering();
-      if (svg.select("style").empty()) {
-        svg.append("style").text(this.options.renderer.getCss());
-      }
-      return [
-        this.util.layOutChart(upRoot, { flipVertically: true }),
-        this.util.layOutChart(downRoot)
-      ];
-    }
-    render(upNodes, downNodes, rootsCount) {
-      const allNodes = upNodes.concat(downNodes);
-      const allNodesDeduped = allNodes.slice(1);
-      upNodes.forEach((node) => this.setLinkYs(node, true));
-      downNodes.forEach((node) => this.setLinkYs(node, false));
-      const animationPromise = this.util.renderNodes(
-        allNodesDeduped,
-        this.util.getSvgForRendering()
-      );
-      this.renderLinks(allNodes);
-      if (rootsCount > 1) {
-        this.renderRootDummyAdditionalMarriageLinkStub(allNodes[0]);
-      }
-      const info = getChartInfo(allNodesDeduped);
-      this.util.updateSvgDimensions(info);
-      return Object.assign(info, { animationPromise });
-    }
-    renderLinks(nodes) {
-      const svgg = this.util.getSvgForRendering().select("g");
-      const keyFn = (d) => d.data.id;
-      const boundLinkNodes = svgg.selectAll("path.internode-link").data(
-        nodes.filter((n) => !!n.parent),
-        keyFn
-      );
-      boundLinkNodes.enter().insert("path", "g").attr("class", (node) => this.cssClassForLink(node)).merge(boundLinkNodes).attr("d", (node) => {
-        const linkPoints = node.data.primaryMarriage ? this.additionalMarriageLinkPoints(node) : this.linkPoints(node.parent, node, node.data.linkFromParentType);
-        return points2pathd(linkPoints);
-      });
-      boundLinkNodes.exit().remove();
-      const boundLinkStubNodes = svgg.selectAll("g.link-stubs").data(
-        nodes.filter(
-          (n) => n.data.duplicateOf || n.data.duplicated || n.data.primaryMarriage
-        ),
-        keyFn
-      );
-      const linkStubNodesEnter = boundLinkStubNodes.enter().insert("g", "g").attr("class", "link-stubs");
-      boundLinkStubNodes.exit().remove();
-      const boundLinkStubs = linkStubNodesEnter.merge(boundLinkStubNodes).selectAll("g").data(
-        (node) => this.nodeToLinkStubRenderInfos(node),
-        (d) => d.linkType.toString()
-      );
-      boundLinkStubs.enter().append("g").call(
-        (g) => g.append("path").attr("class", (d) => this.cssClassForLinkStub(d.linkType)).merge(boundLinkStubs.select("path.link-stub")).attr("d", (d) => points2pathd(d.points))
-      ).call(
-        (g) => g.append("circle").attr("r", LINK_STUB_CIRCLE_R).style("stroke", "black").style("fill", "none").merge(boundLinkStubs.select("circle")).attr(
-          "transform",
-          (d) => `translate(${last(d.points).x}, ${last(d.points).y + LINK_STUB_CIRCLE_R * d.treeDir})`
-        )
-      );
-      boundLinkStubs.exit().remove();
-    }
-    cssClassForLink(fromNode) {
-      if (fromNode.data.primaryMarriage) {
-        return "link internode-link additional-marriage";
-      }
-      return "link internode-link " + this.cssClassForLinkType(fromNode.data.linkFromParentType);
-    }
-    cssClassForLinkStub(linkType) {
-      return "link link-stub " + this.cssClassForLinkType(linkType);
-    }
-    cssClassForLinkType(linkType) {
-      switch (linkType) {
-        case 0 /* IndiParents */:
-        case 2 /* SpouseParents */:
-          return "parents-link";
-        case 1 /* IndiSiblings */:
-        case 3 /* SpouseSiblings */:
-          return "siblings-link";
-        case 4 /* Children */:
-          return "children-link";
-      }
-    }
-    nodeToLinkStubRenderInfos(node) {
-      return node.data.linkStubs.map((linkType) => {
-        const isUpTree = node.y < node.parent.y;
-        const treeDir = isUpTree ? -1 : 1;
-        const anchorPoints = this.linkAnchorPoints(node, linkType, isUpTree);
-        const y = node.data.linkYs.children - (2 * LINKS_SEPARATION + 2 * LINK_STUB_CIRCLE_R) * treeDir;
-        return {
-          treeDir,
-          linkType,
-          points: [...anchorPoints, { x: last(anchorPoints).x, y }]
-        };
-      });
-    }
-    getLinkY(node, type) {
-      switch (type) {
-        case 0 /* IndiParents */:
-          return node.data.linkYs.indi;
-        case 1 /* IndiSiblings */:
-          return node.data.linkYs.indi;
-        case 2 /* SpouseParents */:
-          return node.data.linkYs.spouse;
-        case 3 /* SpouseSiblings */:
-          return node.data.linkYs.spouse;
-        case 4 /* Children */:
-          return node.data.linkYs.children;
-      }
-    }
-    setLinkYs(node, isUpTree) {
-      const treeDir = isUpTree ? -1 : 1;
-      const base = node.y + (node.data.height / 2 + LINKS_BASE_OFFSET) * treeDir;
-      const offset = LINKS_SEPARATION * treeDir;
-      const [indiOffsetDir, spouseOffsetDir] = this.calcLinkOffsetDirs(node);
-      node.data.linkYs = {
-        indi: base + offset * indiOffsetDir,
-        spouse: base + offset * spouseOffsetDir,
-        children: base
-      };
-    }
-    /***
-     * Calculates indi (indiParent and indiSiblings) and spouse (spouseParent and spouseSiblings)
-     * links offset directions, so they don't merge/collide with children links and with each other.
-     ***/
-    calcLinkOffsetDirs(node) {
-      const childNodes = node.data.childNodes;
-      if (childNodes.children.length) {
-        const indiParentLinkAnchorX = this.linkAnchorPoints(
-          node,
-          0 /* IndiParents */,
-          true
-        )[0].x;
-        const spouseParentLinkAnchorX = this.linkAnchorPoints(
-          node,
-          2 /* SpouseParents */,
-          true
-        )[0].x;
-        const childrenLinksX = {
-          min: this.findMinXOfChildNodesAnchors(node, childNodes.children),
-          max: this.findMaxXOfChildNodesAnchors(node, childNodes.children)
-        };
-        if (childrenLinksX.min < indiParentLinkAnchorX && childrenLinksX.max > spouseParentLinkAnchorX) {
-          return [-1, -1];
-        } else if (childrenLinksX.min < indiParentLinkAnchorX) {
-          return [-1, 1];
-        } else if (childrenLinksX.max > spouseParentLinkAnchorX) {
-          return [1, -1];
-        }
-      } else if ((childNodes.indiParents.length || childNodes.indiSiblings.length) && (childNodes.spouseParents.length || childNodes.spouseSiblings.length)) {
-        const indiParentLinkAnchorX = this.linkAnchorPoints(
-          node,
-          0 /* IndiParents */,
-          true
-        )[0].x;
-        const spouseLinksMinX = this.findMinXOfChildNodesAnchors(
-          node,
-          childNodes.spouseSiblings.concat(childNodes.spouseParents)
-        );
-        if (spouseLinksMinX < indiParentLinkAnchorX) {
-          return [-1, 1];
-        }
-      }
-      return [1, -1];
-    }
-    findMinXOfChildNodesAnchors(parentNode, childNodes) {
-      return this.findExtremeXOfChildNodesAnchors(parentNode, childNodes, true);
-    }
-    findMaxXOfChildNodesAnchors(parentNode, childNodes) {
-      return this.findExtremeXOfChildNodesAnchors(parentNode, childNodes, false);
-    }
-    findExtremeXOfChildNodesAnchors(parentNode, childNodes, isMin) {
-      const extremeFindingFunction = isMin ? min : max;
-      const dir = isMin ? -1 : 1;
-      const childNodesSet = new Set(childNodes);
-      return extremeFindingFunction(
-        parentNode.children.filter((n) => childNodesSet.has(n.data)),
-        (n) => n.x + dir * n.data.width / 2
-      ) + dir * SIBLING_LINK_STARTER_LENGTH;
-    }
-    linkPoints(from, to, type) {
-      const isUpTree = from.y > to.y;
-      const pointsFrom = this.linkAnchorPoints(from, type, isUpTree);
-      const pointsTo = this.linkAnchorPoints(
-        to,
-        otherSideLinkType(type),
-        !isUpTree
-      ).reverse();
-      const y = this.getLinkY(from, type);
-      return [
-        ...pointsFrom,
-        { x: pointsFrom[pointsFrom.length - 1].x, y },
-        { x: pointsTo[0].x, y },
-        ...pointsTo
-      ];
-    }
-    additionalMarriageLinkPoints(node) {
-      const nodeIndex = node.parent.children.findIndex(
-        (n) => n.data.id === node.data.id
-      );
-      const prevSiblingNode = node.parent.children[nodeIndex - 1];
-      const y = this.indiMidY(node);
-      return [
-        { x: prevSiblingNode.x, y },
-        { x: node.x, y }
-      ];
-    }
-    linkAnchorPoints(node, type, top) {
-      const [x, y] = [node.x, node.y];
-      const [w, h] = [node.data.width, node.data.height];
-      const leftEdge = x - w / 2;
-      const rightEdge = x + w / 2;
-      const [indiW, spouseW, familyW] = [
-        node.data.indi,
-        node.data.spouse,
-        node.data.family
-      ].map((e) => e ? e.width : 0);
-      const indisW = indiW + spouseW;
-      const indisLeftEdge = x - w / 2 + (familyW > indisW ? (familyW - indisW) / 2 : 0);
-      const indisRightEdge = indisLeftEdge + indisW;
-      const siblingAnchorY = this.indiMidY(node) + SIBLING_LINK_ANCHOR_Y_OFFSET * (top ? -1 : 1);
-      switch (type) {
-        case 0 /* IndiParents */:
-          return [
-            { x: indisLeftEdge + PARENT_LINK_ANCHOR_X_OFFSET, y: y - h / 2 }
-          ];
-        case 2 /* SpouseParents */:
-          return [
-            { x: indisRightEdge - PARENT_LINK_ANCHOR_X_OFFSET, y: y - h / 2 }
-          ];
-        case 1 /* IndiSiblings */:
-          return [
-            { x: indisLeftEdge, y: siblingAnchorY },
-            {
-              x: (familyW > indisW && !top ? leftEdge : indisLeftEdge) - SIBLING_LINK_STARTER_LENGTH,
-              y: siblingAnchorY
-            }
-          ];
-        case 3 /* SpouseSiblings */:
-          return [
-            { x: indisRightEdge, y: siblingAnchorY },
-            {
-              x: (familyW > indisW && !top ? rightEdge : indisRightEdge) + SIBLING_LINK_STARTER_LENGTH,
-              y: siblingAnchorY
-            }
-          ];
-        case 4 /* Children */:
-          return [
-            { x: indisLeftEdge + (node.data.spouse ? indiW : indiW / 2), y }
-          ];
-      }
-    }
-    indiMidY(node) {
-      return node.y - node.data.height / 2 + node.data.indi.height / 2;
-    }
-    renderRootDummyAdditionalMarriageLinkStub(root2) {
-      const svgg = this.util.getSvgForRendering().select("g");
-      const y = this.indiMidY(root2);
-      const x = root2.data.width / 2 + 20;
-      const r2 = 3;
-      svgg.selectAll(".root-dummy-additional-marriage").remove();
-      svgg.insert("g", "g").attr("class", "root-dummy-additional-marriage").call(
-        (g) => g.append("path").attr("d", `M 0 ${y} L ${x} ${y}`).attr("class", "link additional-marriage")
-      ).call(
-        (g) => g.append("circle").attr("transform", `translate(${x + r2}, ${y})`).attr("r", r2).style("stroke", "black").style("fill", "black")
-      );
-    }
-  };
-
-  // src/kinship/hierarchy-filter.ts
-  var HierarchyFilter = class _HierarchyFilter {
-    constructor(overrides = {}) {
-      this.indiParents = true;
-      this.indiSiblings = true;
-      this.spouseParents = true;
-      this.spouseSiblings = true;
-      this.children = true;
-      this.modify(overrides);
-    }
-    static allAccepting() {
-      return new _HierarchyFilter();
-    }
-    static allRejecting() {
-      return new _HierarchyFilter().modify({
-        indiParents: false,
-        indiSiblings: false,
-        spouseParents: false,
-        spouseSiblings: false,
-        children: false
-      });
-    }
-    modify(overrides) {
-      Object.assign(this, overrides);
-      return this;
-    }
-  };
-
-  // src/kinship/hierarchy-creator.ts
-  var HierarchyCreator = class _HierarchyCreator {
-    constructor(data, startEntryId) {
-      this.data = data;
-      // If startEntryId field is a fam id, then startFamIndi field can indicate which spouse in this family is the starting point of the hierarchy
-      this.queuedNodesById = /* @__PURE__ */ new Map();
-      this.idGenerator = new IdGenerator();
-      [this.startEntryId, this.startFamIndi] = this.expandStartId(startEntryId);
-    }
-    static {
-      this.UP_FILTER = HierarchyFilter.allRejecting().modify({
-        indiParents: true,
-        spouseParents: true,
-        indiSiblings: true,
-        spouseSiblings: true
-      });
-    }
-    static {
-      this.DOWN_FILTER = HierarchyFilter.allRejecting().modify({
-        children: true
-      });
-    }
-    static {
-      this.ALL_ACCEPTING_FILTER = HierarchyFilter.allAccepting();
-    }
-    static createHierarchy(data, startEntryId) {
-      return new _HierarchyCreator(data, startEntryId).createHierarchy();
-    }
-    // Convert entry id to values of startEntryId and startFamIndi fields
-    expandStartId(startEntryId) {
-      if (startEntryId.isFam) return [startEntryId, null];
-      const indi = this.data.getIndi(startEntryId.id);
-      if (!indi) throw new Error("Invalid startId");
-      const famsIds = indi.getFamiliesAsSpouse();
-      if (famsIds.length) return [EntryId.fam(famsIds[0]), startEntryId.id];
-      return [startEntryId, null];
-    }
-    createHierarchy() {
-      const upRoot = this.idToNode(this.startEntryId, null, null, false);
-      const downRoot = this.idToNode(this.startEntryId, null, null, false);
-      if (!upRoot || !downRoot) throw new Error("Invalid root node");
-      if (this.startFamIndi) {
-        upRoot.indi = { id: this.startFamIndi };
-        downRoot.indi = { id: this.startFamIndi };
-      }
-      const queue = [upRoot, downRoot];
-      while (queue.length) {
-        const node = queue.shift();
-        const filter2 = node === upRoot ? _HierarchyCreator.UP_FILTER : node === downRoot ? _HierarchyCreator.DOWN_FILTER : _HierarchyCreator.ALL_ACCEPTING_FILTER;
-        this.fillNodeData(node, filter2);
-        for (const childNode of node.childNodes.getAll()) {
-          queue.push(childNode);
-        }
-      }
-      const getChildNodes = (node) => {
-        const childNodes = node.childNodes.getAll();
-        return childNodes.length ? childNodes : null;
-      };
-      return {
-        upRoot: hierarchy2(upRoot, getChildNodes),
-        downRoot: hierarchy2(downRoot, getChildNodes)
-      };
-    }
-    fillNodeData(node, filter2) {
-      if (this.isFamNode(node)) {
-        const fam = this.data.getFam(node.id);
-        const [indiId, spouseId] = node.indi && node.indi.id === fam.getMother() ? [fam.getMother(), fam.getFather()] : [fam.getFather(), fam.getMother()];
-        Object.assign(node, {
-          id: this.idGenerator.getId(node.id),
-          indi: indiId && { id: indiId },
-          spouse: spouseId && { id: spouseId }
-        });
-        if (!node.duplicateOf && !node.duplicated) {
-          node.childNodes = this.childNodesForFam(fam, node, filter2);
-        }
-      } else {
-        const indi = this.data.getIndi(node.id);
-        Object.assign(node, {
-          id: this.idGenerator.getId(node.id),
-          indi: { id: indi.getId() }
-        });
-        if (!node.duplicateOf && !node.duplicated) {
-          node.childNodes = this.childNodesForIndi(indi, node, filter2);
-        }
-      }
-      node.linkStubs = this.createLinkStubs(node);
-    }
-    childNodesForFam(fam, parentNode, filter2) {
-      const indi = parentNode.indi ? this.data.getIndi(parentNode.indi.id) : null;
-      const spouse = parentNode.spouse ? this.data.getIndi(parentNode.spouse.id) : null;
-      const [indiParentsFamsIds, indiSiblingsIds] = this.getParentsAndSiblings(indi);
-      const [spouseParentsFamsIds, spouseSiblingsIds] = this.getParentsAndSiblings(spouse);
-      const childrenIds = fam.getChildren();
-      return new ChildNodes({
-        indiParents: filter2.indiParents ? this.famAsSpouseIdsToNodes(
-          indiParentsFamsIds,
-          parentNode,
-          0 /* IndiParents */
-        ) : [],
-        indiSiblings: filter2.indiSiblings ? this.indiIdsToFamAsSpouseNodes(
-          indiSiblingsIds,
-          parentNode,
-          1 /* IndiSiblings */
-        ) : [],
-        spouseParents: filter2.spouseParents ? this.famAsSpouseIdsToNodes(
-          spouseParentsFamsIds,
-          parentNode,
-          2 /* SpouseParents */
-        ) : [],
-        spouseSiblings: filter2.spouseSiblings ? this.indiIdsToFamAsSpouseNodes(
-          spouseSiblingsIds,
-          parentNode,
-          3 /* SpouseSiblings */
-        ) : [],
-        children: filter2.children ? this.indiIdsToFamAsSpouseNodes(
-          childrenIds,
-          parentNode,
-          4 /* Children */
-        ) : []
-      });
-    }
-    childNodesForIndi(indi, parentNode, filter2) {
-      const [indiParentsFamsIds, indiSiblingsIds] = this.getParentsAndSiblings(indi);
-      return new ChildNodes({
-        indiParents: filter2.indiParents ? this.famAsSpouseIdsToNodes(
-          indiParentsFamsIds,
-          parentNode,
-          0 /* IndiParents */
-        ) : [],
-        indiSiblings: filter2.indiSiblings ? this.indiIdsToFamAsSpouseNodes(
-          indiSiblingsIds,
-          parentNode,
-          1 /* IndiSiblings */
-        ) : []
-      });
-    }
-    areParentsAndSiblingsPresent(indiId) {
-      const indi = indiId && this.data.getIndi(indiId);
-      const famcId = indi && indi.getFamilyAsChild();
-      const famc = famcId && this.data.getFam(famcId);
-      if (!famc) return [false, false];
-      return [
-        !!(famc.getFather() || famc.getMother()),
-        famc.getChildren().length > 1
-      ];
-    }
-    getParentsAndSiblings(indi) {
-      const indiFamcId = indi && indi.getFamilyAsChild();
-      const indiFamc = this.data.getFam(indiFamcId);
-      if (!indiFamc) return [[], []];
-      const father = this.data.getIndi(indiFamc.getFather());
-      const mother = this.data.getIndi(indiFamc.getMother());
-      const parentFamsIds = [].concat(
-        father ? father.getFamiliesAsSpouse() : [],
-        mother ? mother.getFamiliesAsSpouse() : []
-      ).filter((id2) => id2 !== indiFamcId);
-      parentFamsIds.unshift(indiFamcId);
-      const siblingsIds = Array.from(indiFamc.getChildren());
-      siblingsIds.splice(siblingsIds.indexOf(indi.getId()), 1);
-      return [parentFamsIds, siblingsIds];
-    }
-    indiIdsToFamAsSpouseNodes(indiIds, parentNode, childNodeType) {
-      return indiIds.flatMap(
-        (id2) => this.indiIdToFamAsSpouseNodes(id2, parentNode, childNodeType)
-      );
-    }
-    indiIdToFamAsSpouseNodes(indiId, parentNode, childNodeType) {
-      if (this.isChildNodeTypeForbidden(childNodeType, parentNode)) return [];
-      const famsIds = this.data.getIndi(indiId).getFamiliesAsSpouse();
-      if (!famsIds.length) {
-        const node = this.idToNode(
-          EntryId.indi(indiId),
-          parentNode,
-          childNodeType
-        );
-        return node ? [node] : [];
-      }
-      const famsNodes = famsIds.map((id2) => {
-        return {
-          id: id2,
-          indi: { id: indiId },
-          family: { id: id2 },
-          parentNode,
-          linkFromParentType: childNodeType,
-          childNodes: ChildNodes.EMPTY,
-          linkStubs: []
-        };
-      });
-      famsNodes.forEach((node, i) => {
-        if (i !== 0) node.primaryMarriage = famsNodes[0];
-        const duplicateOf = this.queuedNodesById.get(node.id);
-        if (duplicateOf) {
-          node.duplicateOf = duplicateOf;
-          duplicateOf.duplicated = true;
-        } else this.queuedNodesById.set(node.id, node);
-      });
-      return famsNodes;
-    }
-    famAsSpouseIdsToNodes(famsIds, parentNode, childNodeType) {
-      const nodes = this.idsToNodes(
-        famsIds.map(EntryId.fam),
-        parentNode,
-        childNodeType
-      );
-      nodes.slice(1).forEach((node) => node.primaryMarriage = nodes[0]);
-      return nodes;
-    }
-    idsToNodes(entryIds, parentNode, childNodeType, duplicateCheck = true) {
-      return entryIds.map(
-        (entryId) => this.idToNode(entryId, parentNode, childNodeType, duplicateCheck)
-      ).filter((node) => node != null);
-    }
-    idToNode(entryId, parentNode, childNodeType, duplicateCheck = true) {
-      if (this.isChildNodeTypeForbidden(childNodeType, parentNode)) return null;
-      const { id: id2, isFam } = entryId;
-      if (isFam) {
-        const fam = this.data.getFam(id2);
-        if (!fam || !fam.getFather() && !fam.getMother()) return null;
-      }
-      const duplicateOf = this.queuedNodesById.get(id2);
-      const node = {
-        id: id2,
-        parentNode,
-        linkFromParentType: childNodeType,
-        childNodes: ChildNodes.EMPTY,
-        linkStubs: []
-      };
-      if (isFam) node.family = { id: id2 };
-      if (duplicateCheck && duplicateOf) {
-        node.duplicateOf = duplicateOf;
-        duplicateOf.duplicated = true;
-      }
-      if (!duplicateOf) this.queuedNodesById.set(id2, node);
-      return node;
-    }
-    createLinkStubs(node) {
-      if (!this.isFamNode(node) || !node.duplicateOf && !node.duplicated && !node.primaryMarriage) {
-        return [];
-      }
-      const fam = this.data.getFam(node.family.id);
-      const [indiParentsPresent, indiSiblingsPresent] = this.areParentsAndSiblingsPresent(node.indi ? node.indi.id : null);
-      const [spouseParentsPresent, spouseSiblingsPresent] = this.areParentsAndSiblingsPresent(node.spouse ? node.spouse.id : null);
-      const childrenPresent = nonEmpty(fam.getChildren());
-      return [
-        indiParentsPresent ? [0 /* IndiParents */] : [],
-        indiSiblingsPresent ? [1 /* IndiSiblings */] : [],
-        spouseParentsPresent ? [2 /* SpouseParents */] : [],
-        spouseSiblingsPresent ? [3 /* SpouseSiblings */] : [],
-        childrenPresent ? [4 /* Children */] : []
-      ].flat().filter(
-        (linkType) => !this.isChildNodeTypeForbidden(linkType, node) && !node.childNodes.get(linkType).length
-      );
-    }
-    isChildNodeTypeForbidden(childNodeType, parentNode) {
-      if (childNodeType === null || !parentNode) return false;
-      switch (otherSideLinkType(parentNode.linkFromParentType)) {
-        case 0 /* IndiParents */:
-        case 1 /* IndiSiblings */:
-          if (childNodeType === 0 /* IndiParents */ || childNodeType === 1 /* IndiSiblings */) {
-            return true;
-          }
-          break;
-        case 4 /* Children */:
-          if (!parentNode.primaryMarriage && childNodeType === 4 /* Children */) {
-            return true;
-          }
-          break;
-      }
-      if (parentNode.primaryMarriage) {
-        const indiId = parentNode.indi.id;
-        const spouseId = parentNode.spouse.id;
-        const pmIndiId = parentNode.primaryMarriage.indi.id;
-        const pmSpouseId = parentNode.primaryMarriage.spouse.id;
-        if (indiId === pmIndiId || indiId === pmSpouseId) {
-          if (childNodeType === 0 /* IndiParents */ || childNodeType === 1 /* IndiSiblings */) {
-            return true;
-          }
-        } else if (spouseId === pmIndiId || spouseId === pmSpouseId) {
-          if (childNodeType === 2 /* SpouseParents */ || childNodeType === 3 /* SpouseSiblings */) {
-            return true;
-          }
-        }
-      }
-      return false;
-    }
-    isFamNode(node) {
-      return !!node.family;
-    }
-  };
-  var EntryId = class _EntryId {
-    static indi(id2) {
-      return new _EntryId(id2, null);
-    }
-    static fam(id2) {
-      return new _EntryId(null, id2);
-    }
-    constructor(indiId, famId) {
-      if (!indiId && !famId) throw new Error("Invalid EntryId");
-      this.id = indiId || famId;
-      this.isFam = !!famId;
-    }
-  };
-  function getRootsCount(upRoot, data) {
-    const upIndi = upRoot.data.indi && data.getIndi(upRoot.data.indi.id);
-    const upSpouse = upRoot.data.spouse && data.getIndi(upRoot.data.spouse.id);
-    return (upIndi ? upIndi.getFamiliesAsSpouse().length : 0) + (upSpouse ? upSpouse.getFamiliesAsSpouse().length - 1 : 0);
-  }
-
-  // src/kinship-chart.ts
-  var KinshipChart = class {
-    constructor(options) {
-      this.options = options;
-      this.renderer = new KinshipChartRenderer(this.options);
-    }
-    render() {
-      const hierarchy3 = HierarchyCreator.createHierarchy(
-        this.options.data,
-        new EntryId(
-          this.options.startIndi || null,
-          this.options.startFam || null
-        )
-      );
-      const [upNodes, downNodes] = this.renderer.layOut(
-        hierarchy3.upRoot,
-        hierarchy3.downRoot
-      );
-      upNodes.concat(downNodes).forEach((node) => {
-        this.setChildNodesGenerationNumber(node);
-      });
-      return this.renderer.render(
-        upNodes,
-        downNodes,
-        getRootsCount(hierarchy3.upRoot, this.options.data)
-      );
-    }
-    setChildNodesGenerationNumber(node) {
-      const childNodes = this.getChildNodesByType(node);
-      const setGenerationNumber = (childNodes2, value) => childNodes2.forEach(
-        (n) => n.data.generation = node.data.generation + value
-      );
-      setGenerationNumber(childNodes.indiParents, -1);
-      setGenerationNumber(childNodes.indiSiblings, 0);
-      setGenerationNumber(childNodes.spouseParents, -1);
-      setGenerationNumber(childNodes.spouseSiblings, 0);
-      setGenerationNumber(childNodes.children, 1);
-    }
-    getChildNodesByType(node) {
-      if (!node || !node.children) return EMPTY_HIERARCHY_TREE_NODES;
-      const childNodesById = new Map(
-        node.children.map(
-          (n) => [n.data.id, n]
-        )
-      );
-      const nodeToHNode = (n) => childNodesById.get(n.id);
-      const childNodes = node.data.childNodes;
-      return {
-        indiParents: childNodes.indiParents.map(nodeToHNode),
-        indiSiblings: childNodes.indiSiblings.map(nodeToHNode),
-        spouseParents: childNodes.spouseParents.map(nodeToHNode),
-        spouseSiblings: childNodes.spouseSiblings.map(nodeToHNode),
-        children: childNodes.children.map(nodeToHNode)
-      };
-    }
-  };
-  var EMPTY_HIERARCHY_TREE_NODES = {
-    indiParents: [],
-    indiSiblings: [],
-    spouseParents: [],
-    spouseSiblings: [],
-    children: []
-  };
-
-  // src/relatives-chart.ts
-  var FilterChildFam = class {
-    constructor(fam, childId) {
-      this.fam = fam;
-      this.childId = childId;
-    }
-    getId() {
-      return this.fam.getId();
-    }
-    getFather() {
-      return this.fam.getFather();
-    }
-    getMother() {
-      return this.fam.getMother();
-    }
-    getChildren() {
-      const children2 = [...this.fam.getChildren()];
-      const index = children2.indexOf(this.childId);
-      if (index !== -1) {
-        children2.splice(index, 1);
-      }
-      return children2;
-    }
-  };
-  var FilterChildData = class {
-    constructor(data, childId) {
-      this.data = data;
-      this.childId = childId;
-    }
-    getIndi(id2) {
-      return this.data.getIndi(id2);
-    }
-    getFam(id2) {
-      return new FilterChildFam(this.data.getFam(id2), this.childId);
-    }
-  };
-  var RelativesChart = class {
-    constructor(inputOptions) {
-      this.options = { ...inputOptions };
-      this.options.idGenerator = this.options.idGenerator || new IdGenerator();
-      this.util = new ChartUtil(this.options);
-    }
-    layOutAncestorDescendants(ancestorsRoot, focusedNode) {
-      const ancestorData = /* @__PURE__ */ new Map();
-      ancestorsRoot.eachAfter((node) => {
-        if (!node.parent) {
-          return;
-        }
-        const descendantOptions = { ...this.options };
-        descendantOptions.startFam = node.data.family.id;
-        delete descendantOptions.startIndi;
-        const child = node.id === node.parent.data.spouseParentNodeId ? node.parent.data.spouse.id : node.parent.data.indi.id;
-        descendantOptions.data = new FilterChildData(
-          descendantOptions.data,
-          child
-        );
-        descendantOptions.baseGeneration = (this.options.baseGeneration || 0) - node.depth;
-        const descendantNodes = layOutDescendants(descendantOptions);
-        node.data.id = descendantNodes[0].id;
-        if (node.data.indi?.expander !== void 0) {
-          descendantNodes[0].data.indi.expander = node.data.indi.expander;
-        }
-        if (node.data.spouse?.expander !== void 0) {
-          descendantNodes[0].data.spouse.expander = node.data.spouse.expander;
-        }
-        const chartInfo = getChartInfoWithoutMargin(descendantNodes);
-        const parentData = (node.children || []).map(
-          (childNode) => ancestorData.get(childNode.data.id)
-        );
-        const parentHeight = parentData.map((data2) => data2.height).reduce((a, b) => a + b + V_SPACING, 0);
-        const data = {
-          descendantNodes,
-          width: chartInfo.size[0],
-          height: chartInfo.size[1] + parentHeight,
-          x: chartInfo.origin[0],
-          y: chartInfo.origin[1] + parentHeight
-        };
-        ancestorData.set(node.data.id, data);
-      });
-      ancestorsRoot.each((node) => {
-        if (!node.parent) {
-          return;
-        }
-        const data = ancestorData.get(node.data.id);
-        const parentData = ancestorData.get(node.parent.data.id);
-        data.left = parentData && !parentData.middle ? !!parentData.left : node.parent.data.indiParentNodeId === node.id;
-        data.middle = (!parentData || !!parentData.middle) && node.parent.children.length === 1;
-      });
-      ancestorsRoot.each((node) => {
-        const data = ancestorData.get(node.data.id);
-        const thisNode = data ? data.descendantNodes[0] : focusedNode;
-        (node.children || []).forEach((child) => {
-          const childNode = ancestorData.get(child.data.id).descendantNodes[0];
-          childNode.parent = thisNode;
-        });
-        if (node.data.indiParentNodeId && node.children) {
-          thisNode.data.indiParentNodeId = node.children.find(
-            (childNode) => childNode.id === node.data.indiParentNodeId
-          ).data.id;
-        }
-        if (node.data.spouseParentNodeId && node.children) {
-          thisNode.data.spouseParentNodeId = node.children.find(
-            (childNode) => childNode.id === node.data.spouseParentNodeId
-          ).data.id;
-        }
-      });
-      ancestorsRoot.each((node) => {
-        const nodeData = ancestorData.get(node.data.id);
-        const thisNode = nodeData ? nodeData.descendantNodes[0] : focusedNode;
-        const indiParent = node.children && node.children.find((child) => child.id === node.data.indiParentNodeId);
-        const spouseParent = node.children && node.children.find(
-          (child) => child.id === node.data.spouseParentNodeId
-        );
-        const nodeX = thisNode.x;
-        const nodeY = thisNode.y;
-        const nodeWidth = thisNode.data.width;
-        const nodeHeight = thisNode.data.height;
-        const indiWidth = thisNode.data.indi ? thisNode.data.indi.width : 0;
-        const spouseWidth = thisNode.data.spouse ? thisNode.data.spouse.width : 0;
-        if (indiParent) {
-          const data = ancestorData.get(indiParent.data.id);
-          const parentNode = data.descendantNodes[0];
-          const parentData = parentNode.data;
-          const spouseTreeHeight = spouseParent ? ancestorData.get(spouseParent.data.id).height + V_SPACING : 0;
-          const dx = nodeX + data.x - nodeWidth / 2 + indiWidth / 2 + (data.left ? -data.width - H_SPACING : H_SPACING);
-          const dy = nodeY + data.y - nodeHeight / 2 - data.height + (data.left ? -V_SPACING : -spouseTreeHeight - V_SPACING);
-          data.descendantNodes.forEach((node2) => {
-            node2.x += dx;
-            node2.y += dy;
-          });
-          const middleX = indiWidth / 2 - nodeWidth / 2 + parentData.width / 2 - (parentData.indi ? parentData.indi.width : parentData.spouse.width);
-          if (data.middle) {
-            parentNode.x = 0;
-          } else if (!nodeData || nodeData.middle) {
-            parentNode.x = -nodeWidth / 2 - parentData.width / 2 + indiWidth - H_SPACING / 2;
-          } else if (data.left) {
-            parentNode.x = nodeX + min([
-              nodeWidth / 2 - parentData.width / 2 - spouseWidth / 2 - H_SPACING,
-              middleX
-            ]);
-          } else {
-            parentNode.x = nodeX + max([parentData.width / 2 - nodeWidth / 2, middleX]);
-          }
-        }
-        if (spouseParent) {
-          const data = ancestorData.get(spouseParent.data.id);
-          const parentNode = data.descendantNodes[0];
-          const parentData = parentNode.data;
-          const indiTreeHeight = indiParent ? ancestorData.get(indiParent.data.id).height + V_SPACING : 0;
-          const dx = nodeX + data.x + nodeWidth / 2 - spouseWidth / 2 + (data.left ? -data.width - H_SPACING : H_SPACING);
-          const dy = nodeY + data.y - nodeHeight / 2 - data.height + (data.left ? -indiTreeHeight - V_SPACING : -V_SPACING);
-          data.descendantNodes.forEach((node2) => {
-            node2.x += dx;
-            node2.y += dy;
-          });
-          const middleX = nodeWidth / 2 - spouseWidth / 2 + parentData.width / 2 - (parentData.indi ? parentData.indi.width : parentData.spouse.width);
-          if (data.middle) {
-            parentNode.x = 0;
-          } else if (!nodeData || nodeData.middle) {
-            parentNode.x = nodeWidth / 2 + parentData.width / 2 - spouseWidth + H_SPACING / 2;
-          } else if (data.left) {
-            parentNode.x = nodeX + min([nodeWidth / 2 - parentData.width / 2, middleX]);
-          } else {
-            parentNode.x = nodeX + max([
-              parentData.width / 2 - nodeWidth / 2 + indiWidth / 2 + H_SPACING,
-              middleX
-            ]);
-          }
-        }
-      });
-      return Array.from(ancestorData.values()).map((data) => data.descendantNodes).reduce((a, b) => a.concat(b), []);
-    }
-    render() {
-      const descendantNodes = layOutDescendants(this.options);
-      const ancestorOptions = Object.assign({}, this.options, {
-        idGenerator: void 0
-      });
-      const ancestorsRoot = getAncestorsTree(ancestorOptions);
-      if (ancestorsRoot.data.indi?.expander !== void 0) {
-        descendantNodes[0].data.indi.expander = ancestorsRoot.data.indi?.expander;
-      }
-      if (ancestorsRoot.data.spouse?.expander !== void 0) {
-        descendantNodes[0].data.spouse.expander = ancestorsRoot.data.spouse?.expander;
-      }
-      const ancestorDescentants = this.layOutAncestorDescendants(
-        ancestorsRoot,
-        descendantNodes[0]
-      );
-      const nodes = descendantNodes.concat(ancestorDescentants);
-      const animationPromise = this.util.renderChart(nodes);
-      const info = getChartInfo(nodes);
-      this.util.updateSvgDimensions(info);
-      return Object.assign(info, { animationPromise });
-    }
-  };
-
-  // src/simple-api.ts
-  var DEFAULT_SVG_SELECTOR = "svg";
-  function createChartOptions(chartOptions, renderOptions, options) {
-    const data = new JsonDataProvider(chartOptions.json);
-    const indiHrefFunc = chartOptions.indiUrl ? (id2) => chartOptions.indiUrl.replace("${id}", id2) : void 0;
-    const famHrefFunc = chartOptions.famUrl ? (id2) => chartOptions.famUrl.replace("${id}", id2) : void 0;
-    if (!renderOptions.startIndi && !renderOptions.startFam) {
-      renderOptions.startIndi = chartOptions.json.indis[0].id;
-    }
-    const animate = !options.initialRender && chartOptions.animate;
-    const rendererOptions = { data };
-    if (indiHrefFunc) {
-      rendererOptions.indiHrefFunc = indiHrefFunc;
-    }
-    if (famHrefFunc) {
-      rendererOptions.famHrefFunc = famHrefFunc;
-    }
-    if (chartOptions.indiCallback) {
-      rendererOptions.indiCallback = chartOptions.indiCallback;
-    }
-    if (chartOptions.famCallback) {
-      rendererOptions.famCallback = chartOptions.famCallback;
-    }
-    if (chartOptions.horizontal !== void 0) {
-      rendererOptions.horizontal = chartOptions.horizontal;
-    }
-    if (chartOptions.colors !== void 0) {
-      rendererOptions.colors = chartOptions.colors;
-    }
-    if (animate !== void 0) {
-      rendererOptions.animate = animate;
-    }
-    if (chartOptions.locale) {
-      rendererOptions.locale = chartOptions.locale;
-    }
-    const renderer = new chartOptions.renderer(rendererOptions);
-    const resultChartOptions = {
-      data,
-      renderer,
-      svgSelector: chartOptions.svgSelector || DEFAULT_SVG_SELECTOR
-    };
-    if (renderOptions.startIndi) {
-      resultChartOptions.startIndi = renderOptions.startIndi;
-    }
-    if (renderOptions.startFam) {
-      resultChartOptions.startFam = renderOptions.startFam;
-    }
-    if (chartOptions.horizontal !== void 0) {
-      resultChartOptions.horizontal = chartOptions.horizontal;
-    }
-    if (renderOptions.baseGeneration !== void 0) {
-      resultChartOptions.baseGeneration = renderOptions.baseGeneration;
-    }
-    if (animate !== void 0) {
-      resultChartOptions.animate = animate;
-    }
-    if (chartOptions.expanders !== void 0) {
-      resultChartOptions.expanders = chartOptions.expanders;
-    }
-    return resultChartOptions;
-  }
-  var SimpleChartHandle = class {
-    constructor(options) {
-      this.options = options;
-      this.initialRender = true;
-      this.collapsedIndi = /* @__PURE__ */ new Set();
-      this.collapsedSpouse = /* @__PURE__ */ new Set();
-      this.collapsedFamily = /* @__PURE__ */ new Set();
-    }
-    render(renderOptions = {}) {
-      this.chartOptions = createChartOptions(this.options, renderOptions, {
-        initialRender: this.initialRender
-      });
-      this.chartOptions.collapsedFamily = this.collapsedFamily;
-      this.chartOptions.collapsedIndi = this.collapsedIndi;
-      this.chartOptions.collapsedSpouse = this.collapsedSpouse;
-      this.chartOptions.expanderCallback = (id2, direction) => this.expanderCallback(id2, direction, renderOptions);
-      this.initialRender = false;
-      const chart = new this.options.chartType(this.chartOptions);
-      const info = chart.render();
-      if (this.options.updateSvgSize !== false) {
-        select_default2(this.chartOptions.svgSelector).attr("width", info.size[0]).attr("height", info.size[1]);
-      }
-      return info;
-    }
-    expanderCallback(id2, direction, renderOptions) {
-      const set3 = direction === 2 /* FAMILY */ ? this.collapsedFamily : direction === 0 /* INDI */ ? this.collapsedIndi : this.collapsedSpouse;
-      if (set3.has(id2)) {
-        set3.delete(id2);
-      } else {
-        set3.add(id2);
-      }
-      this.render(renderOptions);
-    }
-    /**
-     * Updates the chart input data.
-     * This is useful when the data is dynamically loaded and a different subset
-     * of data will be displayed.
-     */
-    setData(json) {
-      this.options.json = json;
-    }
-  };
-  function createChart(options) {
-    return new SimpleChartHandle(options);
-  }
-
-  // src/simple-renderer.ts
-  var MIN_HEIGHT = 27;
-  var MIN_WIDTH = 50;
-  function getLength2(text) {
-    const g = select_default2("svg").append("g").attr("class", "simple node");
-    const x = g.append("text").attr("class", "name").text(text);
-    const w = x.node().getComputedTextLength();
-    g.remove();
-    return w;
-  }
-  function getName(indi) {
-    return [indi.getFirstName() || "", indi.getLastName() || ""].join(" ");
-  }
-  function getYears(indi) {
-    const birthDate = indi.getBirthDate();
-    const birthYear = birthDate && birthDate.date && birthDate.date.year;
-    const deathDate = indi.getDeathDate();
-    const deathYear = deathDate && deathDate.date && deathDate.date.year;
-    if (!birthYear && !deathYear) {
-      return "";
-    }
-    return `${birthYear || ""} \u2013 ${deathYear || ""}`;
-  }
-  var SimpleRenderer = class extends CompositeRenderer {
-    constructor(options) {
-      super(options);
-      this.options = options;
-    }
-    getPreferredIndiSize(id2) {
-      const indi = this.options.data.getIndi(id2);
-      const years = getYears(indi);
-      const width = Math.max(
-        getLength2(getName(indi)) + 8,
-        getLength2(years),
-        MIN_WIDTH
-      );
-      const height = years ? MIN_HEIGHT + 14 : MIN_HEIGHT;
-      return [width, height];
-    }
-    render(enter, update) {
-      const selection2 = enter.merge(update).append("g").attr("class", "simple");
-      this.renderIndi(selection2, (node) => node.indi);
-      const spouseSelection = selection2.filter((node) => !!node.data.spouse).append("g").attr(
-        "transform",
-        (node) => this.options.horizontal ? `translate(0, ${node.data.indi.height})` : `translate(${node.data.indi.width}, 0)`
-      );
-      this.renderIndi(spouseSelection, (node) => node.spouse);
-    }
-    getCss() {
-      return `
-.simple text {
-  font-family: Montserrat, verdana, arial, sans-serif;
-  font-size: 12px;
-}
-
-.simple .name {
-  font-weight: bold;
-}
-
-.simple rect {
-  fill: #fff;
-  stroke: black;
-}
-
-.link {
-  fill: none;
-  stroke: #000;
-  stroke-width: 1px;
-}
-
-.additional-marriage {
-  stroke-dasharray: 2;
-}`;
-    }
-    renderIndi(selection2, indiFunc) {
-      const group = this.options.indiHrefFunc ? selection2.append("a").attr(
-        "href",
-        (node) => this.options.indiHrefFunc(indiFunc(node.data).id)
-      ) : selection2;
-      group.append("rect").attr("width", (node) => indiFunc(node.data).width).attr("height", (node) => indiFunc(node.data).height);
-      group.append("text").attr("text-anchor", "middle").attr("class", "name").attr(
-        "transform",
-        (node) => `translate(${indiFunc(node.data).width / 2}, 17)`
-      ).text(
-        (node) => getName(this.options.data.getIndi(indiFunc(node.data).id))
-      );
-      group.append("text").attr("text-anchor", "middle").attr("class", "details").attr(
-        "transform",
-        (node) => `translate(${indiFunc(node.data).width / 2}, 33)`
-      ).text(
-        (node) => getYears(this.options.data.getIndi(indiFunc(node.data).id))
-      );
-    }
-  };
   return __toCommonJS(index_exports);
 })();
