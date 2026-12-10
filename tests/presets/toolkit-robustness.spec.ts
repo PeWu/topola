@@ -92,9 +92,13 @@ describe('Toolkit and presets: edge cases', () => {
       config: createFancyConfig({ model: graph, textMeasurer: measurer }),
     });
     chart.update({ startIndi: 'I1' });
+    // Query in two steps because jsdom 29's selector engine fails to match
+    // descendant selectors with camelCase SVG ancestor tag names.
     const stopColors = () =>
-      Array.from(document.querySelectorAll('radialGradient stop'), (stop) =>
-        stop.getAttribute('stop-color'),
+      Array.from(document.querySelectorAll('radialGradient')).flatMap((grad) =>
+        Array.from(grad.querySelectorAll('stop'), (stop) =>
+          stop.getAttribute('stop-color'),
+        ),
       );
     expect(stopColors()).toEqual(['#88ff88', '#88ff88', '#88ff88']);
 
