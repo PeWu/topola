@@ -15,10 +15,12 @@ const MONTHS_EN = new Map<number, string>([
   [12, 'Dec'],
 ]);
 
-const QUALIFIERS_I18N = new Map<string, ReadonlyMap<string, string>>([
+type QualifierSpec = string | { readonly text: string; readonly suffix: true };
+
+const QUALIFIERS_I18N = new Map<string, ReadonlyMap<string, QualifierSpec>>([
   [
     'bg',
-    new Map([
+    new Map<string, QualifierSpec>([
       ['cal', 'прибл.'],
       ['abt', 'ок.'],
       ['est', 'оц.'],
@@ -28,7 +30,7 @@ const QUALIFIERS_I18N = new Map<string, ReadonlyMap<string, string>>([
   ],
   [
     'cs',
-    new Map([
+    new Map<string, QualifierSpec>([
       ['cal', 'vypočt.'],
       ['abt', 'okolo'],
       ['est', 'odhadem'],
@@ -38,7 +40,7 @@ const QUALIFIERS_I18N = new Map<string, ReadonlyMap<string, string>>([
   ],
   [
     'de',
-    new Map([
+    new Map<string, QualifierSpec>([
       ['cal', 'errech.'],
       ['abt', 'etwa'],
       ['est', 'geschät.'],
@@ -48,7 +50,7 @@ const QUALIFIERS_I18N = new Map<string, ReadonlyMap<string, string>>([
   ],
   [
     'en',
-    new Map([
+    new Map<string, QualifierSpec>([
       ['cal', 'cal'],
       ['abt', 'abt'],
       ['est', 'est'],
@@ -57,8 +59,28 @@ const QUALIFIERS_I18N = new Map<string, ReadonlyMap<string, string>>([
     ]),
   ],
   [
+    'es',
+    new Map<string, QualifierSpec>([
+      ['cal', 'calc.'],
+      ['abt', 'aprox.'],
+      ['est', 'est.'],
+      ['before', 'antes de'],
+      ['after', 'después de'],
+    ]),
+  ],
+  [
+    'fi',
+    new Map<string, QualifierSpec>([
+      ['cal', 'lask.'],
+      ['abt', 'n.'],
+      ['est', 'arv.'],
+      ['before', 'ennen'],
+      ['after', { text: 'jälkeen', suffix: true }],
+    ]),
+  ],
+  [
     'fr',
-    new Map([
+    new Map<string, QualifierSpec>([
       ['cal', 'calc.'],
       ['abt', 'vers'],
       ['est', 'est.'],
@@ -67,8 +89,18 @@ const QUALIFIERS_I18N = new Map<string, ReadonlyMap<string, string>>([
     ]),
   ],
   [
+    'hu',
+    new Map<string, QualifierSpec>([
+      ['cal', 'szám.'],
+      ['abt', 'kb.'],
+      ['est', 'becs.'],
+      ['before', { text: 'előtt', suffix: true }],
+      ['after', { text: 'után', suffix: true }],
+    ]),
+  ],
+  [
     'it',
-    new Map([
+    new Map<string, QualifierSpec>([
       ['cal', 'calc.'],
       ['abt', 'circa il'],
       ['est', 'stim.'],
@@ -77,8 +109,18 @@ const QUALIFIERS_I18N = new Map<string, ReadonlyMap<string, string>>([
     ]),
   ],
   [
+    'nl',
+    new Map<string, QualifierSpec>([
+      ['cal', 'ber.'],
+      ['abt', 'ca.'],
+      ['est', 'gesch.'],
+      ['before', 'voor'],
+      ['after', 'na'],
+    ]),
+  ],
+  [
     'pl',
-    new Map([
+    new Map<string, QualifierSpec>([
       ['cal', 'wyl.'],
       ['abt', 'ok.'],
       ['est', 'szac.'],
@@ -87,8 +129,18 @@ const QUALIFIERS_I18N = new Map<string, ReadonlyMap<string, string>>([
     ]),
   ],
   [
+    'pt',
+    new Map<string, QualifierSpec>([
+      ['cal', 'calc.'],
+      ['abt', 'aprox.'],
+      ['est', 'est.'],
+      ['before', 'antes de'],
+      ['after', 'após'],
+    ]),
+  ],
+  [
     'ru',
-    new Map([
+    new Map<string, QualifierSpec>([
       ['cal', 'выч.'],
       ['abt', 'ок.'],
       ['est', 'оцен.'],
@@ -98,12 +150,22 @@ const QUALIFIERS_I18N = new Map<string, ReadonlyMap<string, string>>([
   ],
   [
     'sv',
-    new Map([
+    new Map<string, QualifierSpec>([
       ['cal', 'ber.'],
       ['abt', 'ung.'],
       ['est', 'uppsk.'],
       ['before', 'före'],
       ['after', 'efter'],
+    ]),
+  ],
+  [
+    'uk',
+    new Map<string, QualifierSpec>([
+      ['cal', 'обчисл.'],
+      ['abt', 'бл.'],
+      ['est', 'орієнт.'],
+      ['before', 'до'],
+      ['after', 'після'],
     ]),
   ],
 ]);
@@ -188,7 +250,7 @@ function formatDatePlainly(
     .join(' ');
 }
 
-function getQualifier(qualifier: string, locale?: string): string {
+function getQualifier(qualifier: string, locale?: string): QualifierSpec {
   const language = normalizeLanguage(locale) ?? 'en';
   const key = qualifier.toLowerCase();
   return (
@@ -196,6 +258,18 @@ function getQualifier(qualifier: string, locale?: string): string {
     QUALIFIERS_I18N.get('en')?.get(key) ??
     qualifier
   );
+}
+
+function applyQualifier(
+  qualifier: string,
+  value: string,
+  locale?: string,
+): string {
+  const spec = getQualifier(qualifier, locale);
+  if (typeof spec === 'string') {
+    return normalizeWhitespace(value ? `${spec} ${value}` : spec);
+  }
+  return normalizeWhitespace(value ? `${value} ${spec.text}` : spec.text);
 }
 
 function normalizeWhitespace(s: string): string {
@@ -285,12 +359,15 @@ export function formatDate(date: DateValue, locale?: string): string {
   const year = date.year ?? undefined;
   const qualifier = date.qualifier ?? undefined;
   const text = date.text ?? '';
-  const parts = [
-    qualifier ? getQualifier(qualifier, locale) : '',
-    formatDateOnly(day, month, year, locale),
-    text,
-  ].filter(Boolean);
-  return normalizeWhitespace(parts.join(' '));
+  const datePart = formatDateOnly(day, month, year, locale);
+  if (!text && !qualifier) {
+    return datePart;
+  }
+  const value = [datePart, text].filter(Boolean).join(' ');
+  if (!qualifier) {
+    return normalizeWhitespace(value);
+  }
+  return applyQualifier(qualifier, value, locale);
 }
 
 /** Formats a DateOrRange object (`date` or `dateRange`). */
@@ -315,10 +392,10 @@ export function formatDateOrRange(
     return normalizeWhitespace(`${from} .. ${to}`);
   }
   if (from) {
-    return normalizeWhitespace(`${getQualifier('after', locale)} ${from}`);
+    return applyQualifier('after', from, locale);
   }
   if (to) {
-    return normalizeWhitespace(`${getQualifier('before', locale)} ${to}`);
+    return applyQualifier('before', to, locale);
   }
   return '';
 }
