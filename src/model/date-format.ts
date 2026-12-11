@@ -15,7 +15,9 @@ const MONTHS_EN = new Map<number, string>([
   [12, 'Dec'],
 ]);
 
-type QualifierSpec = string | { readonly text: string; readonly suffix: true };
+type QualifierSpec =
+  | string
+  | { readonly text: string; readonly suffix?: boolean };
 
 const QUALIFIERS_I18N = new Map<string, ReadonlyMap<string, QualifierSpec>>([
   [
@@ -266,10 +268,14 @@ function applyQualifier(
   locale?: string,
 ): string {
   const spec = getQualifier(qualifier, locale);
-  if (typeof spec === 'string') {
-    return normalizeWhitespace(value ? `${spec} ${value}` : spec);
+  const text = typeof spec === 'string' ? spec : spec.text;
+  const isSuffix = typeof spec !== 'string' && Boolean(spec.suffix);
+  if (!value) {
+    return normalizeWhitespace(text);
   }
-  return normalizeWhitespace(value ? `${value} ${spec.text}` : spec.text);
+  return normalizeWhitespace(
+    isSuffix ? `${value} ${text}` : `${text} ${value}`,
+  );
 }
 
 function normalizeWhitespace(s: string): string {
