@@ -82,38 +82,117 @@ export function createModelGraph(data: ModelDataInput): ModelGraph {
   const spouseFamiliesByPerson = new Map<string, string[]>();
   const partnersByFamily = new Map<string, [string | null, string | null]>();
   const childrenByFamily = new Map<string, string[]>();
-  // The same links as sets, to look them up.
-  const spouseFamilySets = new Map<string, Set<string>>();
-  const childSets = new Map<string, Set<string>>();
+  // Lazily populated Sets for lists with > 8 entries so worst-case lookup stays O(1).
+  const LARGE_LIST_THRESHOLD = 8;
+  const largeSpouseSets = new Map<string, Set<string>>();
+  const largeChildSets = new Map<string, Set<string>>();
+
+  const listHas = (
+    ownerId: string,
+    list: readonly string[],
+    sets: Map<string, Set<string>>,
+    value: string,
+  ): boolean => {
+    if (list.length <= LARGE_LIST_THRESHOLD) {
+      return list.includes(value);
+    }
+    let set = sets.get(ownerId);
+    if (!set) {
+      set = new Set(list);
+      sets.set(ownerId, set);
+    }
+    return set.has(value);
+  };
+
+  const listAdd = (
+    ownerId: string,
+    list: string[],
+    sets: Map<string, Set<string>>,
+    value: string,
+  ): void => {
+    list.push(value);
+    const set = sets.get(ownerId);
+    if (set) set.add(value);
+  };
 
   /** Copies a list of links; a link that is listed twice counts once. */
   const uniqueLinks = (
     ids: readonly string[] | undefined,
     describe: () => string,
     ownerId: string,
-  ): Set<string> => {
-    const nonEmpty = ids?.filter((id) => Boolean(id));
-    const unique = new Set(nonEmpty);
-    if (nonEmpty && unique.size !== nonEmpty.length) {
+    sets: Map<string, Set<string>>,
+  ): string[] => {
+    if (!ids || ids.length === 0) return [];
+    const len = ids.length;
+    if (len === 1) {
+      const a = ids[0];
+      return a ? [a] : [];
+    }
+    if (len === 2) {
+      const a = ids[0];
+      const b = ids[1];
+      if (!a) return b ? [b] : [];
+      if (!b) return [a];
+      if (a === b) {
+        problems.push({
+          code: 'DUPLICATE_LINK',
+          message: `${describe()} more than once.`,
+          entityId: ownerId,
+        });
+        return [a];
+      }
+      return [a, b];
+    }
+    const out: string[] = [];
+    let hasDuplicate = false;
+    if (len <= LARGE_LIST_THRESHOLD) {
+      for (let i = 0; i < len; i++) {
+        const id = ids[i];
+        if (!id) continue;
+        if (out.includes(id)) {
+          hasDuplicate = true;
+        } else {
+          out.push(id);
+        }
+      }
+    } else {
+      const seen = new Set<string>();
+      for (let i = 0; i < len; i++) {
+        const id = ids[i];
+        if (!id) continue;
+        if (seen.has(id)) {
+          hasDuplicate = true;
+        } else {
+          seen.add(id);
+          out.push(id);
+        }
+      }
+      if (out.length > LARGE_LIST_THRESHOLD) {
+        sets.set(ownerId, seen);
+      }
+    }
+    if (hasDuplicate) {
       problems.push({
         code: 'DUPLICATE_LINK',
         message: `${describe()} more than once.`,
         entityId: ownerId,
       });
     }
-    return unique;
+    return out;
   };
 
   // Initialize from raw records
   for (const indi of personMap.values()) {
     parentFamilyByPerson.set(indi.id, indi.famc || null);
-    const fams = uniqueLinks(
-      indi.fams,
-      () => `Person "${indi.id}" lists a family in fams`,
+    spouseFamiliesByPerson.set(
       indi.id,
+      uniqueLinks(
+        indi.fams,
+        () => `Person "${indi.id}" lists a family in fams`,
+        indi.id,
+        largeSpouseSets,
+      ),
     );
-    spouseFamilySets.set(indi.id, fams);
-    spouseFamiliesByPerson.set(indi.id, [...fams]);
   }
   for (const fam of familyMap.values()) {
     const husb = fam.husb || null;
@@ -127,29 +206,29 @@ export function createModelGraph(data: ModelDataInput): ModelGraph {
       });
     }
     partnersByFamily.set(fam.id, [husb, wife]);
-    const children = uniqueLinks(
-      fam.children,
-      () => `Family "${fam.id}" lists a child`,
+    childrenByFamily.set(
       fam.id,
+      uniqueLinks(
+        fam.children,
+        () => `Family "${fam.id}" lists a child`,
+        fam.id,
+        largeChildSets,
+      ),
     );
-    childSets.set(fam.id, children);
-    childrenByFamily.set(fam.id, [...children]);
   }
 
   // Reconcile person -> family pointers
   for (const indi of personMap.values()) {
     if (indi.famc) {
       const famChildren = childrenByFamily.get(indi.famc);
-      const famChildSet = childSets.get(indi.famc);
-      if (!famChildren || !famChildSet) {
+      if (!famChildren) {
         problems.push({
           code: 'MISSING_FAMILY',
           message: `Person "${indi.id}" references missing famc "${indi.famc}".`,
           entityId: indi.famc,
         });
-      } else if (!famChildSet.has(indi.id)) {
-        famChildSet.add(indi.id);
-        famChildren.push(indi.id);
+      } else if (!listHas(indi.famc, famChildren, largeChildSets, indi.id)) {
+        listAdd(indi.famc, famChildren, largeChildSets, indi.id);
         problems.push({
           code: 'ASYMMETRIC_CHILD_LINK',
           message: `Person "${indi.id}" has famc "${indi.famc}", but family did not list them in children.`,
@@ -158,7 +237,9 @@ export function createModelGraph(data: ModelDataInput): ModelGraph {
       }
     }
 
-    for (const famId of spouseFamilySets.get(indi.id)!) {
+    const pFams = spouseFamiliesByPerson.get(indi.id)!;
+    for (let i = 0; i < pFams.length; i++) {
+      const famId = pFams[i]!;
       const partners = partnersByFamily.get(famId);
       if (!partners) {
         problems.push({
@@ -172,13 +253,18 @@ export function createModelGraph(data: ModelDataInput): ModelGraph {
         // The person takes an empty slot (a woman the second one first),
         // or else the slot of somebody who does not exist, who is reported
         // and gives way.
-        const slots: ReadonlyArray<0 | 1> = indi.sex === 'F' ? [1, 0] : [0, 1];
-        const isMissing = (slot: 0 | 1): boolean => {
-          const partnerId = partners[slot];
-          return partnerId !== null && !personMap.has(partnerId);
-        };
-        const slot =
-          slots.find((s) => partners[s] === null) ?? slots.find(isMissing);
+        const firstSlot: 0 | 1 = indi.sex === 'F' ? 1 : 0;
+        const secondSlot: 0 | 1 = firstSlot === 1 ? 0 : 1;
+        let slot: 0 | 1 | undefined;
+        if (partners[firstSlot] === null) {
+          slot = firstSlot;
+        } else if (partners[secondSlot] === null) {
+          slot = secondSlot;
+        } else if (!personMap.has(partners[firstSlot]!)) {
+          slot = firstSlot;
+        } else if (!personMap.has(partners[secondSlot]!)) {
+          slot = secondSlot;
+        }
         if (slot !== undefined) {
           const missing = partners[slot];
           if (missing !== null) {
@@ -191,11 +277,9 @@ export function createModelGraph(data: ModelDataInput): ModelGraph {
           partners[slot] = indi.id;
         } else {
           // Both slots are taken by others: the person is not a spouse here.
-          spouseFamilySets.get(indi.id)!.delete(famId);
-          spouseFamiliesByPerson.set(
-            indi.id,
-            spouseFamiliesByPerson.get(indi.id)!.filter((id) => id !== famId),
-          );
+          pFams.splice(i, 1);
+          i--;
+          largeSpouseSets.get(indi.id)?.delete(famId);
           problems.push({
             code: 'UNRESOLVED_SPOUSE_LINK',
             message: `Person "${indi.id}" has fams "${famId}", but the family already has two other partners; the link is ignored.`,
@@ -212,31 +296,34 @@ export function createModelGraph(data: ModelDataInput): ModelGraph {
     }
   }
 
+  const reconcilePartner = (famId: string, partnerId: string | null): void => {
+    if (!partnerId) return;
+    const pFams = spouseFamiliesByPerson.get(partnerId);
+    if (!pFams) {
+      problems.push({
+        code: 'MISSING_PERSON',
+        message: `Family "${famId}" references missing partner "${partnerId}".`,
+        entityId: partnerId,
+      });
+    } else if (!listHas(partnerId, pFams, largeSpouseSets, famId)) {
+      listAdd(partnerId, pFams, largeSpouseSets, famId);
+      problems.push({
+        code: 'ASYMMETRIC_SPOUSE_LINK',
+        message: `Family "${famId}" lists partner "${partnerId}", but person did not list "${famId}" in fams.`,
+        entityId: famId,
+      });
+    }
+  };
+
   // Reconcile family -> person pointers
   for (const fam of familyMap.values()) {
-    const [husb, wife] = partnersByFamily.get(fam.id)!;
-    for (const partnerId of [husb, wife]) {
-      if (!partnerId) continue;
-      const pFams = spouseFamiliesByPerson.get(partnerId);
-      const pFamSet = spouseFamilySets.get(partnerId);
-      if (!pFams || !pFamSet) {
-        problems.push({
-          code: 'MISSING_PERSON',
-          message: `Family "${fam.id}" references missing partner "${partnerId}".`,
-          entityId: partnerId,
-        });
-      } else if (!pFamSet.has(fam.id)) {
-        pFamSet.add(fam.id);
-        pFams.push(fam.id);
-        problems.push({
-          code: 'ASYMMETRIC_SPOUSE_LINK',
-          message: `Family "${fam.id}" lists partner "${partnerId}", but person did not list "${fam.id}" in fams.`,
-          entityId: fam.id,
-        });
-      }
-    }
+    const partners = partnersByFamily.get(fam.id)!;
+    reconcilePartner(fam.id, partners[0]);
+    reconcilePartner(fam.id, partners[1]);
 
-    for (const childId of childSets.get(fam.id)!) {
+    const famChildren = childrenByFamily.get(fam.id)!;
+    for (let i = 0; i < famChildren.length; i++) {
+      const childId = famChildren[i]!;
       if (!personMap.has(childId)) {
         problems.push({
           code: 'MISSING_PERSON',
