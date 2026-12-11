@@ -2,7 +2,11 @@ import { select, selectAll } from 'd3-selection';
 import { interrupt, type Transition } from 'd3-transition';
 import { toClassToken } from './class-token.js';
 import { generateChartCss } from './css-generator.js';
-import { createDefaultLinkLayer } from './default-link-layer.js';
+import {
+  createDefaultLinkLayer,
+  interruptDefaultLinks,
+  isBuiltinDefaultLinkLayer,
+} from './default-link-layer.js';
 import {
   clickFromKeyboard,
   interruptExpanders,
@@ -531,7 +535,12 @@ export function createChart<TTheme extends CoreTheme = CoreTheme>(
         interrupt(item.element);
       }
     }
-    if (linksG.firstChild) {
+    if (
+      layerGroups.links.size === 0 &&
+      (directLinkLayer === null || isBuiltinDefaultLinkLayer(directLinkLayer))
+    ) {
+      interruptDefaultLinks(linksG);
+    } else if (linksG.firstChild) {
       select(linksG)
         .selectAll<Element, unknown>('*')
         .filter(notExiting)
@@ -809,16 +818,6 @@ export function createChart<TTheme extends CoreTheme = CoreTheme>(
 
     // How far the previous update had moved things when this one began.
     const prevProgress = Number(progressProbe.getAttribute(PROGRESS_ATTRIBUTE));
-    if (shouldAnimate) {
-      progressProbe.setAttribute(PROGRESS_ATTRIBUTE, '0');
-      select(progressProbe)
-        .transition()
-        .delay(HIDE_TIME_MS)
-        .duration(MOVE_TIME_MS)
-        .attr(PROGRESS_ATTRIBUTE, 1);
-    } else {
-      progressProbe.setAttribute(PROGRESS_ATTRIBUTE, '1');
-    }
 
     // Root origin transform on g.topola-<id>
     const originTransform = `translate(${layout.origin[0]}, ${layout.origin[1]})`;
@@ -875,6 +874,7 @@ export function createChart<TTheme extends CoreTheme = CoreTheme>(
 
     // Enter & update nodes
     let enterFrag: DocumentFragment | null = null;
+    let anyResizing = false;
     const enteringNodeEls: SVGGElement[] = [];
     const moveOnlyNodeEls: SVGGElement[] = [];
     const fadeOnlyNodeEls: SVGGElement[] = [];
@@ -946,6 +946,9 @@ export function createChart<TTheme extends CoreTheme = CoreTheme>(
       // Whether the node changes its geometry in step with the rest of the
       // chart, starting from the geometry it shows.
       const resizesSmoothly = resizes && geometryChanged && shouldAnimate;
+      if (resizesSmoothly) {
+        anyResizing = true;
+      }
 
       if (sameContent && resizes) {
         if (geometryChanged || unsettled) {
@@ -1116,6 +1119,17 @@ export function createChart<TTheme extends CoreTheme = CoreTheme>(
       nodesG.appendChild(enterFrag);
     }
 
+    if (anyResizing) {
+      progressProbe.setAttribute(PROGRESS_ATTRIBUTE, '0');
+      select(progressProbe)
+        .transition()
+        .delay(HIDE_TIME_MS)
+        .duration(MOVE_TIME_MS)
+        .attr(PROGRESS_ATTRIBUTE, 1);
+    } else if (progressProbe.getAttribute(PROGRESS_ATTRIBUTE) !== '1') {
+      progressProbe.setAttribute(PROGRESS_ATTRIBUTE, '1');
+    }
+
     if (shouldAnimate) {
       const markNodeSettled = function (this: SVGGElement): void {
         const st = nodeStateByGroup.get(this);
@@ -1254,6 +1268,7 @@ export function createChart<TTheme extends CoreTheme = CoreTheme>(
       const wanted = layerTargets
         .filter(({ layer }) => layer.slot === slot && !isDefaultLinks(layer))
         .map(({ group }) => group);
+      if (wanted.length === 0) continue;
       const wantedSet = new Set<Element>(wanted);
       const present = Array.from(slotContainers[slot].children).filter(
         (child) => wantedSet.has(child),

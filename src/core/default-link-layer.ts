@@ -41,6 +41,23 @@ interface LinkGroupState {
  * predecessor without scanning or duplicating DOM nodes.
  */
 const linkGroups = new WeakMap<SVGGElement, LinkGroupState>();
+const builtinDefaultLinkLayers = new WeakSet<object>();
+
+/** Returns whether `layer` is an unmodified `createDefaultLinkLayer()` instance. */
+export function isBuiltinDefaultLinkLayer(layer: object): boolean {
+  return builtinDefaultLinkLayers.has(layer);
+}
+
+/** Interrupts active transitions on default links tracked for `group`. */
+export function interruptDefaultLinks(group: SVGGElement): void {
+  const state = linkGroups.get(group);
+  if (!state) return;
+  for (const entry of state.entries.values()) {
+    if (entry.moving || entry.fading || entry.exiting) {
+      interrupt(entry.path);
+    }
+  }
+}
 
 function getOrCreateLinkGroupState(group: SVGGElement): LinkGroupState {
   let state = linkGroups.get(group);
@@ -274,7 +291,7 @@ export function buildRowDownstreamEdgeMap(
 export function createDefaultLinkLayer<
   TTheme extends CoreTheme = CoreTheme,
 >(): Layer<TTheme> {
-  return {
+  const layer: Layer<TTheme> = {
     id: 'default-links',
     slot: 'links',
     render(ctx: LayerRenderContext<TTheme>): Promise<void> | void {
@@ -507,4 +524,6 @@ export function createDefaultLinkLayer<
       linkGroups.delete(group);
     },
   };
+  builtinDefaultLinkLayers.add(layer);
+  return layer;
 }
