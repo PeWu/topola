@@ -273,14 +273,118 @@ describe('Date formatter (topola/model)', () => {
       expect(
         formatDate({ year: 1900, qualifier: 'customQual' }, 'pl'),
       ).toBe('customQual 1900');
-      expect(formatDate({ year: 1900, qualifier: 'ABT' }, 'es')).toBe(
-        'abt 1900',
+      expect(formatDate({ year: 1900, qualifier: 'ABT' }, 'ja')).toBe(
+        'abt 1900年',
       );
-      expect(formatDate({ year: 1900, qualifier: 'CAL' }, 'nl')).toBe(
+      expect(formatDate({ year: 1900, qualifier: 'CAL' }, 'da')).toBe(
         'cal 1900',
       );
       expect(formatDate({ year: 1900, qualifier: 'EST' }, 'C')).toBe(
         'est 1900',
+      );
+    });
+
+    it('formats qualified dates in es, nl, uk, hu, pt, and fi', () => {
+      // Spanish (es)
+      expect(formatDate({ year: 1850, qualifier: 'cal' }, 'es')).toBe(
+        'calc. 1850',
+      );
+      expect(formatDate({ year: 1850, qualifier: 'ABT' }, 'es-ES')).toBe(
+        'aprox. 1850',
+      );
+      expect(formatDate({ year: 1850, qualifier: 'est' }, 'es')).toBe(
+        'est. 1850',
+      );
+      expect(formatDate({ year: 1850, qualifier: 'before' }, 'es')).toBe(
+        'antes de 1850',
+      );
+      expect(formatDate({ year: 1850, qualifier: 'after' }, 'es')).toBe(
+        'después de 1850',
+      );
+
+      // Dutch (nl)
+      expect(formatDate({ year: 1850, qualifier: 'CAL' }, 'nl-NL')).toBe(
+        'ber. 1850',
+      );
+      expect(formatDate({ year: 1850, qualifier: 'abt' }, 'nl')).toBe(
+        'ca. 1850',
+      );
+      expect(formatDate({ year: 1850, qualifier: 'est' }, 'nl')).toBe(
+        'gesch. 1850',
+      );
+      expect(formatDate({ year: 1850, qualifier: 'before' }, 'nl')).toBe(
+        'voor 1850',
+      );
+      expect(formatDate({ year: 1850, qualifier: 'after' }, 'nl')).toBe(
+        'na 1850',
+      );
+
+      // Ukrainian (uk)
+      expect(formatDate({ year: 1850, qualifier: 'cal' }, 'uk')).toBe(
+        'обчисл. 1850',
+      );
+      expect(formatDate({ year: 1850, qualifier: 'abt' }, 'uk-UA')).toBe(
+        'бл. 1850',
+      );
+      expect(formatDate({ year: 1850, qualifier: 'est' }, 'uk')).toBe(
+        'орієнт. 1850',
+      );
+      expect(formatDate({ year: 1850, qualifier: 'before' }, 'uk')).toBe(
+        'до 1850',
+      );
+      expect(formatDate({ year: 1850, qualifier: 'after' }, 'uk')).toBe(
+        'після 1850',
+      );
+
+      // Hungarian (hu) — postpositional before/after
+      expect(formatDate({ year: 1850, qualifier: 'cal' }, 'hu')).toBe(
+        'szám. 1850.',
+      );
+      expect(formatDate({ year: 1850, qualifier: 'abt' }, 'hu-HU')).toBe(
+        'kb. 1850.',
+      );
+      expect(formatDate({ year: 1850, qualifier: 'est' }, 'hu')).toBe(
+        'becs. 1850.',
+      );
+      expect(formatDate({ year: 1850, qualifier: 'before' }, 'hu')).toBe(
+        '1850. előtt',
+      );
+      expect(formatDate({ year: 1850, qualifier: 'after' }, 'hu')).toBe(
+        '1850. után',
+      );
+
+      // Portuguese (pt)
+      expect(formatDate({ year: 1850, qualifier: 'cal' }, 'pt')).toBe(
+        'calc. 1850',
+      );
+      expect(formatDate({ year: 1850, qualifier: 'abt' }, 'pt-BR')).toBe(
+        'aprox. 1850',
+      );
+      expect(formatDate({ year: 1850, qualifier: 'est' }, 'pt')).toBe(
+        'est. 1850',
+      );
+      expect(formatDate({ year: 1850, qualifier: 'before' }, 'pt')).toBe(
+        'antes de 1850',
+      );
+      expect(formatDate({ year: 1850, qualifier: 'after' }, 'pt')).toBe(
+        'após 1850',
+      );
+
+      // Finnish (fi) — prepositional before, postpositional after
+      expect(formatDate({ year: 1850, qualifier: 'cal' }, 'fi')).toBe(
+        'lask. 1850',
+      );
+      expect(formatDate({ year: 1850, qualifier: 'abt' }, 'fi-FI')).toBe(
+        'n. 1850',
+      );
+      expect(formatDate({ year: 1850, qualifier: 'est' }, 'fi')).toBe(
+        'arv. 1850',
+      );
+      expect(formatDate({ year: 1850, qualifier: 'before' }, 'fi')).toBe(
+        'ennen 1850',
+      );
+      expect(formatDate({ year: 1850, qualifier: 'after' }, 'fi')).toBe(
+        '1850 jälkeen',
       );
     });
   });
@@ -319,6 +423,45 @@ describe('Date formatter (topola/model)', () => {
           'cs',
         ),
       ).toBe('3. 5. 2018 .. 9. 6. 2019');
+    });
+
+    it('formats open-ended dateRange across es, nl, uk, hu, pt, and fi', () => {
+      expect(
+        formatDateOrRange({ dateRange: { from: { year: 1600 } } }, 'es'),
+      ).toBe('después de 1600');
+      expect(
+        formatDateOrRange({ dateRange: { to: { year: 1600 } } }, 'es'),
+      ).toBe('antes de 1600');
+      expect(
+        formatDateOrRange({ dateRange: { from: { year: 1600 } } }, 'nl'),
+      ).toBe('na 1600');
+      expect(
+        formatDateOrRange({ dateRange: { to: { year: 1600 } } }, 'nl'),
+      ).toBe('voor 1600');
+      expect(
+        formatDateOrRange({ dateRange: { from: { year: 1600 } } }, 'uk'),
+      ).toBe('після 1600');
+      expect(
+        formatDateOrRange({ dateRange: { to: { year: 1600 } } }, 'uk'),
+      ).toBe('до 1600');
+      expect(
+        formatDateOrRange({ dateRange: { from: { year: 1600 } } }, 'hu'),
+      ).toBe('1600. után');
+      expect(
+        formatDateOrRange({ dateRange: { to: { year: 1600 } } }, 'hu'),
+      ).toBe('1600. előtt');
+      expect(
+        formatDateOrRange({ dateRange: { from: { year: 1600 } } }, 'pt'),
+      ).toBe('após 1600');
+      expect(
+        formatDateOrRange({ dateRange: { to: { year: 1600 } } }, 'pt'),
+      ).toBe('antes de 1600');
+      expect(
+        formatDateOrRange({ dateRange: { from: { year: 1600 } } }, 'fi'),
+      ).toBe('1600 jälkeen');
+      expect(
+        formatDateOrRange({ dateRange: { to: { year: 1600 } } }, 'fi'),
+      ).toBe('ennen 1600');
     });
   });
 });
