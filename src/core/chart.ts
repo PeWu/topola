@@ -292,8 +292,22 @@ export function createChart<TTheme extends CoreTheme = CoreTheme>(
   let dataVersion = 0;
   let configVersion = 0;
 
+  // Active nodes currently in the chart, keyed by layout node id.
   const retainedNodes = new Map<string, RetainedNodeState>();
+  // Reverse lookup from a node's `<g>` element to its retained state, used by
+  // batched transition callbacks.
   const nodeStateByGroup = new WeakMap<SVGGElement, RetainedNodeState>();
+  // Marked person and family elements, used by delegated click and keydown
+  // handlers on `nodesG`.
+  const markedByElement = new WeakMap<
+    Element,
+    {
+      nodeId: string;
+      state: RetainedNodeState;
+      kind: 'person' | 'family';
+      entityId: string;
+    }
+  >();
   let rootTransform = '';
   let rootMoving = false;
   // Elements that have left the chart and are still fading out, mapped to
@@ -326,8 +340,56 @@ export function createChart<TTheme extends CoreTheme = CoreTheme>(
   layersBackG.setAttribute('class', 'layers-back');
   const linksG = doc.createElementNS(SVG_NS, 'g');
   linksG.setAttribute('class', 'links');
+  const handleNodesClick = (event: MouseEvent): void => {
+    let cur = event.target instanceof Element ? event.target : null;
+    while (cur && cur !== nodesG) {
+      const info = markedByElement.get(cur);
+      if (info) {
+        if (retainedNodes.get(info.nodeId) !== info.state) return;
+        const onClick =
+          info.kind === 'person'
+            ? currentConfig.onPersonClick
+            : currentConfig.onFamilyClick;
+        if (!onClick) return;
+        event.stopPropagation();
+        onClick({
+          id: info.entityId,
+          nodeId: info.nodeId,
+          generation: info.state.generation,
+          modifiers: {
+            shiftKey: event.shiftKey,
+            ctrlKey: event.ctrlKey,
+            altKey: event.altKey,
+            metaKey: event.metaKey,
+          },
+          event,
+        });
+        return;
+      }
+      cur = cur.parentElement;
+    }
+  };
+
+  const handleNodesKeydown = (event: KeyboardEvent): void => {
+    if (!currentConfig.keyboard) return;
+    const targetEl = event.target instanceof Element ? event.target : null;
+    if (!targetEl) return;
+    const info = markedByElement.get(targetEl);
+    if (!info || retainedNodes.get(info.nodeId) !== info.state) return;
+    const onClick =
+      info.kind === 'person'
+        ? currentConfig.onPersonClick
+        : currentConfig.onFamilyClick;
+    if (onClick && isActivationKey(event)) {
+      event.preventDefault();
+      clickFromKeyboard(targetEl, event);
+    }
+  };
+
   const nodesG = doc.createElementNS(SVG_NS, 'g');
   nodesG.setAttribute('class', 'nodes');
+  nodesG.addEventListener('click', handleNodesClick);
+  nodesG.addEventListener('keydown', handleNodesKeydown);
   const expandersG = doc.createElementNS(SVG_NS, 'g');
   expandersG.setAttribute('class', 'expanders');
   const layersFrontG = doc.createElementNS(SVG_NS, 'g');
@@ -986,44 +1048,11 @@ export function createChart<TTheme extends CoreTheme = CoreTheme>(
             entityId,
             restTransform: null,
           });
-          element.addEventListener('click', (event: MouseEvent) => {
-            if (retainedNodes.get(node.id) !== capturedState) return;
-            const onClick =
-              kind === 'person'
-                ? currentConfig.onPersonClick
-                : currentConfig.onFamilyClick;
-            if (!onClick) return;
-            event.stopPropagation();
-            onClick({
-              id: entityId,
-              nodeId: node.id,
-              generation: capturedState.generation,
-              modifiers: {
-                shiftKey: event.shiftKey,
-                ctrlKey: event.ctrlKey,
-                altKey: event.altKey,
-                metaKey: event.metaKey,
-              },
-              event,
-            });
-          });
-          element.addEventListener('keydown', (event: KeyboardEvent) => {
-            if (retainedNodes.get(node.id) !== capturedState) return;
-            const onClick =
-              kind === 'person'
-                ? currentConfig.onPersonClick
-                : currentConfig.onFamilyClick;
-            // Only for the element itself: a key pressed in something
-            // focusable inside it is not meant for it.
-            if (
-              currentConfig.keyboard &&
-              onClick &&
-              event.target === element &&
-              isActivationKey(event)
-            ) {
-              event.preventDefault();
-              clickFromKeyboard(element, event);
-            }
+          markedByElement.set(element, {
+            nodeId: node.id,
+            state: capturedState,
+            kind,
+            entityId,
           });
         };
         const helpers: DrawHelpers = {
@@ -1041,11 +1070,13 @@ export function createChart<TTheme extends CoreTheme = CoreTheme>(
         );
         state.contentSignature = contentSig;
 
-        for (const item of state.marked) {
-          item.restTransform = item.element.getAttribute('transform');
-          const prev = prevTransforms.get(`${item.kind}:${item.entityId}`);
-          if (item.restTransform !== null && prev !== undefined) {
-            item.element.setAttribute('transform', prev);
+        if (!resizes) {
+          for (const item of state.marked) {
+            item.restTransform = item.element.getAttribute('transform');
+            const prev = prevTransforms.get(`${item.kind}:${item.entityId}`);
+            if (item.restTransform !== null && prev !== undefined) {
+              item.element.setAttribute('transform', prev);
+            }
           }
         }
 
