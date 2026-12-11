@@ -54,7 +54,12 @@ export function createCanvasTextMeasurer(
     : document,
 ): TextMeasurer {
   const cache = new Map<string, number>();
+  // CSS font strings confirmed ready via `doc.fonts.check()` while
+  // `doc.fonts.status !== 'loading'`, avoiding tens of thousands of repeated
+  // FontFaceSet checks on large charts. Cleared on `invalidate()`.
+  const readyFonts = new Set<string>();
   let ctx2d: CanvasRenderingContext2D | null | undefined;
+  let lastCssFont = '';
 
   const getContext = (): CanvasRenderingContext2D | null => {
     if (ctx2d !== undefined) return ctx2d;
@@ -86,7 +91,10 @@ export function createCanvasTextMeasurer(
         return fallbackMeasurer.measureWidth(text, font);
       }
 
-      ctx.font = cssFont;
+      if (lastCssFont !== cssFont) {
+        ctx.font = cssFont;
+        lastCssFont = cssFont;
+      }
       const metrics = ctx.measureText(text);
       const bboxSpan =
         typeof metrics.actualBoundingBoxLeft === 'number' &&
@@ -95,13 +103,24 @@ export function createCanvasTextMeasurer(
           : 0;
       const width = Math.ceil(Math.max(metrics.width, bboxSpan));
 
-      // Only cache when web fonts are confirmed ready (or FontLoading API absent)
-      let fontReady = true;
-      if (doc?.fonts?.check) {
-        try {
-          fontReady = doc.fonts.check(cssFont, text);
-        } catch {
+      // Only cache when web fonts are confirmed ready (or FontLoading API absent).
+      // Once a font is confirmed ready and the FontFaceSet is not actively
+      // loading, skip repeated per-string `doc.fonts.check()` calls.
+      let fontReady = readyFonts.has(cssFont);
+      if (!fontReady) {
+        const fonts = doc?.fonts;
+        if (fonts?.check) {
+          try {
+            fontReady = fonts.check(cssFont, text);
+          } catch {
+            fontReady = true;
+          }
+          if (fontReady && fonts.status !== 'loading') {
+            readyFonts.add(cssFont);
+          }
+        } else {
           fontReady = true;
+          readyFonts.add(cssFont);
         }
       }
 
@@ -118,6 +137,8 @@ export function createCanvasTextMeasurer(
     },
     invalidate(): void {
       cache.clear();
+      readyFonts.clear();
+      lastCssFont = '';
     },
   };
 }

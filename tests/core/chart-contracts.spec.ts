@@ -22,7 +22,10 @@ import {
 } from '../../src/core/index.js';
 import { toClassToken } from '../../src/core/class-token.js';
 import { createModelGraph, type ModelData } from '../../src/model/index.js';
-import { createSimpleNodePlugin } from '../../src/presets/index.js';
+import {
+  createDetailedNodePlugin,
+  createSimpleNodePlugin,
+} from '../../src/presets/index.js';
 import type { TextBoxTheme } from '../../src/toolkit/index.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -1644,5 +1647,120 @@ describe('Chart contracts for plug-ins, layers and hosts', () => {
     expect(() => c5.update(OPEN)).toThrow('I3 measurement failed');
     const patched = c5.patchConfig({ theme: { linkColor: '#ff0000' } });
     expect(patched?.layout.nodes.map((n) => n.id)).toEqual(['F_PARENTS', 'F_ROOT']);
+  });
+
+  it('caches font readiness per CSS font, builds entering nodes detached with scoped clipPath ids, delegates expander clicks, and skips no-op transitions', async () => {
+    // 1. Canvas text measurer caches font readiness per cssFont when status !== 'loading'
+    //    and avoids redundant ctx.font writes and doc.fonts.check() calls.
+    let fontSets = 0;
+    let checkCalls = 0;
+    let status: FontFaceSetLoadStatus = 'loaded';
+    let fontLoaded = true;
+    const measurerDoc = {
+      createElement: () => ({
+        getContext: () => {
+          let currentFont = '';
+          return {
+            get font() {
+              return currentFont;
+            },
+            set font(v: string) {
+              fontSets++;
+              currentFont = v;
+            },
+            measureText: (text: string) => ({ width: text.length * 8 }),
+          };
+        },
+      }),
+      fonts: {
+        get status() {
+          return status;
+        },
+        check: () => {
+          checkCalls++;
+          return fontLoaded;
+        },
+      },
+    } as unknown as Document;
+
+    const cachedMeasurer = createCanvasTextMeasurer(measurerDoc);
+    const fontA = { fontFamily: 'Montserrat', fontSize: 12 };
+    cachedMeasurer.measureWidth('Alice', fontA);
+    cachedMeasurer.measureWidth('Bob', fontA);
+    cachedMeasurer.measureWidth('Charlie', fontA);
+    expect(fontSets).toBe(1);
+    expect(checkCalls).toBe(1);
+
+    // After invalidate(), readiness and ctx.font caches reset.
+    cachedMeasurer.invalidate!();
+    status = 'loading';
+    cachedMeasurer.measureWidth('Alice', fontA);
+    cachedMeasurer.measureWidth('Bob', fontA);
+    expect(fontSets).toBe(2);
+    // While loading, fonts.check is still consulted per unique string.
+    expect(checkCalls).toBe(3);
+
+    // Once status settles to 'loaded', readiness caches again.
+    status = 'loaded';
+    cachedMeasurer.measureWidth('Charlie', fontA);
+    cachedMeasurer.measureWidth('David', fontA);
+    expect(checkCalls).toBe(4);
+
+    // 2. Entering nodes are drawn detached before batch insertion and still
+    //    receive the chart scopeId for clipPath ids.
+    document.body.innerHTML = '<svg id="svg"></svg>';
+    const imgModel = createModelGraph({
+      indis: [
+        {
+          id: 'I1',
+          firstName: 'Alice',
+          images: [{ url: 'https://example.com/alice.jpg' }],
+          fams: ['F1'],
+        },
+        { id: 'I2', firstName: 'Bob', famc: 'F1' },
+      ],
+      fams: [{ id: 'F1', husb: 'I1', children: ['I2'] }],
+    });
+    const baseDetailed = createDetailedNodePlugin({ model: imgModel });
+    const connectedDuringDraw: boolean[] = [];
+    const spyingPlugin: NodePlugin<TextBoxTheme> = {
+      ...baseDetailed,
+      drawNode(group, node, ctx) {
+        connectedDuringDraw.push(group.isConnected);
+        baseDetailed.drawNode(group, node, ctx);
+      },
+    };
+    const expanderClicks: Array<{ nodeId: string; slot: Slot }> = [];
+    const chart = createChart({
+      svg: '#svg',
+      scopeId: 'batch-scope',
+      config: {
+        graph: imgModel,
+        chart: 'hourglass',
+        animate: true,
+        expanders: true,
+        nodePlugin: spyingPlugin,
+        textMeasurer: createFixedTextMeasurer(),
+        onExpanderClick: ({ nodeId, slot }) =>
+          expanderClicks.push({ nodeId, slot }),
+      },
+    });
+    chart.update({ startIndi: 'I1' });
+    expect(connectedDuringDraw).toEqual([false, false]);
+    const clipId = document.querySelector('#svg clipPath')!.getAttribute('id')!;
+    expect(clipId).toMatch(/^topola-batch-scope-clip-\d+$/);
+
+    // 3. Delegated expander click works when dispatched on an inner child (<rect>).
+    const expRect = document.querySelector('g.expander rect')!;
+    expRect.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(expanderClicks).toEqual([{ nodeId: 'F1', slot: 'children' }]);
+
+    // 4. An identical animated update skips scheduling no-op transitions and
+    //    resolves finished immediately without waiting for MOVE_TIME_MS.
+    const startedAt = Date.now();
+    await chart.update({ startIndi: 'I1' }).finished;
+    expect(Date.now() - startedAt).toBeLessThan(150);
+
+    chart.dispose();
   });
 });
