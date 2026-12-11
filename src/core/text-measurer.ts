@@ -14,6 +14,21 @@ function toCssFontString(font: FontSpec): string {
   return `${style} ${weight} ${font.fontSize}px ${font.fontFamily}`;
 }
 
+function codePointLength(text: string): number {
+  let count = 0;
+  for (let i = 0; i < text.length; i++) {
+    const code = text.charCodeAt(i);
+    if (code >= 0xd800 && code <= 0xdbff && i + 1 < text.length) {
+      const next = text.charCodeAt(i + 1);
+      if (next >= 0xdc00 && next <= 0xdfff) {
+        i++;
+      }
+    }
+    count++;
+  }
+  return count;
+}
+
 /**
  * Deterministic browser-free text measurer for unit tests and SSR environments.
  */
@@ -27,7 +42,7 @@ export function createFixedTextMeasurer(charWidthFactor = 0.6): TextMeasurer {
           ? 1.05
           : 1;
       return Math.ceil(
-        Array.from(text).length *
+        codePointLength(text) *
           font.fontSize *
           charWidthFactor *
           weightMultiplier,

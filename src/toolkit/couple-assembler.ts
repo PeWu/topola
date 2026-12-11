@@ -13,7 +13,6 @@ import {
   type StyleScheme,
   type TextMeasurer,
 } from '../core/index.js';
-import { screenSizeToAbstract } from '../core/internal.js';
 import type { BoxPlugin } from './text-box.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -173,19 +172,20 @@ export function createCoupleAssembler<TTheme extends CoreTheme = CoreTheme>(
         problems: Problem[];
       },
     ): Map<string, MeasuredNode> {
-      interface RawSubDims {
-        indi?: { along: number; across: number } | undefined;
-        spouse?: { along: number; across: number } | undefined;
-        family?: { along: number; across: number } | undefined;
-      }
-
-      const rawMap = new Map<string, RawSubDims>();
+      const nodeCount = nodes.length;
+      const isHoriz = isHorizontalDirection(ctx.direction);
+      const indiAcross = new Float64Array(nodeCount);
+      const spouseAcross = new Float64Array(nodeCount);
+      const famAlongArr = new Float64Array(nodeCount);
+      const famAcrossArr = new Float64Array(nodeCount);
+      const flags = new Uint8Array(nodeCount); // bit 0: hasIndi, bit 1: hasSpouse, bit 2: hasFam
       const maxPersonAlongPerRow = new Map<string, number>();
 
       // Pass 1: measure individual sub-boxes and collect max person `along` per rowId
-      for (const input of nodes) {
-        const sub: RawSubDims = {};
+      for (let i = 0; i < nodeCount; i++) {
+        const input = nodes[i]!;
         let nodePersonMaxAlong = 0;
+        let nodeFlags = 0;
 
         if (input.indiId !== undefined) {
           const sz = personBox.measureBox(
@@ -197,9 +197,11 @@ export function createCoupleAssembler<TTheme extends CoreTheme = CoreTheme>(
             },
             ctx,
           );
-          const abs = screenSizeToAbstract(sz.width, sz.height, ctx.direction);
-          sub.indi = abs;
-          if (abs.along > nodePersonMaxAlong) nodePersonMaxAlong = abs.along;
+          const along = isHoriz ? sz.width : sz.height;
+          const across = isHoriz ? sz.height : sz.width;
+          indiAcross[i] = across;
+          nodeFlags |= 1;
+          if (along > nodePersonMaxAlong) nodePersonMaxAlong = along;
         }
 
         if (input.spouseId !== undefined) {
@@ -212,9 +214,11 @@ export function createCoupleAssembler<TTheme extends CoreTheme = CoreTheme>(
             },
             ctx,
           );
-          const abs = screenSizeToAbstract(sz.width, sz.height, ctx.direction);
-          sub.spouse = abs;
-          if (abs.along > nodePersonMaxAlong) nodePersonMaxAlong = abs.along;
+          const along = isHoriz ? sz.width : sz.height;
+          const across = isHoriz ? sz.height : sz.width;
+          spouseAcross[i] = across;
+          nodeFlags |= 2;
+          if (along > nodePersonMaxAlong) nodePersonMaxAlong = along;
         }
 
         if (familyBox && input.familyId !== undefined) {
@@ -228,15 +232,13 @@ export function createCoupleAssembler<TTheme extends CoreTheme = CoreTheme>(
             ctx,
           );
           if (sz.width > 0 && sz.height > 0) {
-            sub.family = screenSizeToAbstract(
-              sz.width,
-              sz.height,
-              ctx.direction,
-            );
+            famAlongArr[i] = isHoriz ? sz.width : sz.height;
+            famAcrossArr[i] = isHoriz ? sz.height : sz.width;
+            nodeFlags |= 4;
           }
         }
 
-        rawMap.set(input.nodeId, sub);
+        flags[i] = nodeFlags;
         const prevRowMax = maxPersonAlongPerRow.get(input.rowId) ?? 0;
         if (nodePersonMaxAlong > prevRowMax) {
           maxPersonAlongPerRow.set(input.rowId, nodePersonMaxAlong);
@@ -245,23 +247,25 @@ export function createCoupleAssembler<TTheme extends CoreTheme = CoreTheme>(
 
       // Pass 2: assemble around seam (0, 0) using row-equalized person `alongBefore`
       const result = new Map<string, MeasuredNode>();
-      const isHoriz = isHorizontalDirection(ctx.direction);
 
-      for (const input of nodes) {
-        const sub = rawMap.get(input.nodeId)!;
-        const hasAnyPerson = Boolean(sub.indi || sub.spouse);
-        const personAlong = hasAnyPerson
-          ? (maxPersonAlongPerRow.get(input.rowId) ?? 0)
-          : 0;
-        const famAlong = sub.family?.along ?? 0;
-        const famAcross = sub.family?.across ?? 0;
-        const hasFam = famAlong > 0 && famAcross > 0;
+      for (let i = 0; i < nodeCount; i++) {
+        const input = nodes[i]!;
+        const nodeFlags = flags[i]!;
+        const hasIndi = (nodeFlags & 1) !== 0;
+        const hasSpouse = (nodeFlags & 2) !== 0;
+        const hasFam = (nodeFlags & 4) !== 0;
+        const personAlong =
+          hasIndi || hasSpouse
+            ? (maxPersonAlongPerRow.get(input.rowId) ?? 0)
+            : 0;
+        const famAlong = hasFam ? famAlongArr[i]! : 0;
+        const famAcross = hasFam ? famAcrossArr[i]! : 0;
 
         const regions: Region[] = [];
 
-        if (sub.indi && sub.spouse) {
-          const ai = sub.indi.across;
-          const as = sub.spouse.across;
+        if (hasIndi && hasSpouse) {
+          const ai = indiAcross[i]!;
+          const as = spouseAcross[i]!;
 
           let famAcrossStart = 0;
           if (hasFam) {
@@ -327,13 +331,16 @@ export function createCoupleAssembler<TTheme extends CoreTheme = CoreTheme>(
           });
         } else {
           // Single person (indi-only or spouse-only) or parentless node: centered on across = 0
-          const singlePerson = sub.indi ?? sub.spouse;
-          const singlePersonId =
-            sub.indi !== undefined ? input.indiId : input.spouseId;
-          const singleAcross = singlePerson?.across ?? 0;
+          const hasSingle = hasIndi || hasSpouse;
+          const singlePersonId = hasIndi ? input.indiId : input.spouseId;
+          const singleAcross = hasIndi
+            ? indiAcross[i]!
+            : hasSpouse
+              ? spouseAcross[i]!
+              : 0;
           const halfAcross = Math.max(singleAcross, hasFam ? famAcross : 0) / 2;
 
-          if (singlePerson && singlePersonId !== undefined) {
+          if (hasSingle && singlePersonId !== undefined) {
             regions.push({
               kind: 'person',
               id: singlePersonId,

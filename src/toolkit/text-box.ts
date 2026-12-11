@@ -165,17 +165,33 @@ export function drawBoxParts(
   group: SVGElement,
   parts: readonly BoxPart[],
 ): void {
-  for (const part of parts) {
-    const element = group.ownerDocument.createElementNS(SVG_NS, part.tag);
-    for (const attributes of [part.fixed, part.sized]) {
-      for (const [name, value] of Object.entries(attributes ?? {})) {
-        element.setAttribute(name, String(value));
+  const doc = group.ownerDocument;
+  for (let i = 0; i < parts.length; i++) {
+    const part = parts[i]!;
+    const element = doc.createElementNS(SVG_NS, part.tag);
+    const fixed = part.fixed;
+    if (fixed) {
+      for (const name in fixed) {
+        if (Object.hasOwn(fixed, name)) {
+          element.setAttribute(name, String(fixed[name]));
+        }
+      }
+    }
+    const sized = part.sized;
+    if (sized) {
+      for (const name in sized) {
+        if (Object.hasOwn(sized, name)) {
+          element.setAttribute(name, String(sized[name]));
+        }
       }
     }
     if (part.text !== undefined) {
       element.textContent = part.text;
     }
-    drawBoxParts(element, part.children ?? []);
+    const children = part.children;
+    if (children && children.length > 0) {
+      drawBoxParts(element, children);
+    }
     group.appendChild(element);
   }
 }
@@ -402,7 +418,19 @@ export function createTextBox<
     suppressWhenEmpty = false,
   } = options;
 
-  const mergeBoxTheme = (theme: TTheme): TextBoxTheme => {
+  interface MergedBoxTheme extends TextBoxTheme {
+    roleFonts: Record<string, FontSpec>;
+    roleClasses: Record<string, string>;
+    fallbackFont: FontSpec;
+  }
+
+  const themeCache = new WeakMap<object, MergedBoxTheme>();
+
+  const mergeBoxTheme = (theme: TTheme): MergedBoxTheme => {
+    if (theme && typeof theme === 'object') {
+      const cached = themeCache.get(theme);
+      if (cached) return cached;
+    }
     const partial = theme as Partial<TextBoxTheme>;
     const merged = assignDefined(
       assignDefined(
@@ -410,7 +438,7 @@ export function createTextBox<
         defaultTheme as Partial<TextBoxTheme>,
       ),
       partial,
-    );
+    ) as MergedBoxTheme;
     const padding = assignDefined({ ...defaultTheme.padding }, partial.padding);
     for (const side of ['top', 'right', 'bottom', 'left'] as const) {
       if (!Number.isFinite(padding[side])) {
@@ -480,6 +508,20 @@ export function createTextBox<
         merged[key] = defaultTheme[key];
       }
     }
+    const roleFonts: Record<string, FontSpec> = Object.create(null);
+    const roleClasses: Record<string, string> = Object.create(null);
+    for (const key in roles) {
+      if (Object.hasOwn(roles, key)) {
+        roleFonts[key] = toFontSpec(merged.fontFamily, roles[key]!);
+        roleClasses[key] = toClassToken(key);
+      }
+    }
+    merged.roleFonts = roleFonts;
+    merged.roleClasses = roleClasses;
+    merged.fallbackFont = toFontSpec(merged.fontFamily, FALLBACK_ROLE);
+    if (theme && typeof theme === 'object') {
+      themeCache.set(theme, merged);
+    }
     return merged;
   };
 
@@ -489,23 +531,23 @@ export function createTextBox<
     width: number,
     height: number,
     rawTheme: TTheme,
-  ): BoxPart[] => {
-    if (width <= 0 || height <= 0) return [];
+  ): { parts: BoxPart[]; hasImage: boolean } => {
+    if (width <= 0 || height <= 0) return { parts: [], hasImage: false };
     const t = mergeBoxTheme(rawTheme);
     const box = contentFn(item) ?? {};
-    const lines = box.lines ?? [];
-    const symbolLines = box.symbolLines ?? [];
-    const activeBadges = (box.badges ?? []).filter((b) => b.text.length > 0);
+    const lines = box.lines;
+    const symbolLines = box.symbolLines;
+    const badges = box.badges;
     const safeImage = isSafeImageUrl(box.imageUrl);
     const hasImage = Boolean(safeImage && t.imageWidth > 0);
     const textAreaWidth = hasImage ? Math.max(0, width - t.imageWidth) : width;
     const corners =
-      t.cornerRadius > 0 ? { rx: t.cornerRadius, ry: t.cornerRadius } : {};
+      t.cornerRadius > 0 ? { rx: t.cornerRadius, ry: t.cornerRadius } : undefined;
 
     const parts: BoxPart[] = [];
     const rect = (cls: string): BoxPart => ({
       tag: 'rect',
-      fixed: { class: cls, ...corners },
+      fixed: corners ? { class: cls, ...corners } : { class: cls },
       sized: { width, height },
     });
 
@@ -516,83 +558,104 @@ export function createTextBox<
 
     // 3. Text lines
     let cursorY = t.padding.top;
-    for (const line of lines) {
-      const spec = resolveRole(t.roles, line.role);
-      const baselineY = cursorY + Math.round(spec.lineHeight * 0.78);
-      cursorY += spec.lineHeight;
-      if (!line.text) continue;
+    if (lines) {
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i]!;
+        const spec = Object.hasOwn(t.roles, line.role)
+          ? t.roles[line.role]!
+          : FALLBACK_ROLE;
+        const baselineY = cursorY + Math.round(spec.lineHeight * 0.78);
+        cursorY += spec.lineHeight;
+        if (!line.text) continue;
 
-      const align = spec.align ?? 'start';
-      const anchor: Record<string, string> = {};
-      let tx = t.padding.left;
-      if (align === 'center') {
-        anchor['text-anchor'] = 'middle';
-        tx = textAreaWidth / 2;
-      } else if (align === 'end') {
-        anchor['text-anchor'] = 'end';
-        tx = textAreaWidth - t.padding.right;
+        const align = spec.align ?? 'start';
+        const roleCls =
+          t.roleClasses[line.role] ?? (toClassToken(line.role) || 'text');
+        const cls = roleCls || 'text';
+        let tx = t.padding.left;
+        let fixed: Record<string, string>;
+        if (align === 'center') {
+          fixed = { class: cls, 'text-anchor': 'middle' };
+          tx = textAreaWidth / 2;
+        } else if (align === 'end') {
+          fixed = { class: cls, 'text-anchor': 'end' };
+          tx = textAreaWidth - t.padding.right;
+        } else {
+          fixed = { class: cls };
+        }
+        parts.push({
+          tag: 'text',
+          fixed,
+          sized: { transform: `translate(${tx}, ${baselineY})` },
+          text: line.text,
+        });
       }
-      parts.push({
-        tag: 'text',
-        fixed: { class: toClassToken(line.role) || 'text', ...anchor },
-        sized: { transform: `translate(${tx}, ${baselineY})` },
-        text: line.text,
-      });
     }
 
     // 4. Symbol + detail lines (e.g. * birth, + death, ⚭ marriage)
-    for (const sLine of symbolLines) {
-      const spec = resolveRole(t.roles, sLine.role);
-      const baselineY = cursorY + Math.round(spec.lineHeight * 0.78);
-      cursorY += spec.lineHeight;
-      const roleCls = toClassToken(sLine.role) || 'details';
+    if (symbolLines) {
+      const symX = t.padding.left + Math.round(t.symbolColumnWidth * 0.36);
+      const txtX = t.padding.left + t.symbolColumnWidth - 3;
+      for (let i = 0; i < symbolLines.length; i++) {
+        const sLine = symbolLines[i]!;
+        const spec = Object.hasOwn(t.roles, sLine.role)
+          ? t.roles[sLine.role]!
+          : FALLBACK_ROLE;
+        const baselineY = cursorY + Math.round(spec.lineHeight * 0.78);
+        cursorY += spec.lineHeight;
+        const roleCls =
+          (t.roleClasses[sLine.role] ?? toClassToken(sLine.role)) || 'details';
 
-      if (sLine.symbol) {
-        const symX = t.padding.left + Math.round(t.symbolColumnWidth * 0.36);
-        parts.push({
-          tag: 'text',
-          fixed: {
-            class: roleCls,
-            'text-anchor': 'middle',
-            transform: `translate(${symX}, ${baselineY})`,
-          },
-          text: sLine.symbol,
-        });
-      }
+        if (sLine.symbol) {
+          parts.push({
+            tag: 'text',
+            fixed: {
+              class: roleCls,
+              'text-anchor': 'middle',
+              transform: `translate(${symX}, ${baselineY})`,
+            },
+            text: sLine.symbol,
+          });
+        }
 
-      if (sLine.text) {
-        const txtX = t.padding.left + t.symbolColumnWidth - 3;
-        parts.push({
-          tag: 'text',
-          fixed: {
-            class: roleCls,
-            transform: `translate(${txtX}, ${baselineY})`,
-          },
-          text: sLine.text,
-        });
+        if (sLine.text) {
+          parts.push({
+            tag: 'text',
+            fixed: {
+              class: roleCls,
+              transform: `translate(${txtX}, ${baselineY})`,
+            },
+            text: sLine.text,
+          });
+        }
       }
     }
 
     // 5. Bottom-corner badges (e.g. id on bottom-left, sex symbol on bottom-right)
-    const badgeY = height - Math.max(4, t.padding.bottom - 1);
-    for (const badge of activeBadges) {
-      const cls = toClassToken(badge.role) || 'badge';
-      if (badge.position === 'right') {
-        const rx = textAreaWidth - Math.max(5, t.padding.right);
-        parts.push({
-          tag: 'text',
-          fixed: { class: cls, 'text-anchor': 'end' },
-          sized: { transform: `translate(${rx}, ${badgeY})` },
-          text: badge.text,
-        });
-      } else {
-        const lx = Math.max(8, t.padding.left + 4);
-        parts.push({
-          tag: 'text',
-          fixed: { class: cls },
-          sized: { transform: `translate(${lx}, ${badgeY})` },
-          text: badge.text,
-        });
+    if (badges && badges.length > 0) {
+      const badgeY = height - Math.max(4, t.padding.bottom - 1);
+      const rx = textAreaWidth - Math.max(5, t.padding.right);
+      const lx = Math.max(8, t.padding.left + 4);
+      for (let i = 0; i < badges.length; i++) {
+        const badge = badges[i]!;
+        if (badge.text.length === 0) continue;
+        const cls =
+          (t.roleClasses[badge.role] ?? toClassToken(badge.role)) || 'badge';
+        if (badge.position === 'right') {
+          parts.push({
+            tag: 'text',
+            fixed: { class: cls, 'text-anchor': 'end' },
+            sized: { transform: `translate(${rx}, ${badgeY})` },
+            text: badge.text,
+          });
+        } else {
+          parts.push({
+            tag: 'text',
+            fixed: { class: cls },
+            sized: { transform: `translate(${lx}, ${badgeY})` },
+            text: badge.text,
+          });
+        }
       }
     }
 
@@ -603,7 +666,7 @@ export function createTextBox<
         children: [
           {
             tag: 'rect',
-            fixed: { y: 0, ...corners },
+            fixed: corners ? { y: 0, ...corners } : { y: 0 },
             sized: { x: -textAreaWidth, width, height },
           },
         ],
@@ -622,7 +685,7 @@ export function createTextBox<
 
     // 7. Border frame on top
     parts.push(rect(BOX_PART_CLASSES.frame));
-    return parts;
+    return { parts, hasImage };
   };
 
   const drawBox = (
@@ -632,17 +695,28 @@ export function createTextBox<
     height: number,
     ctx: BoxDrawContext<TTheme>,
   ): void => {
-    drawBoxParts(group, boxParts(item, width, height, ctx.theme));
+    const { parts, hasImage } = boxParts(item, width, height, ctx.theme);
+    drawBoxParts(group, parts);
 
     // The portrait is clipped by a <clipPath> with an id of its own.
-    const children = Array.from(group.children);
-    const clipPath = children.find((child) => child.tagName === 'clipPath');
-    const image = children.find((child) => child.tagName === 'image');
-    if (clipPath && image) {
-      const rootCls = resolveClipScopePrefix(group, ctx.instanceScopeId);
-      const clipId = `${rootCls}-clip-${nextClipCounter++}`;
-      clipPath.setAttribute('id', clipId);
-      image.setAttribute('clip-path', `url(#${clipId})`);
+    if (hasImage) {
+      let clipPath: Element | undefined;
+      let image: Element | undefined;
+      for (
+        let child = group.lastElementChild;
+        child !== null;
+        child = child.previousElementSibling
+      ) {
+        if (!image && child.tagName === 'image') image = child;
+        else if (!clipPath && child.tagName === 'clipPath') clipPath = child;
+        if (clipPath && image) break;
+      }
+      if (clipPath && image) {
+        const rootCls = resolveClipScopePrefix(group, ctx.instanceScopeId);
+        const clipId = `${rootCls}-clip-${nextClipCounter++}`;
+        clipPath.setAttribute('id', clipId);
+        image.setAttribute('clip-path', `url(#${clipId})`);
+      }
     }
   };
 
@@ -709,82 +783,115 @@ export function createTextBox<
           : { width: t.minWidth, height: t.minHeight };
       }
 
-      const lines = box.lines ?? [];
-      const symbolLines = box.symbolLines ?? [];
-      const activeBadges = (box.badges ?? []).filter((b) => b.text.length > 0);
+      const lines = box.lines;
+      const symbolLines = box.symbolLines;
+      const badges = box.badges;
       const safeImage = isSafeImageUrl(box.imageUrl);
 
-      // Lines without text show nothing.
-      if (
-        suppressWhenEmpty &&
-        !lines.some((line) => line.text) &&
-        !symbolLines.some((line) => line.symbol || line.text) &&
-        activeBadges.length === 0 &&
-        !safeImage
-      ) {
-        return { width: 0, height: 0 };
+      if (suppressWhenEmpty) {
+        let hasContent = Boolean(safeImage);
+        if (!hasContent && lines) {
+          for (let i = 0; i < lines.length; i++) {
+            if (lines[i]!.text) {
+              hasContent = true;
+              break;
+            }
+          }
+        }
+        if (!hasContent && symbolLines) {
+          for (let i = 0; i < symbolLines.length; i++) {
+            const s = symbolLines[i]!;
+            if (s.symbol || s.text) {
+              hasContent = true;
+              break;
+            }
+          }
+        }
+        if (!hasContent && badges) {
+          for (let i = 0; i < badges.length; i++) {
+            if (badges[i]!.text.length > 0) {
+              hasContent = true;
+              break;
+            }
+          }
+        }
+        if (!hasContent) {
+          return { width: 0, height: 0 };
+        }
       }
 
-      const reportedRoles = new Set<string>();
+      const roles = t.roles;
+      const roleFonts = t.roleFonts;
+      const fallbackFont = t.fallbackFont;
+      let reportedRoles: Set<string> | undefined;
+
       const hPad = t.padding.left + t.padding.right;
+      const measurer = ctx.measurer;
 
       let maxTextWidth = 0;
       let totalLinesHeight = 0;
 
-      for (const line of lines) {
-        const spec = resolveRole(
-          t.roles,
-          line.role,
-          ctx.problems,
-          reportedRoles,
-        );
-        const w =
-          (line.text
-            ? ctx.measurer.measureWidth(
-                line.text,
-                toFontSpec(t.fontFamily, spec),
-              )
-            : 0) + hPad;
-        if (w > maxTextWidth) maxTextWidth = w;
-        totalLinesHeight += spec.lineHeight;
+      if (lines) {
+        for (let i = 0; i < lines.length; i++) {
+          const line = lines[i]!;
+          const role = line.role;
+          let spec = roles[role];
+          let font: FontSpec;
+          if (spec !== undefined && Object.hasOwn(roles, role)) {
+            font = roleFonts[role]!;
+          } else {
+            if (!reportedRoles) reportedRoles = new Set<string>();
+            spec = resolveRole(roles, role, ctx.problems, reportedRoles);
+            font = fallbackFont;
+          }
+          const w =
+            (line.text ? measurer.measureWidth(line.text, font) : 0) + hPad;
+          if (w > maxTextWidth) maxTextWidth = w;
+          totalLinesHeight += spec.lineHeight;
+        }
       }
 
-      for (const sLine of symbolLines) {
-        const spec = resolveRole(
-          t.roles,
-          sLine.role,
-          ctx.problems,
-          reportedRoles,
-        );
-        const w =
-          (sLine.text
-            ? ctx.measurer.measureWidth(
-                sLine.text,
-                toFontSpec(t.fontFamily, spec),
-              )
-            : 0) +
-          t.padding.left +
-          t.symbolColumnWidth +
-          t.padding.right;
-        if (w > maxTextWidth) maxTextWidth = w;
-        totalLinesHeight += spec.lineHeight;
+      if (symbolLines && symbolLines.length > 0) {
+        const symPad = t.padding.left + t.symbolColumnWidth + t.padding.right;
+        for (let i = 0; i < symbolLines.length; i++) {
+          const sLine = symbolLines[i]!;
+          const role = sLine.role;
+          let spec = roles[role];
+          let font: FontSpec;
+          if (spec !== undefined && Object.hasOwn(roles, role)) {
+            font = roleFonts[role]!;
+          } else {
+            if (!reportedRoles) reportedRoles = new Set<string>();
+            spec = resolveRole(roles, role, ctx.problems, reportedRoles);
+            font = fallbackFont;
+          }
+          const w =
+            (sLine.text ? measurer.measureWidth(sLine.text, font) : 0) + symPad;
+          if (w > maxTextWidth) maxTextWidth = w;
+          totalLinesHeight += spec.lineHeight;
+        }
       }
 
-      if (activeBadges.length > 0) {
+      if (badges && badges.length > 0) {
         let leftW = 0;
         let rightW = 0;
         let badgeRowH = 0;
-        for (const badge of activeBadges) {
-          const spec = resolveRole(
-            t.roles,
-            badge.role,
-            ctx.problems,
-            reportedRoles,
-          );
-          const bw = ctx.measurer.measureWidth(
-            badge.text,
-            toFontSpec(t.fontFamily, spec),
-          );
+        let hasActiveBadge = false;
+        for (let i = 0; i < badges.length; i++) {
+          const badge = badges[i]!;
+          if (badge.text.length === 0) continue;
+          hasActiveBadge = true;
+          const role = badge.role;
+          let spec = roles[role];
+          let font: FontSpec;
+          if (spec !== undefined && Object.hasOwn(roles, role)) {
+            font = roleFonts[role]!;
+          } else {
+            if (!reportedRoles) reportedRoles = new Set<string>();
+            spec = resolveRole(roles, role, ctx.problems, reportedRoles);
+            font = fallbackFont;
+          }
+          const bw = measurer.measureWidth(badge.text, font);
           if (badge.position === 'left') {
             leftW += bw;
           } else {
@@ -792,14 +899,16 @@ export function createTextBox<
           }
           if (spec.lineHeight > badgeRowH) badgeRowH = spec.lineHeight;
         }
-        const badgeOuterPad =
-          Math.max(8, t.padding.left + 4) + Math.max(5, t.padding.right);
-        // The gap follows a left badge, also when no right badge comes
-        // after it.
-        const badgeW =
-          leftW + rightW + (leftW > 0 ? t.badgeGap : 0) + badgeOuterPad;
-        if (badgeW > maxTextWidth) maxTextWidth = badgeW;
-        totalLinesHeight += badgeRowH;
+        if (hasActiveBadge) {
+          const badgeOuterPad =
+            Math.max(8, t.padding.left + 4) + Math.max(5, t.padding.right);
+          // The gap follows a left badge, also when no right badge comes
+          // after it.
+          const badgeW =
+            leftW + rightW + (leftW > 0 ? t.badgeGap : 0) + badgeOuterPad;
+          if (badgeW > maxTextWidth) maxTextWidth = badgeW;
+          totalLinesHeight += badgeRowH;
+        }
       }
 
       const textColWidth = Math.max(t.minWidth, maxTextWidth);
@@ -827,7 +936,7 @@ export function createTextBox<
       height: number,
       ctx: BoxResizeContext<TTheme>,
     ): void {
-      const parts = boxParts(item, width, height, ctx.theme);
+      const { parts } = boxParts(item, width, height, ctx.theme);
       if (!resizeBoxParts(group, parts, ctx.animation)) {
         // Not what this box has drawn (e.g. drawn at no size): start over.
         while (group.firstChild) {
