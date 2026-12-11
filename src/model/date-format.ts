@@ -243,13 +243,18 @@ function formatDatePlainly(
   month?: number,
   year?: number,
 ): string {
-  return [
-    day !== undefined ? String(day) : '',
-    month !== undefined ? getShortMonth(month) : '',
-    year !== undefined ? String(year) : '',
-  ]
-    .filter(Boolean)
-    .join(' ');
+  if (day !== undefined) {
+    if (month !== undefined) {
+      const m = getShortMonth(month);
+      return year !== undefined ? `${day} ${m} ${year}` : `${day} ${m}`;
+    }
+    return year !== undefined ? `${day} ${year}` : String(day);
+  }
+  if (month !== undefined) {
+    const m = getShortMonth(month);
+    return year !== undefined ? `${m} ${year}` : m;
+  }
+  return year !== undefined ? String(year) : '';
 }
 
 function getQualifier(qualifier: string, locale?: string): QualifierSpec {

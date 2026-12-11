@@ -79,152 +79,204 @@ export function computeConfidenceMap(
   }
   const graph = toModelGraph(input);
 
-  // Collect all person IDs known to graph; if raw ModelData was passed, iterate indis directly,
-  // else discover via graph if ModelGraph was passed.
-  const allPersonIds = new Set<string>();
-  const knownFamilyIds = new Set<string>();
-  if (!isModelGraph(input)) {
-    for (const indi of input.indis) {
-      if (indi?.id) allPersonIds.add(indi.id);
+  const personIds: string[] = [];
+  const personIndex = new Map<string, number>();
+  const familyIds: string[] = [];
+  const familyNumbers = new Map<string, number>();
+
+  const getOrAddFamily = (familyId: string): number => {
+    let family = familyNumbers.get(familyId);
+    if (family === undefined) {
+      family = familyIds.length;
+      familyNumbers.set(familyId, family);
+      familyIds.push(familyId);
     }
-    for (const fam of input.fams) {
-      if (fam?.id && graph.hasFamily(fam.id)) knownFamilyIds.add(fam.id);
+    return family;
+  };
+
+  if (!isModelGraph(input)) {
+    for (let i = 0; i < input.indis.length; i++) {
+      const id = input.indis[i]?.id;
+      if (id && !personIndex.has(id)) {
+        personIndex.set(id, personIds.length);
+        personIds.push(id);
+      }
+    }
+    for (let i = 0; i < input.fams.length; i++) {
+      const id = input.fams[i]?.id;
+      if (id && !familyNumbers.has(id) && graph.hasFamily(id)) {
+        getOrAddFamily(id);
+      }
     }
   } else {
     // Seed from startIndiId + traverse reconciled graph components
     const queue: string[] = [];
     let anyRated = false;
     if (graph.hasPerson(startIndiId)) {
-      allPersonIds.add(startIndiId);
+      personIndex.set(startIndiId, 0);
+      personIds.push(startIndiId);
       queue.push(startIndiId);
       anyRated = isRated(graph.getPerson(startIndiId));
     }
     /** Adds a person that has not been seen yet. */
     const visitPerson = (p: string | null): void => {
-      if (p && !allPersonIds.has(p) && graph.hasPerson(p)) {
-        allPersonIds.add(p);
+      if (p && !personIndex.has(p) && graph.hasPerson(p)) {
+        personIndex.set(p, personIds.length);
+        personIds.push(p);
         queue.push(p);
-        anyRated ||= isRated(graph.getPerson(p));
+        if (!anyRated) {
+          anyRated = isRated(graph.getPerson(p));
+        }
       }
     };
     /** Adds the members of a family that have not been seen yet. */
     const visitFamily = (familyId: string | null): void => {
       if (
         !familyId ||
-        knownFamilyIds.has(familyId) ||
+        familyNumbers.has(familyId) ||
         !graph.hasFamily(familyId)
       ) {
         return;
       }
-      knownFamilyIds.add(familyId);
-      const [h, w] = graph.getFamilyPartners(familyId);
-      visitPerson(h);
-      visitPerson(w);
-      for (const child of graph.getFamilyChildren(familyId)) {
-        visitPerson(child);
+      getOrAddFamily(familyId);
+      const partners = graph.getFamilyPartners(familyId);
+      visitPerson(partners[0]);
+      visitPerson(partners[1]);
+      const children = graph.getFamilyChildren(familyId);
+      for (let i = 0; i < children.length; i++) {
+        visitPerson(children[i]!);
       }
     };
     while (queue.length > 0) {
       const pid = queue.pop()!;
       visitFamily(graph.getPersonParentFamily(pid));
-      for (const sf of graph.getPersonSpouseFamilies(pid)) {
-        visitFamily(sf);
+      const spouseFams = graph.getPersonSpouseFamilies(pid);
+      for (let i = 0; i < spouseFams.length; i++) {
+        visitFamily(spouseFams[i]!);
       }
     }
     if (!anyRated) {
       // Nobody the start person is related to is rated: everybody is
       // certain, also from the point of view of any of them.
       if (unrated) {
-        for (const pid of allPersonIds) unrated.add(pid);
+        for (let i = 0; i < personIds.length; i++) unrated.add(personIds[i]!);
       }
       return new Map();
     }
   }
 
-  // The search works on numbers: person n is the n-th id of `allPersonIds`,
-  // families are numbered as they come up. Links come from both sides so
+  // The search works on numbers: person n is the n-th id of `personIds`,
+  // families are numbered in `familyNumbers`. Links come from both sides so
   // that adopted / multi-family children (listed in `getFamilyChildren` of
   // a second family while `getPersonParentFamily` points at the first) and
   // one-sided links of custom graphs carry confidence too.
-  const personIds = [...allPersonIds];
-  const personIndex = new Map<string, number>();
-  for (let n = 0; n < personIds.length; n++) {
-    personIndex.set(personIds[n]!, n);
-  }
-  const familyNumbers = new Map<string, number>();
+  const personCount = personIds.length;
   const linkPerson: number[] = [];
   const linkFamily: number[] = [];
   const linkWeight: number[] = [];
   /** The links of every person. */
-  const personLinks: number[][] = Array.from(
-    { length: personIds.length },
-    () => [],
-  );
+  const personLinks: number[][] = new Array(personCount);
+  for (let n = 0; n < personCount; n++) {
+    personLinks[n] = [];
+  }
   /** The links of every family. */
-  const familyLinks: number[][] = [];
-  const addLink = (person: number, familyId: string, weight: number): void => {
-    let family = familyNumbers.get(familyId);
-    if (family === undefined) {
-      family = familyLinks.length;
-      familyNumbers.set(familyId, family);
-      familyLinks.push([]);
-    }
+  const familyLinks: number[][] = new Array(familyIds.length);
+  for (let f = 0; f < familyIds.length; f++) {
+    familyLinks[f] = [];
+  }
+  const addLink = (person: number, family: number, weight: number): void => {
     const idx = linkPerson.length;
     personLinks[person]!.push(idx);
-    familyLinks[family]!.push(idx);
+    let fl = familyLinks[family];
+    if (!fl) {
+      fl = [];
+      familyLinks[family] = fl;
+    }
+    fl.push(idx);
     linkPerson.push(person);
     linkFamily.push(family);
     linkWeight.push(weight);
   };
-  const parentWeight = (pid: string): number => {
-    const person = graph.getPerson(pid);
-    return (
-      toLevel(person?.parentLinkConfidence) ??
-      toLevel(person?.confidence) ??
-      UNLIMITED
-    );
-  };
+  const ownConfidence = new Int8Array(personCount);
+  const parentConfidence = new Int8Array(personCount);
   let startPerson = -1;
-  for (let n = 0; n < personIds.length; n++) {
+  for (let n = 0; n < personCount; n++) {
     const pid = personIds[n]!;
     if (pid === startIndiId) startPerson = n;
+    const person = graph.getPerson(pid);
+    const own = toLevel(person?.confidence) ?? UNLIMITED;
+    const pWeight = toLevel(person?.parentLinkConfidence) ?? own;
+    ownConfidence[n] = own;
+    parentConfidence[n] = pWeight;
+
     const famc = graph.getPersonParentFamily(pid);
-    if (famc && graph.hasFamily(famc)) {
-      knownFamilyIds.add(famc);
-      addLink(n, famc, parentWeight(pid));
+    if (famc) {
+      let famIdx = familyNumbers.get(famc);
+      if (famIdx === undefined && graph.hasFamily(famc)) {
+        famIdx = getOrAddFamily(famc);
+      }
+      if (famIdx !== undefined) {
+        addLink(n, famIdx, pWeight);
+      }
     }
-    for (const famsId of graph.getPersonSpouseFamilies(pid)) {
-      if (graph.hasFamily(famsId)) {
-        knownFamilyIds.add(famsId);
-        addLink(n, famsId, UNLIMITED);
+    const spouseFams = graph.getPersonSpouseFamilies(pid);
+    for (let i = 0; i < spouseFams.length; i++) {
+      const famsId = spouseFams[i]!;
+      let famIdx = familyNumbers.get(famsId);
+      if (famIdx === undefined && graph.hasFamily(famsId)) {
+        famIdx = getOrAddFamily(famsId);
+      }
+      if (famIdx !== undefined) {
+        addLink(n, famIdx, UNLIMITED);
       }
     }
   }
-  for (const fid of knownFamilyIds) {
-    for (const partnerId of graph.getFamilyPartners(fid)) {
+  for (let famIdx = 0; famIdx < familyIds.length; famIdx++) {
+    const fid = familyIds[famIdx]!;
+    const partners = graph.getFamilyPartners(fid);
+    for (let p = 0; p < 2; p++) {
+      const partnerId = partners[p];
       if (!partnerId) continue;
       const pIdx = personIndex.get(partnerId);
       if (
         pIdx !== undefined &&
         !graph.getPersonSpouseFamilies(partnerId).includes(fid)
       ) {
-        addLink(pIdx, fid, UNLIMITED);
+        addLink(pIdx, famIdx, UNLIMITED);
       }
     }
-    const seenChildren = new Set<string>();
-    for (const childId of graph.getFamilyChildren(fid)) {
-      if (seenChildren.has(childId)) continue;
-      seenChildren.add(childId);
+    const children = graph.getFamilyChildren(fid);
+    const childLen = children.length;
+    if (childLen === 0) continue;
+    let seenChildren: Set<string> | undefined;
+    for (let i = 0; i < childLen; i++) {
+      const childId = children[i]!;
+      if (childLen > 1) {
+        if (childLen <= 8) {
+          let dup = false;
+          for (let j = 0; j < i; j++) {
+            if (children[j] === childId) {
+              dup = true;
+              break;
+            }
+          }
+          if (dup) continue;
+        } else {
+          if (!seenChildren) seenChildren = new Set<string>();
+          if (seenChildren.has(childId)) continue;
+          seenChildren.add(childId);
+        }
+      }
       const cIdx = personIndex.get(childId);
       if (cIdx !== undefined && graph.getPersonParentFamily(childId) !== fid) {
-        addLink(cIdx, fid, parentWeight(childId));
+        addLink(cIdx, famIdx, parentConfidence[cIdx]!);
       }
     }
   }
 
   // Bucketed widest-path search (levels 4 down to 0). -1 stands for "not
   // reached"; a bucket holds people as n and families as -n - 1.
-  const bestPerson = new Int8Array(personIds.length).fill(-1);
+  const bestPerson = new Int8Array(personCount).fill(-1);
   const bestFamily = new Int8Array(familyLinks.length).fill(-1);
   const buckets: number[][] = [[], [], [], [], []];
   if (startPerson !== -1) {
@@ -238,9 +290,12 @@ export function computeConfidenceMap(
       const node = bucket.pop()!;
       if (node >= 0) {
         if (bestPerson[node] !== level) continue;
-        for (const link of personLinks[node]!) {
+        const pLinks = personLinks[node]!;
+        for (let i = 0; i < pLinks.length; i++) {
+          const link = pLinks[i]!;
           const family = linkFamily[link]!;
-          const val = Math.min(level, linkWeight[link]!);
+          const w = linkWeight[link]!;
+          const val = level < w ? level : w;
           if (val > bestFamily[family]!) {
             bestFamily[family] = val;
             buckets[val]!.push(-family - 1);
@@ -249,9 +304,12 @@ export function computeConfidenceMap(
       } else {
         const family = -node - 1;
         if (bestFamily[family] !== level) continue;
-        for (const link of familyLinks[family]!) {
+        const fLinks = familyLinks[family]!;
+        for (let i = 0; i < fLinks.length; i++) {
+          const link = fLinks[i]!;
           const person = linkPerson[link]!;
-          const val = Math.min(level, linkWeight[link]!);
+          const w = linkWeight[link]!;
+          const val = level < w ? level : w;
           if (val > bestPerson[person]!) {
             bestPerson[person] = val;
             buckets[val]!.push(person);
@@ -262,13 +320,12 @@ export function computeConfidenceMap(
   }
 
   const result = new Map<string, number>();
-  for (let n = 0; n < personIds.length; n++) {
-    const pid = personIds[n]!;
-    const own = toLevel(graph.getPerson(pid)?.confidence) ?? UNLIMITED;
+  for (let n = 0; n < personCount; n++) {
+    const own = ownConfidence[n]!;
     const pathVal = bestPerson[n]!;
-    const effective = pathVal !== -1 ? Math.min(own, pathVal) : own;
+    const effective = pathVal !== -1 && pathVal < own ? pathVal : own;
     if (effective < UNLIMITED) {
-      result.set(pid, effective);
+      result.set(personIds[n]!, effective);
     }
   }
   return result;
