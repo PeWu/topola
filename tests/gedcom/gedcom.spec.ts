@@ -613,76 +613,76 @@ describe('GEDCOM parser (topola/gedcom)', () => {
     });
 
     it('preserves first-tag-wins, CONC/CONT on shared OBJE/NAME TYPE, and scoped QUAY citations in streaming mode', () => {
-      const sut = gedcomToModel(
-        [
-          '0 HEAD',
-          '1 GEDC',
-          '2 VERS 5.5.1',
-          '0 @I1@ INDI',
-          '1 NAME Jan ',
-          '2 CONC Adam /Nowak/',
-          '1 NAME Jan /Kowal',
-          '2 CONC ski/',
-          '2 TYPE mai',
-          '3 CONC den ',
-          '1 SEX M',
-          '1 SEX F',
-          '1 NCHI bad',
-          '1 NCHI 5',
-          '1 BIRT',
-          '2 DATE 10 MAY 1900',
-          '2 SOUR @S1@',
-          '3 QUAY 1',
-          '3 QUAY 3',
-          '2 DATE 11 MAY 1901',
-          '3 QUAY 3',
-          '2 PLAC Warsaw',
-          '2 NOTE @N1@',
-          '2 NOTE inline birth note',
-          '3 CONT line 2',
-          '1 BIRT',
-          '2 DATE 12 MAY 1902',
-          '2 SOUR @S2@',
-          '3 QUAY 3',
-          '1 CHR',
-          '2 SOUR @S3@',
-          '3 QUAY 2',
-          '1 OBJE @O1@',
-          '1 OBJE',
-          '2 FILE inline.jpg',
-          '1 OBJE @O404@',
-          '1 NOTE @N1@',
-          '1 NOTE inline person note',
-          '1 FAMC @F_MISSING@',
-          '1 FAMC @F1@',
-          '1 FAMS @F1@',
-          '1 FAMS @F1@',
-          '1 FAMS @F_MISSING@',
-          '0 @I2@ INDI',
-          '1 NAME Maria /Nowak/',
-          '1 BIRT',
-          '2 SOUR @S5@',
-          '3 QUAY 2',
-          '0 @F1@ FAM',
-          '1 HUSB @I_MISSING@',
-          '1 HUSB @I1@',
-          '1 HUSB @I2@',
-          '1 HUSB @I1@',
-          '1 CHIL @I2@',
-          '1 CHIL @I2@',
-          '1 MARR Y',
-          '0 @O1@ OBJE',
-          '1 FILE https://example.com/',
-          '2 CONC a.png',
-          '1 TITL Shared ',
-          '2 CONC Photo',
-          '2 CONT 1920',
-          '0 @N1@ NOTE Shared note ',
-          '1 CONC part 2',
-          '1 CONT second line',
-          '0 TRLR',
-        ].join('\n'),
-      );
+      const sut = gedcomToModel(`
+0 HEAD
+1 GEDC
+2 VERS 5.5.1
+0 @I1@ INDI
+1 NAME Jan${' '}
+2 CONC Adam /Nowak/
+1 NAME Jan /Kowal
+2 TYPE mai
+3 CONC den${' '}
+2 CONC ski/
+1 SEX M
+1 SEX F
+1 NCHI bad
+1 NCHI 5
+1 BIRT
+2 DATE 10 MAY 1900
+2 SOUR @S1@
+3 QUAY 1
+3 QUAY 3
+2 DATE 11 MAY 1901
+3 QUAY 3
+2 PLAC Warsaw
+2 NOTE @N1@
+2 NOTE inline birth note
+3 CONT line 2
+1 BIRT
+2 DATE 12 MAY 1902
+2 SOUR @S2@
+3 QUAY 3
+1 CHR
+2 SOUR @S3@
+3 QUAY 2
+1 OBJE @O1@
+1 OBJE
+2 FILE inline.jpg
+1 OBJE @O404@
+1 NOTE @N1@
+1 NOTE inline person note
+2 LANG en
+2 CONT after subtag
+1 FAMC @F_MISSING@
+1 FAMC @F1@
+1 FAMS @F1@
+1 FAMS @F1@
+1 FAMS @F_MISSING@
+0 @I2@ INDI
+1 NAME Maria /Nowak/
+1 BIRT
+2 SOUR @S5@
+3 QUAY 2
+0 @F1@ FAM
+1 HUSB @I_MISSING@
+1 HUSB @I1@
+1 HUSB @I2@
+1 HUSB @I1@
+1 CHIL @I2@
+1 CHIL @I2@
+1 MARR Y
+0 @O1@ OBJE
+1 FILE https://example.com/
+2 CONC a.png
+1 TITL Shared${' '}
+2 CONC Photo
+2 CONT 1920
+0 @N1@ NOTE Shared note${' '}
+1 CONC part 2
+1 CONT second line
+0 TRLR
+`);
 
       expect(sut.indis).toHaveLength(2);
       const i1 = sut.indis[0]!;
@@ -711,6 +711,7 @@ describe('GEDCOM parser (topola/gedcom)', () => {
         'Shared note part 2',
         'second line',
         'inline person note',
+        'after subtag',
       ]);
       expect(i1.images).toEqual([
         { url: 'https://example.com/a.png', title: 'Shared Photo\n1920' },
@@ -730,6 +731,12 @@ describe('GEDCOM parser (topola/gedcom)', () => {
         children: ['I2'],
         marriage: { confirmed: true },
       });
+
+      // Non-ASCII whitespace (e.g. NBSP) in dates matches standard /\s+/ splitting
+      expect(parseGedcomDate('9\u00A0JUN\u00A02019')).toEqual({
+        date: { day: 9, month: 6, year: 2019 },
+      });
+      expect(parseGedcomDate('\u00A0')).toBeUndefined();
     });
   });
 });

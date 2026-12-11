@@ -404,6 +404,10 @@ function parseSmallUnsignedIntSlice(
   return val;
 }
 
+function isAsciiWhitespace(code: number): boolean {
+  return code === 32 || (code >= 9 && code <= 13);
+}
+
 /**
  * Parses a GEDCOM date or date range string into a `DateOrRange` record.
  */
@@ -416,12 +420,12 @@ export function parseGedcomDate(gedcomDate: string): DateOrRange | undefined {
   ) {
     const len = gedcomDate.length;
     let i = 0;
-    while (i < len && gedcomDate.charCodeAt(i) <= 32) i++;
+    while (i < len && isAsciiWhitespace(gedcomDate.charCodeAt(i))) i++;
     if (i >= len) return undefined;
     const t0Start = i;
-    while (i < len && gedcomDate.charCodeAt(i) > 32) i++;
+    while (i < len && !isAsciiWhitespace(gedcomDate.charCodeAt(i))) i++;
     const t0End = i;
-    while (i < len && gedcomDate.charCodeAt(i) <= 32) i++;
+    while (i < len && isAsciiWhitespace(gedcomDate.charCodeAt(i))) i++;
 
     const c0 = gedcomDate.charCodeAt(t0Start);
     // Single token: e.g. "1850"
@@ -430,15 +434,12 @@ export function parseGedcomDate(gedcomDate: string): DateOrRange | undefined {
       if (year !== -1) return { date: { year } };
       const month = parseMonth3(gedcomDate, t0Start, t0End);
       if (month !== 0) return { date: { month } };
-      return { date: { text: gedcomDate.slice(t0Start, t0End) } };
-    }
-
-    // Two or three tokens starting with a digit (e.g. "9 JUN 2019", "9 JUN")
-    if (c0 >= 48 && c0 <= 57) {
+    } else if (c0 >= 48 && c0 <= 57) {
+      // Two or three tokens starting with a digit (e.g. "9 JUN 2019", "9 JUN")
       const t1Start = i;
-      while (i < len && gedcomDate.charCodeAt(i) > 32) i++;
+      while (i < len && !isAsciiWhitespace(gedcomDate.charCodeAt(i))) i++;
       const t1End = i;
-      while (i < len && gedcomDate.charCodeAt(i) <= 32) i++;
+      while (i < len && isAsciiWhitespace(gedcomDate.charCodeAt(i))) i++;
       if (i >= len) {
         // 2 tokens: "9 JUN"
         const month = parseMonth3(gedcomDate, t1Start, t1End);
@@ -450,9 +451,9 @@ export function parseGedcomDate(gedcomDate: string): DateOrRange | undefined {
         }
       } else {
         const t2Start = i;
-        while (i < len && gedcomDate.charCodeAt(i) > 32) i++;
+        while (i < len && !isAsciiWhitespace(gedcomDate.charCodeAt(i))) i++;
         const t2End = i;
-        while (i < len && gedcomDate.charCodeAt(i) <= 32) i++;
+        while (i < len && isAsciiWhitespace(gedcomDate.charCodeAt(i))) i++;
         if (i >= len) {
           // 3 tokens: "9 JUN 2019"
           const year = parseSmallUnsignedIntSlice(gedcomDate, t2Start, t2End, 4);
@@ -466,9 +467,9 @@ export function parseGedcomDate(gedcomDate: string): DateOrRange | undefined {
     } else if (t0End - t0Start === 3) {
       // 3-letter first token: month ("JUN 2019") or qualifier ("ABT 1850")
       const t1Start = i;
-      while (i < len && gedcomDate.charCodeAt(i) > 32) i++;
+      while (i < len && !isAsciiWhitespace(gedcomDate.charCodeAt(i))) i++;
       const t1End = i;
-      while (i < len && gedcomDate.charCodeAt(i) <= 32) i++;
+      while (i < len && isAsciiWhitespace(gedcomDate.charCodeAt(i))) i++;
       if (i >= len) {
         const month = parseMonth3(gedcomDate, t0Start, t0End);
         if (month !== 0) {
@@ -1082,15 +1083,14 @@ const L1_OBJE_FILE = 21;
 const L1_OBJE_TITL = 22;
 
 const TXT_NONE = 0;
-const TXT_L1 = 1;
-const TXT_NAME_TYPE = 2;
-const TXT_EV_DATE = 3;
-const TXT_EV_PLAC = 4;
-const TXT_EV_TYPE = 5;
-const TXT_QUAY = 6;
-const TXT_OBJE_FILE = 7;
-const TXT_OBJE_TITL = 8;
-const TXT_NOTE_LINES = 9;
+const TXT_NAME_TYPE = 1;
+const TXT_EV_DATE = 2;
+const TXT_EV_PLAC = 3;
+const TXT_EV_TYPE = 4;
+const TXT_QUAY = 5;
+const TXT_OBJE_FILE = 6;
+const TXT_OBJE_TITL = 7;
+const TXT_NOTE_LINES = 8;
 
 interface PendingNotesEntry {
   target: { notes?: string[] | undefined };
@@ -1268,10 +1268,11 @@ function parseGedcomDirect(gedcomText: string): ModelData {
   let quayTargetIndi = false;
   let quayTargetEvent = false;
 
-  // Active NOTE lines buffer (for inline note currently collecting CONC/CONT)
+  // Active NOTE lines buffers (level-1 inline note and level-2 event inline note)
+  let l1NoteLines: string[] | undefined;
   let activeNoteLines: string[] | undefined;
 
-  // Active CONC/CONT target
+  // Active level-2 / level-3 CONC/CONT target
   let txtTarget = TXT_NONE;
   let txtLevel = -1;
 
@@ -1288,24 +1289,21 @@ function parseGedcomDirect(gedcomText: string): ModelData {
       indiConfidence = parseQuayString(quayText, indiConfidence);
     }
     txtTarget = TXT_NONE;
+    txtLevel = -1;
     quayTargetEvent = false;
     quayTargetIndi = false;
-  };
-
-  const flushActiveNoteSub = (): void => {
-    if (txtTarget === TXT_NOTE_LINES) {
-      txtTarget = TXT_NONE;
-      activeNoteLines = undefined;
-    }
   };
 
   const flushSubL2 = (): void => {
     flushQuay();
-    flushActiveNoteSub();
     quayTargetEvent = false;
     quayTargetIndi = false;
-    if (txtTarget !== TXT_NONE && txtLevel >= 2) {
+    if (txtTarget !== TXT_NONE) {
+      if (txtTarget === TXT_NOTE_LINES) {
+        activeNoteLines = undefined;
+      }
       txtTarget = TXT_NONE;
+      txtLevel = -1;
     }
   };
 
@@ -1512,6 +1510,7 @@ function parseGedcomDirect(gedcomText: string): ModelData {
     }
 
     l1Kind = L1_NONE;
+    l1NoteLines = undefined;
     txtTarget = TXT_NONE;
     txtLevel = -1;
   };
@@ -1558,6 +1557,8 @@ function parseGedcomDirect(gedcomText: string): ModelData {
       if (url) {
         const title = curSharedObjeTitl.trim();
         sharedObjects.set(l0Id, title ? { url, title } : { url });
+      } else {
+        sharedObjects.delete(l0Id);
       }
     }
 
@@ -1577,8 +1578,6 @@ function parseGedcomDirect(gedcomText: string): ModelData {
     evConfidence = undefined;
     evNoteItems = undefined;
     evHasNoteRef = false;
-    txtTarget = TXT_L1;
-    txtLevel = 1;
   };
 
   while (pos < len) {
@@ -1610,6 +1609,13 @@ function parseGedcomDirect(gedcomText: string): ModelData {
       i++;
     }
     if (i >= lineEnd) continue;
+    if (
+      !sawNonBlank &&
+      gedcomText.charCodeAt(i) >= 128 &&
+      gedcomText.slice(i, lineEnd).trim() === ''
+    ) {
+      continue;
+    }
 
     if (!sawNonBlank) {
       sawNonBlank = true;
@@ -1687,7 +1693,10 @@ function parseGedcomDirect(gedcomText: string): ModelData {
             i++;
           }
           if (i < lineEnd) {
-            data = gedcomText.slice(i, lineEnd);
+            data =
+              gedcomText.charCodeAt(i) >= 128
+                ? gedcomText.slice(i, lineEnd).trimStart()
+                : gedcomText.slice(i, lineEnd);
           }
         }
       } else {
@@ -1782,7 +1791,45 @@ function parseGedcomDirect(gedcomText: string): ModelData {
       skipLevel = -1;
     }
 
-    // Handle CONC / CONT for whichever text field is active at `level - 1`
+    // Handle level-2 CONC / CONT directly against the active level-1 tag
+    // (preserves continuations even when other level-2 subtags appear earlier).
+    if (level === 2 && (tag === 'CONC' || tag === 'CONT')) {
+      flushSubL2();
+      if (l1Kind === L1_NOTE) {
+        if (l1NoteLines) {
+          if (tag === 'CONC') {
+            l1NoteLines[l1NoteLines.length - 1] += data;
+          } else {
+            l1NoteLines.push(data);
+          }
+        }
+      } else {
+        const piece = tag === 'CONC' ? data : `\n${data}`;
+        switch (l1Kind) {
+          case L1_NAME:
+          case L1_NCHI:
+          case L1_NMR:
+          case L1_SEX:
+          case L1_BIRT:
+          case L1_DEAT:
+          case L1_MARR:
+          case L1_EVEN:
+          case L1_OCCU:
+          case L1_TITL:
+            l1Text += piece;
+            break;
+          case L1_OBJE_FILE:
+            inlineObjeFile += piece;
+            break;
+          case L1_OBJE_TITL:
+            inlineObjeTitl += piece;
+            break;
+        }
+      }
+      continue;
+    }
+
+    // Handle level-3 / level-4 CONC / CONT for active level-2 / level-3 text fields
     if (
       txtTarget !== TXT_NONE &&
       level === txtLevel + 1 &&
@@ -1797,9 +1844,6 @@ function parseGedcomDirect(gedcomText: string): ModelData {
       } else {
         const piece = tag === 'CONC' ? data : `\n${data}`;
         switch (txtTarget) {
-          case TXT_L1:
-            l1Text += piece;
-            break;
           case TXT_NAME_TYPE:
             nameTypeText += piece;
             break;
@@ -1835,8 +1879,6 @@ function parseGedcomDirect(gedcomText: string): ModelData {
             l1Text = data;
             nameSeenType = false;
             nameTypeText = '';
-            txtTarget = TXT_L1;
-            txtLevel = 1;
             break;
           case 'SEX':
             if (indiSeenSex) {
@@ -1845,8 +1887,6 @@ function parseGedcomDirect(gedcomText: string): ModelData {
               indiSeenSex = true;
               l1Kind = L1_SEX;
               l1Text = data;
-              txtTarget = TXT_L1;
-              txtLevel = 1;
             }
             break;
           case 'BIRT':
@@ -1868,14 +1908,10 @@ function parseGedcomDirect(gedcomText: string): ModelData {
           case 'FAMC':
             l1Kind = L1_FAMC;
             l1Text = data;
-            txtTarget = TXT_L1;
-            txtLevel = 1;
             break;
           case 'FAMS':
             l1Kind = L1_FAMS;
             l1Text = data;
-            txtTarget = TXT_L1;
-            txtLevel = 1;
             break;
           case 'CHR':
             if (indiSeenChr) {
@@ -1909,9 +1945,7 @@ function parseGedcomDirect(gedcomText: string): ModelData {
               const lines = [data];
               if (!indiNoteItems) indiNoteItems = [lines];
               else indiNoteItems.push(lines);
-              activeNoteLines = lines;
-              txtTarget = TXT_NOTE_LINES;
-              txtLevel = 1;
+              l1NoteLines = lines;
             }
             break;
           }
@@ -1937,14 +1971,10 @@ function parseGedcomDirect(gedcomText: string): ModelData {
           case 'OCCU':
             l1Kind = L1_OCCU;
             l1Text = data;
-            txtTarget = TXT_L1;
-            txtLevel = 1;
             break;
           case 'TITL':
             l1Kind = L1_TITL;
             l1Text = data;
-            txtTarget = TXT_L1;
-            txtLevel = 1;
             break;
           case 'NCHI':
             if (indiSeenNchi) {
@@ -1953,8 +1983,6 @@ function parseGedcomDirect(gedcomText: string): ModelData {
               indiSeenNchi = true;
               l1Kind = L1_NCHI;
               l1Text = data;
-              txtTarget = TXT_L1;
-              txtLevel = 1;
             }
             break;
           case 'NMR':
@@ -1964,8 +1992,6 @@ function parseGedcomDirect(gedcomText: string): ModelData {
               indiSeenNmr = true;
               l1Kind = L1_NMR;
               l1Text = data;
-              txtTarget = TXT_L1;
-              txtLevel = 1;
             }
             break;
           case 'EVEN':
@@ -1980,20 +2006,14 @@ function parseGedcomDirect(gedcomText: string): ModelData {
           case 'HUSB':
             l1Kind = L1_HUSB;
             l1Text = data;
-            txtTarget = TXT_L1;
-            txtLevel = 1;
             break;
           case 'WIFE':
             l1Kind = L1_WIFE;
             l1Text = data;
-            txtTarget = TXT_L1;
-            txtLevel = 1;
             break;
           case 'CHIL':
             l1Kind = L1_CHIL;
             l1Text = data;
-            txtTarget = TXT_L1;
-            txtLevel = 1;
             break;
           case 'MARR':
             if (famSeenMarr) {
@@ -2020,15 +2040,11 @@ function parseGedcomDirect(gedcomText: string): ModelData {
           seenSharedObjeFile = true;
           l1Kind = L1_OBJE_FILE;
           curSharedObjeFile = data;
-          txtTarget = TXT_OBJE_FILE;
-          txtLevel = 1;
           inlineObjeFile = data;
         } else if (tag === 'TITL' && !seenSharedObjeTitl) {
           seenSharedObjeTitl = true;
           l1Kind = L1_OBJE_TITL;
           curSharedObjeTitl = data;
-          txtTarget = TXT_OBJE_TITL;
-          txtLevel = 1;
           inlineObjeTitl = data;
         } else {
           skipLevel = 1;
