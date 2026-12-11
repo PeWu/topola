@@ -229,7 +229,13 @@ export interface NodePlugin<TTheme extends CoreTheme = CoreTheme> {
   drawNode(
     group: SVGGElement,
     node: LayoutNode,
-    ctx: { direction: Direction; theme: TTheme; helpers: DrawHelpers },
+    ctx: {
+      direction: Direction;
+      theme: TTheme;
+      helpers: DrawHelpers;
+      /** The chart's scope id, e.g. to mint unique `<clipPath>` ids while detached. */
+      instanceId?: string | undefined;
+    },
   ): void;
   /**
    * Brings a drawn node to the geometry of `node`: its extents, anchors and
@@ -254,7 +260,12 @@ export interface NodePlugin<TTheme extends CoreTheme = CoreTheme> {
   resizeNode?(
     group: SVGGElement,
     node: LayoutNode,
-    ctx: { direction: Direction; theme: TTheme; animation: AnimationHelpers },
+    ctx: {
+      direction: Direction;
+      theme: TTheme;
+      animation: AnimationHelpers;
+      instanceId?: string | undefined;
+    },
   ): void;
 }
 

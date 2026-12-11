@@ -1,10 +1,15 @@
-import { select } from 'd3-selection';
+import { select, selectAll } from 'd3-selection';
 import { interrupt, type Transition } from 'd3-transition';
 import { toClassToken } from './class-token.js';
 import { generateChartCss } from './css-generator.js';
-import { createDefaultLinkLayer } from './default-link-layer.js';
+import {
+  createDefaultLinkLayer,
+  interruptDefaultLinks,
+  isBuiltinDefaultLinkLayer,
+} from './default-link-layer.js';
 import {
   clickFromKeyboard,
+  interruptExpanders,
   isActivationKey,
   renderExpanders,
 } from './expander-renderer.js';
@@ -81,6 +86,14 @@ interface RetainedNodeState {
   geometryFrom: NodeGeometry | null;
   marked: MarkedElementRecord[];
   generation: number;
+  /** Last transform target written or scheduled for `group`. */
+  transform: string;
+  /** Whether a transform transition on `group` is currently in flight. */
+  moving: boolean;
+  /** Whether an opacity transition on `group` is currently in flight. */
+  fading: boolean;
+  /** Whether an inline opacity style may be present on `group`. */
+  hasOpacity: boolean;
 }
 
 /** Identifies everything but the size that a plug-in may draw a node from. */
@@ -280,6 +293,9 @@ export function createChart<TTheme extends CoreTheme = CoreTheme>(
   let configVersion = 0;
 
   const retainedNodes = new Map<string, RetainedNodeState>();
+  const nodeStateByGroup = new WeakMap<SVGGElement, RetainedNodeState>();
+  let rootTransform = '';
+  let rootMoving = false;
   // Elements that have left the chart and are still fading out, mapped to
   // their exit transition.
   const exitingElements = new Map<Element, unknown>();
@@ -496,7 +512,9 @@ export function createChart<TTheme extends CoreTheme = CoreTheme>(
    * plug-ins and layers whose helper animation was cut short.
    */
   const interruptAllTransitions = (): SVGElement[] => {
-    select(rootG).interrupt();
+    if (rootMoving) {
+      interrupt(rootG);
+    }
     interrupt(target, sizeTransitionName);
     interrupt(progressProbe);
     // Elements that are fading out are left alone: interrupting them would
@@ -510,18 +528,27 @@ export function createChart<TTheme extends CoreTheme = CoreTheme>(
       interrupt(element);
     }
     for (const state of retainedNodes.values()) {
-      interrupt(state.group);
+      if (state.moving || state.fading) {
+        interrupt(state.group);
+      }
       for (const item of state.marked) {
         interrupt(item.element);
       }
     }
-    select(linksG)
-      .selectAll<Element, unknown>('*')
-      .filter(notExiting)
-      .interrupt();
+    if (
+      layerGroups.links.size === 0 &&
+      (directLinkLayer === null || isBuiltinDefaultLinkLayer(directLinkLayer))
+    ) {
+      interruptDefaultLinks(linksG);
+    } else if (linksG.firstChild) {
+      select(linksG)
+        .selectAll<Element, unknown>('*')
+        .filter(notExiting)
+        .interrupt();
+    }
     // Nothing in the expander group is ever kept in `exitingElements`: the
-    // expanders that leave are found again by the data join of the renderer.
-    select(expandersG).selectAll<Element, unknown>('*').interrupt();
+    // expanders that leave are tracked by the renderer.
+    interruptExpanders(expandersG);
     return cutShort;
   };
 
@@ -791,29 +818,27 @@ export function createChart<TTheme extends CoreTheme = CoreTheme>(
 
     // How far the previous update had moved things when this one began.
     const prevProgress = Number(progressProbe.getAttribute(PROGRESS_ATTRIBUTE));
-    if (shouldAnimate) {
-      progressProbe.setAttribute(PROGRESS_ATTRIBUTE, '0');
-      select(progressProbe)
-        .transition()
-        .delay(HIDE_TIME_MS)
-        .duration(MOVE_TIME_MS)
-        .attr(PROGRESS_ATTRIBUTE, 1);
-    } else {
-      progressProbe.setAttribute(PROGRESS_ATTRIBUTE, '1');
-    }
 
     // Root origin transform on g.topola-<id>
-    const rootSel = select(rootG);
     const originTransform = `translate(${layout.origin[0]}, ${layout.origin[1]})`;
     if (shouldAnimate) {
-      const t = rootSel
-        .transition()
-        .delay(HIDE_TIME_MS)
-        .duration(MOVE_TIME_MS)
-        .attr('transform', originTransform);
-      track(t);
-    } else {
-      rootSel.attr('transform', originTransform);
+      if (rootMoving || rootTransform !== originTransform) {
+        rootTransform = originTransform;
+        rootMoving = true;
+        const t = select(rootG)
+          .transition()
+          .delay(HIDE_TIME_MS)
+          .duration(MOVE_TIME_MS)
+          .attr('transform', originTransform)
+          .on('end.settled', () => {
+            rootMoving = false;
+          });
+        track(t);
+      }
+    } else if (rootMoving || rootTransform !== originTransform) {
+      rootG.setAttribute('transform', originTransform);
+      rootTransform = originTransform;
+      rootMoving = false;
     }
 
     // Diff and draw nodes
@@ -848,18 +873,27 @@ export function createChart<TTheme extends CoreTheme = CoreTheme>(
     }
 
     // Enter & update nodes
+    let enterFrag: DocumentFragment | null = null;
+    let anyResizing = false;
+    const enteringNodeEls: SVGGElement[] = [];
+    const moveOnlyNodeEls: SVGGElement[] = [];
+    const fadeOnlyNodeEls: SVGGElement[] = [];
+    const moveAndFadeNodeEls: SVGGElement[] = [];
+
     for (const node of layout.nodes) {
       const contentSig = nodeContentSignature(node, dataVersion, configVersion);
       const geometry = geometryOf(node);
       let state = retainedNodes.get(node.id);
       const isEnter = !state;
+      const targetTransform = `translate(${node.x}, ${node.y})`;
 
       if (!state) {
         const g = doc.createElementNS(SVG_NS, 'g');
         g.setAttribute('class', 'node');
         g.setAttribute('data-node-id', node.id);
-        g.setAttribute('transform', `translate(${node.x}, ${node.y})`);
-        nodesG.appendChild(g);
+        g.setAttribute('transform', targetTransform);
+        if (!enterFrag) enterFrag = doc.createDocumentFragment();
+        enterFrag.appendChild(g);
         state = {
           group: g,
           contentSignature: '',
@@ -867,8 +901,13 @@ export function createChart<TTheme extends CoreTheme = CoreTheme>(
           geometryFrom: null,
           marked: [],
           generation: node.generation,
+          transform: targetTransform,
+          moving: false,
+          fading: false,
+          hasOpacity: false,
         };
         retainedNodes.set(node.id, state);
+        nodeStateByGroup.set(g, state);
       } else {
         state.generation = node.generation;
       }
@@ -901,11 +940,15 @@ export function createChart<TTheme extends CoreTheme = CoreTheme>(
           direction: layout.direction,
           theme,
           animation,
+          instanceId,
         });
       };
       // Whether the node changes its geometry in step with the rest of the
       // chart, starting from the geometry it shows.
       const resizesSmoothly = resizes && geometryChanged && shouldAnimate;
+      if (resizesSmoothly) {
+        anyResizing = true;
+      }
 
       if (sameContent && resizes) {
         if (geometryChanged || unsettled) {
@@ -994,7 +1037,7 @@ export function createChart<TTheme extends CoreTheme = CoreTheme>(
         currentConfig.nodePlugin.drawNode(
           state.group,
           resizesSmoothly ? { ...node, ...start } : node,
-          { direction: layout.direction, theme, helpers },
+          { direction: layout.direction, theme, helpers, instanceId },
         );
         state.contentSignature = contentSig;
 
@@ -1031,30 +1074,116 @@ export function createChart<TTheme extends CoreTheme = CoreTheme>(
       // Refresh StyleScheme classes across all surviving & entered marked elements
       refreshMarkedElements(node.id, state, schemes, viewState);
 
-      const targetTransform = `translate(${node.x}, ${node.y})`;
-      const nodeSel = select(state.group);
       if (shouldAnimate) {
         if (isEnter) {
-          nodeSel.attr('transform', targetTransform).style('opacity', '0');
-          const enterT = nodeSel
-            .transition()
-            .delay(HIDE_TIME_MS + MOVE_TIME_MS)
-            .duration(HIDE_TIME_MS)
-            .style('opacity', '1');
-          track(enterT);
+          state.group.style.opacity = '0';
+          state.fading = true;
+          state.hasOpacity = true;
+          enteringNodeEls.push(state.group);
         } else {
-          // A node whose fade-in was interrupted is not fully opaque yet; it
-          // finishes fading in while it moves instead of popping in.
-          const moveT = nodeSel
+          const needsMove = state.moving || state.transform !== targetTransform;
+          const needsFade = state.fading;
+          if (needsMove || needsFade) {
+            if (needsMove) {
+              state.transform = targetTransform;
+              state.moving = true;
+            }
+            if (needsFade) {
+              state.fading = true;
+              state.hasOpacity = true;
+            }
+            if (needsMove && needsFade) {
+              moveAndFadeNodeEls.push(state.group);
+            } else if (needsMove) {
+              moveOnlyNodeEls.push(state.group);
+            } else {
+              fadeOnlyNodeEls.push(state.group);
+            }
+          }
+        }
+      } else if (!isEnter) {
+        if (state.hasOpacity || state.fading) {
+          state.group.style.removeProperty('opacity');
+          state.hasOpacity = false;
+          state.fading = false;
+        }
+        if (state.moving || state.transform !== targetTransform) {
+          state.group.setAttribute('transform', targetTransform);
+          state.transform = targetTransform;
+          state.moving = false;
+        }
+      }
+    }
+
+    if (enterFrag) {
+      nodesG.appendChild(enterFrag);
+    }
+
+    if (anyResizing) {
+      progressProbe.setAttribute(PROGRESS_ATTRIBUTE, '0');
+      select(progressProbe)
+        .transition()
+        .delay(HIDE_TIME_MS)
+        .duration(MOVE_TIME_MS)
+        .attr(PROGRESS_ATTRIBUTE, 1);
+    } else if (progressProbe.getAttribute(PROGRESS_ATTRIBUTE) !== '1') {
+      progressProbe.setAttribute(PROGRESS_ATTRIBUTE, '1');
+    }
+
+    if (shouldAnimate) {
+      const markNodeSettled = function (this: SVGGElement): void {
+        const st = nodeStateByGroup.get(this);
+        if (st) {
+          st.moving = false;
+          st.fading = false;
+        }
+      };
+
+      if (moveOnlyNodeEls.length > 0) {
+        track(
+          selectAll<SVGGElement, unknown>(moveOnlyNodeEls)
             .transition()
             .delay(HIDE_TIME_MS)
             .duration(MOVE_TIME_MS)
-            .attr('transform', targetTransform)
-            .style('opacity', '1');
-          track(moveT);
-        }
-      } else {
-        nodeSel.style('opacity', null).attr('transform', targetTransform);
+            .attr('transform', function () {
+              return nodeStateByGroup.get(this)!.transform;
+            })
+            .on('end.settled', markNodeSettled),
+        );
+      }
+      if (fadeOnlyNodeEls.length > 0) {
+        // A node whose fade-in was interrupted finishes fading in during the move phase.
+        track(
+          selectAll<SVGGElement, unknown>(fadeOnlyNodeEls)
+            .transition()
+            .delay(HIDE_TIME_MS)
+            .duration(MOVE_TIME_MS)
+            .style('opacity', '1')
+            .on('end.settled', markNodeSettled),
+        );
+      }
+      if (moveAndFadeNodeEls.length > 0) {
+        track(
+          selectAll<SVGGElement, unknown>(moveAndFadeNodeEls)
+            .transition()
+            .delay(HIDE_TIME_MS)
+            .duration(MOVE_TIME_MS)
+            .attr('transform', function () {
+              return nodeStateByGroup.get(this)!.transform;
+            })
+            .style('opacity', '1')
+            .on('end.settled', markNodeSettled),
+        );
+      }
+      if (enteringNodeEls.length > 0) {
+        track(
+          selectAll<SVGGElement, unknown>(enteringNodeEls)
+            .transition()
+            .delay(HIDE_TIME_MS + MOVE_TIME_MS)
+            .duration(HIDE_TIME_MS)
+            .style('opacity', '1')
+            .on('end.settled', markNodeSettled),
+        );
       }
     }
 
@@ -1139,6 +1268,7 @@ export function createChart<TTheme extends CoreTheme = CoreTheme>(
       const wanted = layerTargets
         .filter(({ layer }) => layer.slot === slot && !isDefaultLinks(layer))
         .map(({ group }) => group);
+      if (wanted.length === 0) continue;
       const wantedSet = new Set<Element>(wanted);
       const present = Array.from(slotContainers[slot].children).filter(
         (child) => wantedSet.has(child),

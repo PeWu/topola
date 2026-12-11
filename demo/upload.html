@@ -40,24 +40,44 @@
         const offsetX = d3.max([0, (parent.clientWidth - layout.size[0]) / 2]);
         const offsetY = d3.max([0, (parent.clientHeight - layout.size[1]) / 2]);
 
+        const svgEl = svg.node();
+        const [width, height] = layout.size;
+        const setSize = (w, h) => {
+          if (svgEl.getAttribute('width') !== String(w)) {
+            svgEl.setAttribute('width', String(w));
+          }
+          if (svgEl.getAttribute('height') !== String(h)) {
+            svgEl.setAttribute('height', String(h));
+          }
+        };
+        const rawWidth = parseFloat(svgEl.getAttribute('width') ?? '');
+        const rawHeight = parseFloat(svgEl.getAttribute('height') ?? '');
+        const shownWidth = Number.isFinite(rawWidth) ? rawWidth : width;
+        const shownHeight = Number.isFinite(rawHeight) ? rawHeight : height;
+        const willShrink = width < shownWidth || height < shownHeight;
+        const nextTransform = `translate(${offsetX}, ${offsetY})`;
+
         svg.interrupt();
         // In step with the chart: its nodes move after the fade-out.
-        const target = animated
-          ? svg
-              .transition()
-              .delay(topola.ANIMATION_FADE_MS)
-              .duration(topola.ANIMATION_MOVE_MS)
-          : svg;
-        target
-          .attr('transform', `translate(${offsetX}, ${offsetY})`)
-          .attr('width', layout.size[0])
-          .attr('height', layout.size[1]);
-
         if (animated) {
-          target
+          // Grow immediately so moving nodes are never clipped; shrink once
+          // the transition finishes instead of resizing <svg> on every frame.
+          setSize(Math.max(width, shownWidth), Math.max(height, shownHeight));
+          const target = svg
+            .transition()
+            .delay(topola.ANIMATION_FADE_MS)
+            .duration(topola.ANIMATION_MOVE_MS)
+            .attr('transform', nextTransform)
             .tween('scrollLeft', scrollLeftTween(-dx))
             .tween('scrollTop', scrollTopTween(-dy));
+          if (willShrink) {
+            target.on('end', () => setSize(width, height));
+          }
         } else {
+          setSize(width, height);
+          if (svgEl.getAttribute('transform') !== nextTransform) {
+            svgEl.setAttribute('transform', nextTransform);
+          }
           parent.scrollLeft = -dx;
           parent.scrollTop = -dy;
         }

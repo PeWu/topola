@@ -377,12 +377,21 @@ export function createCoupleAssembler<TTheme extends CoreTheme = CoreTheme>(
     drawNode(
       group: SVGGElement,
       node: LayoutNode,
-      ctx: { direction: Direction; theme: TTheme; helpers: DrawHelpers },
+      ctx: {
+        direction: Direction;
+        theme: TTheme;
+        helpers: DrawHelpers;
+        instanceId?: string | undefined;
+      },
     ): void {
       const doc = group.ownerDocument;
       const wrapper = doc.createElementNS(SVG_NS, 'g');
       wrapper.setAttribute('class', personBox.namespace);
       group.appendChild(wrapper);
+      const boxCtx =
+        ctx.instanceId !== undefined
+          ? { theme: ctx.theme, instanceScopeId: ctx.instanceId }
+          : { theme: ctx.theme };
 
       for (const region of node.regions) {
         if (region.kind === 'person') {
@@ -403,7 +412,7 @@ export function createCoupleAssembler<TTheme extends CoreTheme = CoreTheme>(
             },
             region.width,
             region.height,
-            { theme: ctx.theme },
+            boxCtx,
           );
           ctx.helpers.markPerson(pGroup, region.id);
         } else if (region.kind === 'family' && familyBox) {
@@ -433,7 +442,7 @@ export function createCoupleAssembler<TTheme extends CoreTheme = CoreTheme>(
             },
             region.width,
             region.height,
-            { theme: ctx.theme },
+            boxCtx,
           );
           ctx.helpers.markFamily(fGroup, region.id);
         }
@@ -447,7 +456,12 @@ export function createCoupleAssembler<TTheme extends CoreTheme = CoreTheme>(
     resizeNode(
       group: SVGGElement,
       node: LayoutNode,
-      ctx: { direction: Direction; theme: TTheme; animation: AnimationHelpers },
+      ctx: {
+        direction: Direction;
+        theme: TTheme;
+        animation: AnimationHelpers;
+        instanceId?: string | undefined;
+      },
     ): void {
       // The groups of the boxes by region, in the order they were drawn. One
       // person in both places of a couple has two boxes with one key.
@@ -460,6 +474,11 @@ export function createCoupleAssembler<TTheme extends CoreTheme = CoreTheme>(
         groups.push(boxGroup);
         boxGroups.set(key, groups);
       }
+
+      const boxDrawCtx =
+        ctx.instanceId !== undefined
+          ? { theme: ctx.theme, instanceScopeId: ctx.instanceId }
+          : { theme: ctx.theme };
 
       const resize = <TContext>(
         box: BoxPlugin<TContext, TTheme>,
@@ -477,9 +496,7 @@ export function createCoupleAssembler<TTheme extends CoreTheme = CoreTheme>(
           while (boxGroup.firstChild) {
             boxGroup.removeChild(boxGroup.firstChild);
           }
-          box.drawBox(boxGroup, item, region.width, region.height, {
-            theme: ctx.theme,
-          });
+          box.drawBox(boxGroup, item, region.width, region.height, boxDrawCtx);
         }
       };
 
