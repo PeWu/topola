@@ -43,6 +43,5 @@ src/
 │   └── schemes.ts
 └── gedcom/                       # topola/gedcom (imports ONLY ../model/index.js)
     ├── index.ts
-    ├── gedcom-parser.ts
-    └── parse-gedcom.d.ts
+    └── gedcom-parser.ts
 ```

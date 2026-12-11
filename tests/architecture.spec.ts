@@ -101,10 +101,7 @@ describe('Architecture & module boundaries', () => {
               `${relFile}: forbidden package type reference "${spec}"`,
             );
           }
-          if (
-            pkg !== 'gedcom' &&
-            (spec === 'parse-gedcom' || spec.startsWith('parse-gedcom/'))
-          ) {
+          if (spec === 'parse-gedcom' || spec.startsWith('parse-gedcom/')) {
             violations.push(
               `${relFile}: forbidden parse-gedcom type reference "${spec}" in ${pkg}`,
             );
@@ -118,10 +115,7 @@ describe('Architecture & module boundaries', () => {
                 `${relFile}: forbidden package self-import "${spec}"`,
               );
             }
-            if (
-              pkg !== 'gedcom' &&
-              (spec === 'parse-gedcom' || spec.startsWith('parse-gedcom/'))
-            ) {
+            if (spec === 'parse-gedcom' || spec.startsWith('parse-gedcom/')) {
               violations.push(
                 `${relFile}: forbidden external import "${spec}" in ${pkg}`,
               );
