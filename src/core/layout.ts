@@ -14,10 +14,14 @@ import {
   buildRelativesStage1,
   positionRelativesStage3,
 } from './relatives-layout.js';
-import { sanitizeMeasuredNode, sanitizeMeasuredNodes } from './tidy-tree.js';
+import {
+  EMPTY_MEASURED_NODE,
+  isSanitizedMeasuredMap,
+  sanitizeMeasuredNode,
+  sanitizeMeasuredNodes,
+} from './tidy-tree.js';
 import type { BuiltTreeNode } from './tree-builder.js';
 import { createCanvasTextMeasurer } from './text-measurer.js';
-import { SLOTS } from './types.js';
 import type {
   BoxExtents,
   ChartConfig,
@@ -180,8 +184,14 @@ export function buildLayoutNodes(
   positions: ReadonlyMap<string, AbstractPoint>,
   direction: Direction,
 ): LayoutNode[] {
-  return builtNodes.map((bNode) => {
-    const m = sanitizeMeasuredNode(measured.get(bNode.id));
+  const preSanitized = isSanitizedMeasuredMap(measured);
+  const out = new Array<LayoutNode>(builtNodes.length);
+  for (let i = 0; i < builtNodes.length; i++) {
+    const bNode = builtNodes[i]!;
+    const rawM = measured.get(bNode.id);
+    const m = preSanitized
+      ? (rawM ?? EMPTY_MEASURED_NODE)
+      : sanitizeMeasuredNode(rawM);
     const ext: BoxExtents = m.extents;
     const rawPos = positions.get(bNode.id);
     const pos =
@@ -191,16 +201,41 @@ export function buildLayoutNodes(
     const screenOrigin = projectPoint(pos, direction);
     const bounds = projectExtents(ext, direction);
 
-    const anchors = {} as Record<Slot, Point>;
-    const expanderAnchors = {} as Record<Slot, Point>;
-    for (const slot of SLOTS) {
-      const a = m.anchors[slot];
-      anchors[slot] = projectPoint(a, direction);
-      const expA = m.expanderAnchors?.[slot] ?? a;
-      expanderAnchors[slot] = projectPoint(expA, direction);
-    }
+    const aIndi = m.anchors.indiParents;
+    const aSpouse = m.anchors.spouseParents;
+    const aChild = m.anchors.children;
+    const anchors: Record<Slot, Point> = {
+      indiParents: projectPoint(aIndi, direction),
+      spouseParents: projectPoint(aSpouse, direction),
+      children: projectPoint(aChild, direction),
+    };
+    const rawExp = m.expanderAnchors;
+    const expanderAnchors: Record<Slot, Point> = rawExp
+      ? {
+          indiParents:
+            rawExp.indiParents !== undefined
+              ? projectPoint(rawExp.indiParents, direction)
+              : anchors.indiParents,
+          spouseParents:
+            rawExp.spouseParents !== undefined
+              ? projectPoint(rawExp.spouseParents, direction)
+              : anchors.spouseParents,
+          children:
+            rawExp.children !== undefined
+              ? projectPoint(rawExp.children, direction)
+              : anchors.children,
+        }
+      : {
+          indiParents: anchors.indiParents,
+          spouseParents: anchors.spouseParents,
+          children: anchors.children,
+        };
 
-    const regions = m.regions.map((r) => projectRegion(r, direction));
+    const rawRegions = m.regions;
+    const regions = new Array(rawRegions.length);
+    for (let r = 0; r < rawRegions.length; r++) {
+      regions[r] = projectRegion(rawRegions[r]!, direction);
+    }
 
     const layoutNode: LayoutNode = {
       id: bNode.id,
@@ -212,14 +247,20 @@ export function buildLayoutNodes(
       x: screenOrigin.x,
       y: screenOrigin.y,
       bounds,
-      extents: { ...ext },
+      extents: {
+        alongBefore: ext.alongBefore,
+        alongAfter: ext.alongAfter,
+        acrossBefore: ext.acrossBefore,
+        acrossAfter: ext.acrossAfter,
+      },
       anchors,
       expanderAnchors,
       expanders: { ...bNode.expanders },
       regions,
     };
-    return layoutNode;
-  });
+    out[i] = layoutNode;
+  }
+  return out;
 }
 
 /**

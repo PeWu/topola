@@ -82,29 +82,38 @@ export function sanitizeMeasuredNode(
   const anchorsClean =
     rawAnchors != null &&
     typeof rawAnchors === 'object' &&
-    SLOTS.every((slot) => isFinitePoint(rawAnchors[slot]));
+    isFinitePoint(rawAnchors.indiParents) &&
+    isFinitePoint(rawAnchors.spouseParents) &&
+    isFinitePoint(rawAnchors.children);
 
   const expClean =
     rawExp === undefined ||
     (rawExp != null &&
       typeof rawExp === 'object' &&
-      SLOTS.every(
-        (slot) => rawExp[slot] === undefined || isFinitePoint(rawExp[slot]),
-      ));
+      (rawExp.indiParents === undefined || isFinitePoint(rawExp.indiParents)) &&
+      (rawExp.spouseParents === undefined ||
+        isFinitePoint(rawExp.spouseParents)) &&
+      (rawExp.children === undefined || isFinitePoint(rawExp.children)));
 
-  const regionsClean =
-    Array.isArray(rawRegions) &&
-    rawRegions.every(
-      (r) =>
-        r != null &&
-        typeof r === 'object' &&
-        Number.isFinite(r.x) &&
-        Number.isFinite(r.y) &&
-        Number.isFinite(r.width) &&
-        r.width >= 0 &&
-        Number.isFinite(r.height) &&
-        r.height >= 0,
-    );
+  let regionsClean = Array.isArray(rawRegions);
+  if (regionsClean) {
+    for (let i = 0; i < rawRegions.length; i++) {
+      const r = rawRegions[i]!;
+      if (
+        r == null ||
+        typeof r !== 'object' ||
+        !Number.isFinite(r.x) ||
+        !Number.isFinite(r.y) ||
+        !Number.isFinite(r.width) ||
+        r.width < 0 ||
+        !Number.isFinite(r.height) ||
+        r.height < 0
+      ) {
+        regionsClean = false;
+        break;
+      }
+    }
+  }
 
   if (extClean && anchorsClean && expClean && regionsClean) {
     return m;
@@ -172,11 +181,22 @@ export function sanitizeMeasuredNode(
   };
 }
 
+const sanitizedMeasuredMaps = new WeakSet<ReadonlyMap<string, MeasuredNode>>();
+
+export function isSanitizedMeasuredMap(
+  measured: ReadonlyMap<string, MeasuredNode> | undefined,
+): boolean {
+  return measured !== undefined && sanitizedMeasuredMaps.has(measured);
+}
+
 export function sanitizeMeasuredNodes(
   measured: ReadonlyMap<string, MeasuredNode> | undefined,
 ): ReadonlyMap<string, MeasuredNode> {
   if (!measured || typeof measured.entries !== 'function') {
     return new Map();
+  }
+  if (sanitizedMeasuredMaps.has(measured)) {
+    return measured;
   }
   let sanitized: Map<string, MeasuredNode> | null = null;
   for (const [id, m] of measured.entries()) {
@@ -192,7 +212,9 @@ export function sanitizeMeasuredNodes(
       sanitized.set(id, clean);
     }
   }
-  return sanitized ?? measured;
+  const result = sanitized ?? measured;
+  sanitizedMeasuredMaps.add(result);
+  return result;
 }
 
 function safeExtents(ext: BoxExtents): BoxExtents {
@@ -283,24 +305,29 @@ export function layoutTidyTree(
 
   const hRoot = hierarchy<TidyTreeNode>(root, (d) => d.children);
 
-  const maxAlongBefore = new Map<number, number>();
-  const maxAlongAfter = new Map<number, number>();
-  const rowAlongSize = new Map<number, number>();
+  const maxAlongBefore: number[] = [];
+  const maxAlongAfter: number[] = [];
 
   hRoot.each((n) => {
     const ext = n.data.isDummyRoot ? ZERO_EXTENTS : safeExtents(n.data.extents);
-    const prevBefore = maxAlongBefore.get(n.depth) ?? 0;
-    const prevAfter = maxAlongAfter.get(n.depth) ?? 0;
-    if (ext.alongBefore > prevBefore || !maxAlongBefore.has(n.depth)) {
-      maxAlongBefore.set(n.depth, Math.max(prevBefore, ext.alongBefore));
+    const d = n.depth;
+    const prevBefore = maxAlongBefore[d];
+    if (prevBefore === undefined) {
+      maxAlongBefore[d] = Math.max(0, ext.alongBefore);
+    } else if (ext.alongBefore > prevBefore) {
+      maxAlongBefore[d] = ext.alongBefore;
     }
-    if (ext.alongAfter > prevAfter || !maxAlongAfter.has(n.depth)) {
-      maxAlongAfter.set(n.depth, Math.max(prevAfter, ext.alongAfter));
+    const prevAfter = maxAlongAfter[d];
+    if (prevAfter === undefined) {
+      maxAlongAfter[d] = Math.max(0, ext.alongAfter);
+    } else if (ext.alongAfter > prevAfter) {
+      maxAlongAfter[d] = ext.alongAfter;
     }
   });
 
-  for (const [depth, before] of maxAlongBefore.entries()) {
-    rowAlongSize.set(depth, before + (maxAlongAfter.get(depth) ?? 0));
+  const rowAlongSize = new Array<number>(maxAlongBefore.length);
+  for (let d = 0; d < maxAlongBefore.length; d++) {
+    rowAlongSize[d] = (maxAlongBefore[d] ?? 0) + (maxAlongAfter[d] ?? 0);
   }
 
   const layout = flextree<TidyTreeNode>()
@@ -309,10 +336,10 @@ export function layoutTidyTree(
         ? ZERO_EXTENTS
         : safeExtents(n.data.extents);
       const acrossSize = Math.max(0, ext.acrossBefore + ext.acrossAfter);
-      const thisAlong = rowAlongSize.get(n.depth) ?? 0;
+      const thisAlong = rowAlongSize[n.depth] ?? 0;
       const childAlong =
         n.children && n.children.length > 0
-          ? (rowAlongSize.get(n.depth + 1) ?? 0)
+          ? (rowAlongSize[n.depth + 1] ?? 0)
           : 0;
       // d3-flextree hangs on NaN and dereferences null when the step is
       // negative (a child's bottom would lie above its parent's).
@@ -327,7 +354,8 @@ export function layoutTidyTree(
   const laidOut = layout(hRoot).descendants();
   const rawPositions = new Map<string, AbstractPoint>();
 
-  for (const n of laidOut) {
+  for (let i = 0; i < laidOut.length; i++) {
+    const n = laidOut[i]!;
     if (n.data.isDummyRoot) continue;
     const ext = safeExtents(n.data.extents);
     const bboxAcross = n.x;
@@ -335,8 +363,7 @@ export function layoutTidyTree(
     const seamAcross = bboxAcross + (ext.acrossBefore - ext.acrossAfter) / 2;
     const seamAlong =
       bboxAlong +
-      ((maxAlongBefore.get(n.depth) ?? 0) - (maxAlongAfter.get(n.depth) ?? 0)) /
-        2;
+      ((maxAlongBefore[n.depth] ?? 0) - (maxAlongAfter[n.depth] ?? 0)) / 2;
     rawPositions.set(n.data.id, { along: seamAlong, across: seamAcross });
   }
 

@@ -308,20 +308,22 @@ export function createDetailedNodePlugin(
   const graph = toModelGraph(options.model);
   const namespace = options.namespace ?? 'detailed';
 
+  const defaultPersonOptions = {
+    locale: options.locale,
+    hideId: options.hideId,
+    hideSex: options.hideSex,
+    showOccupations: options.showOccupations,
+    showTitles: options.showTitles,
+  };
+  const defaultFamilyOptions = { locale: options.locale };
+
   const personFn: ContentFunction<DetailedPersonContext> =
     options.personContent ??
-    ((ctx) =>
-      detailedPersonContent(ctx, {
-        locale: options.locale,
-        hideId: options.hideId,
-        hideSex: options.hideSex,
-        showOccupations: options.showOccupations,
-        showTitles: options.showTitles,
-      }));
+    ((ctx) => detailedPersonContent(ctx, defaultPersonOptions));
 
   const familyFn: ContentFunction<DetailedFamilyContext> =
     options.familyContent ??
-    ((ctx) => detailedFamilyContent(ctx, { locale: options.locale }));
+    ((ctx) => detailedFamilyContent(ctx, defaultFamilyOptions));
 
   const personBox = createTextBox<PersonBoxContext, TextBoxTheme>({
     namespace,
