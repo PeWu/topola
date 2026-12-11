@@ -611,5 +611,125 @@ describe('GEDCOM parser (topola/gedcom)', () => {
       expect(model.indis[1]?.occupations).toBeUndefined();
       expect(model.indis[1]?.titles).toBeUndefined();
     });
+
+    it('preserves first-tag-wins, CONC/CONT on shared OBJE/NAME TYPE, and scoped QUAY citations in streaming mode', () => {
+      const sut = gedcomToModel(
+        [
+          '0 HEAD',
+          '1 GEDC',
+          '2 VERS 5.5.1',
+          '0 @I1@ INDI',
+          '1 NAME Jan ',
+          '2 CONC Adam /Nowak/',
+          '1 NAME Jan /Kowal',
+          '2 CONC ski/',
+          '2 TYPE mai',
+          '3 CONC den ',
+          '1 SEX M',
+          '1 SEX F',
+          '1 NCHI bad',
+          '1 NCHI 5',
+          '1 BIRT',
+          '2 DATE 10 MAY 1900',
+          '2 SOUR @S1@',
+          '3 QUAY 1',
+          '3 QUAY 3',
+          '2 DATE 11 MAY 1901',
+          '3 QUAY 3',
+          '2 PLAC Warsaw',
+          '2 NOTE @N1@',
+          '2 NOTE inline birth note',
+          '3 CONT line 2',
+          '1 BIRT',
+          '2 DATE 12 MAY 1902',
+          '2 SOUR @S2@',
+          '3 QUAY 3',
+          '1 CHR',
+          '2 SOUR @S3@',
+          '3 QUAY 2',
+          '1 OBJE @O1@',
+          '1 OBJE',
+          '2 FILE inline.jpg',
+          '1 OBJE @O404@',
+          '1 NOTE @N1@',
+          '1 NOTE inline person note',
+          '1 FAMC @F_MISSING@',
+          '1 FAMC @F1@',
+          '1 FAMS @F1@',
+          '1 FAMS @F1@',
+          '1 FAMS @F_MISSING@',
+          '0 @I2@ INDI',
+          '1 NAME Maria /Nowak/',
+          '1 BIRT',
+          '2 SOUR @S5@',
+          '3 QUAY 2',
+          '0 @F1@ FAM',
+          '1 HUSB @I_MISSING@',
+          '1 HUSB @I1@',
+          '1 HUSB @I2@',
+          '1 HUSB @I1@',
+          '1 CHIL @I2@',
+          '1 CHIL @I2@',
+          '1 MARR Y',
+          '0 @O1@ OBJE',
+          '1 FILE https://example.com/',
+          '2 CONC a.png',
+          '1 TITL Shared ',
+          '2 CONC Photo',
+          '2 CONT 1920',
+          '0 @N1@ NOTE Shared note ',
+          '1 CONC part 2',
+          '1 CONT second line',
+          '0 TRLR',
+        ].join('\n'),
+      );
+
+      expect(sut.indis).toHaveLength(2);
+      const i1 = sut.indis[0]!;
+      expect(i1.firstName).toBe('Jan Adam');
+      expect(i1.lastName).toBe('Nowak');
+      expect(i1.maidenName).toBe('Kowalski');
+      expect(i1.sex).toBe('M');
+      expect(i1.numberOfChildren).toBeUndefined();
+      expect(i1.famc).toBe('F1');
+      expect(i1.fams).toEqual(['F1']);
+      expect(i1.confidence).toBe(2);
+      expect(i1.parentLinkConfidence).toBe(2);
+      expect(i1.birth).toEqual({
+        date: { day: 10, month: 5, year: 1900 },
+        place: 'Warsaw',
+        confirmed: true,
+        confidence: 1,
+        notes: [
+          'Shared note part 2',
+          'second line',
+          'inline birth note',
+          'line 2',
+        ],
+      });
+      expect(i1.notes).toEqual([
+        'Shared note part 2',
+        'second line',
+        'inline person note',
+      ]);
+      expect(i1.images).toEqual([
+        { url: 'https://example.com/a.png', title: 'Shared Photo\n1920' },
+        { url: 'inline.jpg' },
+      ]);
+
+      // BIRT with only SOUR/QUAY (no date/place/Y) still sets person confidence
+      const i2 = sut.indis[1]!;
+      expect(i2.birth).toBeUndefined();
+      expect(i2.confidence).toBe(2);
+      expect(i2.parentLinkConfidence).toBe(2);
+
+      expect(sut.fams[0]).toEqual({
+        id: 'F1',
+        husb: 'I1',
+        wife: 'I2',
+        children: ['I2'],
+        marriage: { confirmed: true },
+      });
+    });
   });
 });
