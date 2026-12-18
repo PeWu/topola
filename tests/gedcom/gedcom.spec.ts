@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   gedcomEntriesToModel,
   gedcomToModel,
+  isGedcom7,
   parseGedcomDate,
+  unescapeGedcomText,
   type GedcomEntry,
 } from '../../src/gedcom/index.js';
 import { bestCitationQuality } from '../../src/gedcom/gedcom-parser.js';
@@ -486,7 +488,15 @@ describe('GEDCOM parser (topola/gedcom)', () => {
           pointer: '@I1@',
           tag: 'INDI',
           data: '',
-          tree: [{ level: 1, pointer: '', tag: 'NAME', data: 'Ada /Lovelace/', tree: [] }],
+          tree: [
+            {
+              level: 1,
+              pointer: '',
+              tag: 'NAME',
+              data: 'Ada /Lovelace/',
+              tree: [],
+            },
+          ],
         },
       ]);
       expect(sut.indis[0]!.firstName).toBe('Ada');
@@ -499,7 +509,9 @@ describe('GEDCOM parser (topola/gedcom)', () => {
           pointer: '@I1@',
           tag: 'INDI',
           data: '',
-          tree: [{ level: 1, pointer: '', tag: 'NAME' } as unknown as GedcomEntry],
+          tree: [
+            { level: 1, pointer: '', tag: 'NAME' } as unknown as GedcomEntry,
+          ],
         },
       ]);
       expect(minimal.indis[0]!.id).toBe('I1');
@@ -570,7 +582,9 @@ describe('GEDCOM parser (topola/gedcom)', () => {
                 pointer: '',
                 tag: 'SOUR',
                 data: '@S1@',
-                tree: [{ level: 3, pointer: '', tag: 'QUAY', data: '2', tree: [] }],
+                tree: [
+                  { level: 3, pointer: '', tag: 'QUAY', data: '2', tree: [] },
+                ],
               },
             ],
           },
@@ -737,6 +751,242 @@ describe('GEDCOM parser (topola/gedcom)', () => {
         date: { day: 9, month: 6, year: 2019 },
       });
       expect(parseGedcomDate('\u00A0')).toBeUndefined();
+    });
+  });
+
+  describe('GEDCOM @ unescaping (5.5.1 vs 7.0)', () => {
+    it('decodes @@ according to GEDCOM 5.5.1 and 7.0 rules in unescapeGedcomText', () => {
+      // GEDCOM 5.5.1 (default): every @@ becomes @
+      expect(unescapeGedcomText('Email: test@@example.com')).toBe(
+        'Email: test@example.com',
+      );
+      expect(unescapeGedcomText('@@leading and mid@@dle', false)).toBe(
+        '@leading and mid@dle',
+      );
+      expect(unescapeGedcomText('@@@@', false)).toBe('@@');
+      expect(unescapeGedcomText('no at signs', false)).toBe('no at signs');
+
+      // GEDCOM 7.0: only a leading @@ is unescaped
+      expect(unescapeGedcomText('@@leading', true)).toBe('@leading');
+      expect(unescapeGedcomText('@@@@double', true)).toBe('@@@double');
+      expect(unescapeGedcomText('Email: test@example.com', true)).toBe(
+        'Email: test@example.com',
+      );
+      expect(unescapeGedcomText('mid@@dle', true)).toBe('mid@@dle');
+    });
+
+    it('detects GEDCOM 7.0+ via HEAD -> GEDC -> VERS in isGedcom7', () => {
+      const makeHead = (vers?: string): GedcomEntry => ({
+        level: 0,
+        pointer: '',
+        tag: 'HEAD',
+        data: '',
+        tree: vers
+          ? [
+              {
+                level: 1,
+                pointer: '',
+                tag: 'GEDC',
+                data: '',
+                tree: [
+                  { level: 2, pointer: '', tag: 'VERS', data: vers, tree: [] },
+                ],
+              },
+            ]
+          : [],
+      });
+
+      expect(isGedcom7(undefined)).toBe(false);
+      expect(isGedcom7([])).toBe(false);
+      expect(isGedcom7(makeHead())).toBe(false);
+      expect(isGedcom7(makeHead('5.5.1'))).toBe(false);
+      expect(isGedcom7([makeHead('5.5.1')])).toBe(false);
+      expect(isGedcom7(makeHead('7.0'))).toBe(true);
+      expect(isGedcom7([makeHead('7.0.14')])).toBe(true);
+    });
+
+    it('unescapes @@ in GEDCOM 5.5.1 notes, events, and fields in gedcomToModel', () => {
+      const model = gedcomToModel(`
+0 HEAD
+1 GEDC
+2 VERS 5.5.1
+0 @N1@ NOTE Contact details
+1 CONT Email: test@@example.com
+1 CONC , alt@@example.org
+0 @I1@ INDI
+1 NAME A@@B /C@@D/
+1 OCCU Dev @@ Acme
+1 TITL Lead @@ Ops
+1 BIRT
+2 DATE @#DJULIAN@ 9 JUN 1539
+2 PLAC Hall @@ Square
+2 NOTE Event @@ note
+1 NOTE @N1@
+1 NOTE @@N1@@
+1 OBJE
+2 FILE https://example.com/a@@2x.png
+2 TITL Photo @@ 2x
+`);
+      const indi = model.indis[0]!;
+      expect(indi.firstName).toBe('A@B');
+      expect(indi.lastName).toBe('C@D');
+      expect(indi.occupations).toEqual(['Dev @ Acme']);
+      expect(indi.titles).toEqual(['Lead @ Ops']);
+      expect(indi.birth).toEqual({
+        date: { day: 9, month: 6, year: 1539 },
+        place: 'Hall @ Square',
+        confirmed: true,
+        notes: ['Event @ note'],
+      });
+      // Shared @N1@ is dereferenced and unescaped; literal @@N1@@ stays inline as '@N1@'
+      expect(indi.notes).toEqual([
+        'Contact details',
+        'Email: test@example.com, alt@example.org',
+        '@N1@',
+      ]);
+      expect(indi.images).toEqual([
+        { url: 'https://example.com/a@2x.png', title: 'Photo @ 2x' },
+      ]);
+    });
+
+    it('applies GEDCOM 7.0 leading-only @@ unescaping in gedcomToModel', () => {
+      const model = gedcomToModel(`
+0 HEAD
+1 GEDC
+2 VERS 7.0
+0 @N1@ NOTE @@handle
+1 CONT Email: test@example.com
+1 CONT literal @@ stays
+1 CONT @@second-line
+0 @I1@ INDI
+1 NAME Jane /Doe/
+1 NOTE @N1@
+1 NOTE @@N1@
+`);
+      const indi = model.indis[0]!;
+      expect(indi.notes).toEqual([
+        '@handle',
+        'Email: test@example.com',
+        'literal @@ stays',
+        '@second-line',
+        '@N1@',
+      ]);
+    });
+
+    it('unescapes GEDCOM 5.5.1 and 7.0 entries in gedcomEntriesToModel without mutating input', () => {
+      const entries551: GedcomEntry[] = [
+        {
+          level: 0,
+          pointer: '',
+          tag: 'HEAD',
+          data: '',
+          tree: [
+            {
+              level: 1,
+              pointer: '',
+              tag: 'GEDC',
+              data: '',
+              tree: [
+                { level: 2, pointer: '', tag: 'VERS', data: '5.5.1', tree: [] },
+              ],
+            },
+          ],
+        },
+        {
+          level: 0,
+          pointer: '@N1@',
+          tag: 'NOTE',
+          data: 'Contact details',
+          tree: [
+            {
+              level: 1,
+              pointer: '',
+              tag: 'CONT',
+              data: 'Email: test@@example.com',
+              tree: [],
+            },
+          ],
+        },
+        {
+          level: 0,
+          pointer: '@I1@',
+          tag: 'INDI',
+          data: '',
+          tree: [
+            {
+              level: 1,
+              pointer: '',
+              tag: 'NAME',
+              data: 'Jane /Doe/',
+              tree: [],
+            },
+            { level: 1, pointer: '', tag: 'NOTE', data: '@N1@', tree: [] },
+            { level: 1, pointer: '', tag: 'NOTE', data: '@@N1@@', tree: [] },
+          ],
+        },
+      ];
+
+      const model551 = gedcomEntriesToModel(entries551);
+      expect(model551.indis[0]!.notes).toEqual([
+        'Contact details',
+        'Email: test@example.com',
+        '@N1@',
+      ]);
+      // Input AST is not mutated
+      expect(entries551[1]!.tree[0]!.data).toBe('Email: test@@example.com');
+
+      const entries70: GedcomEntry[] = [
+        {
+          level: 0,
+          pointer: '',
+          tag: 'HEAD',
+          data: '',
+          tree: [
+            {
+              level: 1,
+              pointer: '',
+              tag: 'GEDC',
+              data: '',
+              tree: [
+                { level: 2, pointer: '', tag: 'VERS', data: '7.0', tree: [] },
+              ],
+            },
+          ],
+        },
+        {
+          level: 0,
+          pointer: '@I1@',
+          tag: 'INDI',
+          data: '',
+          tree: [
+            {
+              level: 1,
+              pointer: '',
+              tag: 'NAME',
+              data: 'Jane /Doe/',
+              tree: [],
+            },
+            {
+              level: 1,
+              pointer: '',
+              tag: 'NOTE',
+              data: '@@leading',
+              tree: [
+                {
+                  level: 2,
+                  pointer: '',
+                  tag: 'CONT',
+                  data: 'keep @@ here',
+                  tree: [],
+                },
+              ],
+            },
+          ],
+        },
+      ];
+
+      const model70 = gedcomEntriesToModel(entries70);
+      expect(model70.indis[0]!.notes).toEqual(['@leading', 'keep @@ here']);
     });
   });
 });
