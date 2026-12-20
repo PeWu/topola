@@ -1,11 +1,11 @@
-import { selectAll } from 'd3-selection';
 import { interrupt } from 'd3-transition';
 import { getAlongSign, isHorizontalDirection } from './axes.js';
 import {
-  ANIMATION_FADE_MS as HIDE_TIME_MS,
-  ANIMATION_MOVE_MS as MOVE_TIME_MS,
-  SLOTS,
-} from './types.js';
+  createTransitionBuckets,
+  runTransitionBatch,
+  scheduleRetainedTransition,
+} from './transition-batch.js';
+import { SLOTS } from './types.js';
 import type {
   Direction,
   ExpanderClickInfo,
@@ -276,11 +276,7 @@ export function renderExpanders(options: {
   const descriptors = collectExpanders(nodes, direction);
   const nextKeys = new Set<ExpanderKey>();
   let enterFrag: DocumentFragment | null = null;
-
-  const enteringEls: SVGGElement[] = [];
-  const moveOnlyEls: SVGGElement[] = [];
-  const fadeOnlyEls: SVGGElement[] = [];
-  const moveAndFadeEls: SVGGElement[] = [];
+  const buckets = createTransitionBuckets<SVGGElement>();
 
   for (let i = 0; i < descriptors.length; i++) {
     const d = descriptors[i]!;
@@ -405,44 +401,28 @@ export function renderExpanders(options: {
       entry.label = '';
     }
 
-    if (!animate) {
-      if (!isEnter) {
-        if (entry.hasOpacity || entry.fading) {
-          g.style.removeProperty('opacity');
-          entry.hasOpacity = false;
-          entry.fading = false;
-        }
-        if (entry.moving || entry.transform !== targetTransform) {
-          g.setAttribute('transform', targetTransform);
-          entry.transform = targetTransform;
-          entry.moving = false;
-        }
+    if (isEnter) {
+      if (animate) {
+        g.style.opacity = '0';
+        entry.fading = true;
+        entry.hasOpacity = true;
+        buckets.entering.push(g);
       }
-    } else if (isEnter) {
-      g.style.opacity = '0';
-      entry.fading = true;
-      entry.hasOpacity = true;
-      enteringEls.push(g);
     } else {
-      const needsMove = entry.moving || entry.transform !== targetTransform;
-      const needsFade = entry.fading || wasExiting;
-      if (needsMove || needsFade) {
-        if (needsMove) {
-          entry.transform = targetTransform;
-          entry.moving = true;
-        }
-        if (needsFade) {
-          entry.fading = true;
-          entry.hasOpacity = true;
-        }
-        if (needsMove && needsFade) {
-          moveAndFadeEls.push(g);
-        } else if (needsMove) {
-          moveOnlyEls.push(g);
-        } else {
-          fadeOnlyEls.push(g);
-        }
-      }
+      const retainedEntry = entry;
+      scheduleRetainedTransition({
+        element: g,
+        state: retainedEntry,
+        animate,
+        attrName: 'transform',
+        currentTarget: retainedEntry.transform,
+        nextTarget: targetTransform,
+        setTarget: (v) => {
+          retainedEntry.transform = v;
+        },
+        wasExiting,
+        buckets,
+      });
     }
   }
 
@@ -450,7 +430,6 @@ export function renderExpanders(options: {
     container.appendChild(enterFrag);
   }
 
-  const exitingEls: SVGGElement[] = [];
   for (const [key, entry] of entries.entries()) {
     if (nextKeys.has(key)) continue;
     if (!animate || entry.group.parentNode !== container) {
@@ -477,7 +456,7 @@ export function renderExpanders(options: {
       }
       entry.fading = true;
       entry.hasOpacity = true;
-      exitingEls.push(g);
+      buckets.exiting.push(g);
     }
   }
 
@@ -485,77 +464,22 @@ export function renderExpanders(options: {
     return undefined;
   }
 
-  const promises: Promise<unknown>[] = [];
-
-  const markSettled = function (this: SVGGElement): void {
-    const e = elementToEntry.get(this);
-    if (e) {
-      e.moving = false;
-      e.fading = false;
-    }
-  };
-
-  if (exitingEls.length > 0) {
-    const exitT = selectAll<SVGGElement, unknown>(exitingEls)
-      .transition()
-      .duration(HIDE_TIME_MS)
-      .style('opacity', '0')
-      .on('end.cleanup', function () {
-        const e = elementToEntry.get(this);
-        if (e && e.exiting && entries.get(e.key) === e) {
-          entries.delete(e.key);
-        }
-      })
-      .remove();
-    promises.push(exitT.end());
-  }
-
-  if (moveOnlyEls.length > 0) {
-    const moveT = selectAll<SVGGElement, unknown>(moveOnlyEls)
-      .transition()
-      .delay(HIDE_TIME_MS)
-      .duration(MOVE_TIME_MS)
-      .attr('transform', function () {
-        return elementToEntry.get(this)!.transform;
-      })
-      .on('end.settled', markSettled);
-    promises.push(moveT.end());
-  }
-
-  if (fadeOnlyEls.length > 0) {
-    // An expander whose fade was interrupted finishes fading in during the move phase.
-    const fadeT = selectAll<SVGGElement, unknown>(fadeOnlyEls)
-      .transition()
-      .delay(HIDE_TIME_MS)
-      .duration(MOVE_TIME_MS)
-      .style('opacity', '1')
-      .on('end.settled', markSettled);
-    promises.push(fadeT.end());
-  }
-
-  if (moveAndFadeEls.length > 0) {
-    const moveFadeT = selectAll<SVGGElement, unknown>(moveAndFadeEls)
-      .transition()
-      .delay(HIDE_TIME_MS)
-      .duration(MOVE_TIME_MS)
-      .attr('transform', function () {
-        return elementToEntry.get(this)!.transform;
-      })
-      .style('opacity', '1')
-      .on('end.settled', markSettled);
-    promises.push(moveFadeT.end());
-  }
-
-  if (enteringEls.length > 0) {
-    const enterT = selectAll<SVGGElement, unknown>(enteringEls)
-      .transition()
-      .delay(HIDE_TIME_MS + MOVE_TIME_MS)
-      .duration(HIDE_TIME_MS)
-      .style('opacity', '1')
-      .on('end.settled', markSettled);
-    promises.push(enterT.end());
-  }
-
-  if (promises.length === 0) return undefined;
-  return Promise.allSettled(promises).then(() => undefined);
+  return runTransitionBatch({
+    buckets,
+    attrName: 'transform',
+    getAttrValue: (el) => elementToEntry.get(el)!.transform,
+    onSettled: (el) => {
+      const e = elementToEntry.get(el);
+      if (e) {
+        e.moving = false;
+        e.fading = false;
+      }
+    },
+    onExitCleanup: (el) => {
+      const e = elementToEntry.get(el);
+      if (e && e.exiting && entries.get(e.key) === e) {
+        entries.delete(e.key);
+      }
+    },
+  });
 }

@@ -86,6 +86,47 @@ export function additionalMarriageLinkId(
   return linkId(fromNodeId, '=', toNodeId);
 }
 
+export interface NodeBudget {
+  count: number;
+  limit: number;
+  reached: boolean;
+}
+
+export function normalizeMaxNodes(
+  limit: number | undefined,
+): number | undefined {
+  if (limit === undefined || Number.isNaN(limit) || limit === Infinity) {
+    return undefined;
+  }
+  return Math.max(0, Math.floor(limit));
+}
+
+export function createNodeBudget(
+  maxNodes: number | undefined,
+): NodeBudget | undefined {
+  const limit = normalizeMaxNodes(maxNodes);
+  return limit !== undefined ? { count: 0, limit, reached: false } : undefined;
+}
+
+export function tryConsumeNodeBudget(
+  budget: NodeBudget | undefined,
+  problems: Problem[],
+): boolean {
+  if (!budget) return true;
+  if (budget.count >= budget.limit) {
+    if (!budget.reached) {
+      budget.reached = true;
+      problems.push({
+        code: 'NODE_LIMIT_REACHED',
+        message: `Node limit of ${budget.limit} reached; remaining branches were truncated.`,
+      });
+    }
+    return false;
+  }
+  budget.count++;
+  return true;
+}
+
 export interface AncestorBuildOptions {
   graph: FamilyGraph;
   rootSpec:
@@ -98,6 +139,10 @@ export interface AncestorBuildOptions {
       };
   baseGeneration: number;
   maxGenerations?: number | undefined;
+  maxNodes?: number | undefined;
+  nodeBudget?: NodeBudget | undefined;
+  /** True when `rootNodeId` is shared with a descendant tree that already counted it. */
+  rootAlreadyCounted?: boolean | undefined;
   collapsed?: ReadonlySet<`${string}:${Slot}`> | undefined;
   retainParentlessFamilies?: boolean | undefined;
   idGenerator: IdGenerator;
@@ -126,6 +171,10 @@ export interface DescendantBuildOptions {
     | { kind: 'customRoots'; roots: AncestorMarriageSeed[] };
   baseGeneration: number;
   maxGenerations?: number | undefined;
+  maxNodes?: number | undefined;
+  nodeBudget?: NodeBudget | undefined;
+  /** True when the primary seed of `customRoots` was already counted in the ancestor skeleton. */
+  primaryAlreadyCounted?: boolean | undefined;
   collapsed?: ReadonlySet<`${string}:${Slot}`> | undefined;
   idGenerator: IdGenerator;
   rowPrefix: string;
@@ -302,6 +351,7 @@ export function buildAncestorTree(options: AncestorBuildOptions): {
   } = options;
   const baseGeneration = normalizeBaseGeneration(options.baseGeneration);
   const maxGenerations = normalizeMaxGenerations(options.maxGenerations);
+  const budget = options.nodeBudget ?? createNodeBudget(options.maxNodes);
 
   const nodes: BuiltTreeNode[] = [];
   const links: LayoutLink[] = [];
@@ -311,8 +361,8 @@ export function buildAncestorTree(options: AncestorBuildOptions): {
 
   /**
    * Adds the parent family of a person of `node` above the node, unless it
-   * is missing, on the path already (a cycle), beyond the generation limit
-   * or collapsed. Returns the new node.
+   * is missing, on the path already (a cycle), beyond the generation limit,
+   * beyond `maxNodes`, or collapsed. Returns the new node.
    */
   const climb = (
     node: BuiltTreeNode,
@@ -346,6 +396,9 @@ export function buildAncestorTree(options: AncestorBuildOptions): {
     }
     if (collapsed?.has(`${node.id}:${slot}`)) {
       node.expanders[slot] = 'plus';
+      return undefined;
+    }
+    if (!tryConsumeNodeBudget(budget, problems)) {
       return undefined;
     }
     const parentNodeId = idGenerator.getId(famc);
@@ -389,6 +442,12 @@ export function buildAncestorTree(options: AncestorBuildOptions): {
       });
       return { root: null, nodes: [], links: [] };
     }
+    if (
+      !options.rootAlreadyCounted &&
+      !tryConsumeNodeBudget(budget, problems)
+    ) {
+      return { root: null, nodes: [], links: [] };
+    }
     root = {
       id: options.rootNodeId ?? idGenerator.getId(personId),
       rowId: `${rowPrefix}:0`,
@@ -410,6 +469,12 @@ export function buildAncestorTree(options: AncestorBuildOptions): {
         message: `Root family "${familyId}" was not found in graph.`,
         entityId: familyId,
       });
+      return { root: null, nodes: [], links: [] };
+    }
+    if (
+      !options.rootAlreadyCounted &&
+      !tryConsumeNodeBudget(budget, problems)
+    ) {
       return { root: null, nodes: [], links: [] };
     }
     root = {
@@ -586,6 +651,7 @@ export function buildDescendantTree(options: DescendantBuildOptions): {
   } = options;
   const baseGeneration = normalizeBaseGeneration(options.baseGeneration);
   const maxGenerations = normalizeMaxGenerations(options.maxGenerations);
+  const budget = options.nodeBudget ?? createNodeBudget(options.maxNodes);
 
   const nodes: BuiltTreeNode[] = [];
   const links: LayoutLink[] = [];
@@ -608,7 +674,7 @@ export function buildDescendantTree(options: DescendantBuildOptions): {
       };
     }
 
-    rootNodes = createPersonMarriageNodes(
+    const candidateRoots = createPersonMarriageNodes(
       graph,
       personId,
       `${rowPrefix}:0`,
@@ -616,8 +682,19 @@ export function buildDescendantTree(options: DescendantBuildOptions): {
       markIsRoot,
       problems,
     );
-    for (const rn of rootNodes) {
+    rootNodes = [];
+    for (const rn of candidateRoots) {
+      if (!tryConsumeNodeBudget(budget, problems)) break;
       rn.id = idGenerator.getId(rn.id);
+      rootNodes.push(rn);
+    }
+    if (rootNodes.length === 0) {
+      return {
+        hierarchyRoot: null,
+        primaryRootNode: null,
+        nodes: [],
+        links: [],
+      };
     }
     primaryRootNode = rootNodes[0] ?? null;
 
@@ -642,7 +719,14 @@ export function buildDescendantTree(options: DescendantBuildOptions): {
         links: [],
       };
     }
-    rootNodes = rootSpec.roots.map((seed) => {
+    rootNodes = [];
+    for (const seed of rootSpec.roots) {
+      const alreadyCounted = Boolean(
+        options.primaryAlreadyCounted && seed.isPrimary,
+      );
+      if (!alreadyCounted && !tryConsumeNodeBudget(budget, problems)) {
+        continue;
+      }
       const assignedId = seed.nodeId ?? idGenerator.getId(seed.familyId);
       const n: BuiltTreeNode = {
         id: assignedId,
@@ -658,8 +742,16 @@ export function buildDescendantTree(options: DescendantBuildOptions): {
       if (seed.isPrimary || primaryRootNode === null) {
         primaryRootNode = n;
       }
-      return n;
-    });
+      rootNodes.push(n);
+    }
+    if (rootNodes.length === 0) {
+      return {
+        hierarchyRoot: null,
+        primaryRootNode: null,
+        nodes: [],
+        links: [],
+      };
+    }
   }
 
   let hierarchyRoot: BuiltTreeNode;
@@ -733,6 +825,9 @@ export function buildDescendantTree(options: DescendantBuildOptions): {
     const childGen = baseGeneration + depth + 1;
 
     for (const childId of nonCyclicChildren) {
+      if (budget && budget.reached) {
+        break;
+      }
       const childNodes = createPersonMarriageNodes(
         graph,
         childId,
@@ -743,8 +838,9 @@ export function buildDescendantTree(options: DescendantBuildOptions): {
       );
 
       // The nodes of the child that are drawn: all but the marriages that
-      // would close a cycle.
+      // would close a cycle (or exceed maxNodes).
       const kept: BuiltTreeNode[] = [];
+      let allCyclic = true;
       for (const cn of childNodes) {
         if (cn.familyId) {
           if (activePath.has(`f:${cn.familyId}`)) {
@@ -755,6 +851,8 @@ export function buildDescendantTree(options: DescendantBuildOptions): {
             });
             continue;
           }
+          allCyclic = false;
+          if (!tryConsumeNodeBudget(budget, problems)) break;
           cn.id = idGenerator.getId(cn.familyId);
           stack.push({
             node: cn,
@@ -763,22 +861,29 @@ export function buildDescendantTree(options: DescendantBuildOptions): {
             pathKeys: [`p:${childId}`, `f:${cn.familyId}`],
           });
         } else {
+          allCyclic = false;
+          if (!tryConsumeNodeBudget(budget, problems)) break;
           cn.id = idGenerator.getId(childId);
         }
         kept.push(cn);
       }
-      if (kept.length === 0) {
+      if (kept.length === 0 && allCyclic) {
         // Every marriage of the child would close a cycle: the child is
         // drawn alone.
-        kept.push({
-          id: idGenerator.getId(childId),
-          rowId: childRowId,
-          generation: childGen,
-          isRoot: false,
-          indiId: childId,
-          expanders: {},
-          children: [],
-        });
+        if (tryConsumeNodeBudget(budget, problems)) {
+          kept.push({
+            id: idGenerator.getId(childId),
+            rowId: childRowId,
+            generation: childGen,
+            isRoot: false,
+            indiId: childId,
+            expanders: {},
+            children: [],
+          });
+        }
+      }
+      if (kept.length === 0) {
+        break;
       }
       for (const cn of kept) {
         node.children.push(cn);

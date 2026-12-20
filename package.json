@@ -1,8 +1,12 @@
 {
   "name": "topola",
-  "version": "4.1.1",
+  "version": "4.2.0",
   "description": "Topola – online genealogy visualization",
   "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20"
+  },
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "files": [
@@ -52,8 +56,6 @@
   "license": "Apache-2.0",
   "devDependencies": {
     "@playwright/test": "1.58.2",
-    "@types/d3-array": "^3.2.1",
-    "@types/d3-hierarchy": "^3.1.7",
     "@types/d3-selection": "^3.0.11",
     "@types/d3-transition": "^3.0.9",
     "@types/node": "^26.1.2",
@@ -62,16 +64,12 @@
     "esbuild": "^0.28.0",
     "gh-pages": "^6.3.0",
     "jsdom": "^29.1.1",
-    "nodemon": "^3.1.9",
     "playwright": "1.58.2",
     "prettier": "^3.4.2",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"
   },
   "dependencies": {
-    "d3-array": "^3.2.4",
-    "d3-flextree": "^2.1.1",
-    "d3-hierarchy": "^3.1.2",
     "d3-selection": "^3.0.0",
     "d3-transition": "^3.0.1"
   },
@@ -88,5 +86,8 @@
     "genealogy",
     "visualization",
     "family tree"
-  ]
+  ],
+  "prettier": {
+    "singleQuote": true
+  }
 }

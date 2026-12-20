@@ -58,6 +58,28 @@ export const DEFAULT_GENERATION_PALETTE: Readonly<
   'gen-11': { fill: '#ffeddb', accent: '#bf5600' },
 };
 
+export const DARK_SEX_PALETTE: Readonly<Record<string, TwoToneColor>> = {
+  male: { fill: '#16324a', accent: '#64b5f6' },
+  female: { fill: '#451d33', accent: '#f06292' },
+  unknown: { fill: '#2a2a2e', accent: '#9e9e9e' },
+  'sex-family': { fill: '#2a2a2e', accent: '#b0b0b0' },
+};
+
+export const DARK_GENERATION_PALETTE: Readonly<Record<string, TwoToneColor>> = {
+  'gen-0': { fill: '#3d3616', accent: '#ffd54f' },
+  'gen-1': { fill: '#2a3b1a', accent: '#aed581' },
+  'gen-2': { fill: '#1b3b22', accent: '#81c784' },
+  'gen-3': { fill: '#153b32', accent: '#4db6ac' },
+  'gen-4': { fill: '#143840', accent: '#4dd0e1' },
+  'gen-5': { fill: '#172f47', accent: '#64b5f6' },
+  'gen-6': { fill: '#21254a', accent: '#7986cb' },
+  'gen-7': { fill: '#331f47', accent: '#ba68c8' },
+  'gen-8': { fill: '#421d3e', accent: '#e066d0' },
+  'gen-9': { fill: '#471d32', accent: '#f06292' },
+  'gen-10': { fill: '#471f1f', accent: '#e57373' },
+  'gen-11': { fill: '#452b16', accent: '#ffb74d' },
+};
+
 export interface SexSchemeOptions {
   model: ModelDataInput | ModelGraph;
   palette?: Partial<Record<string, TwoToneColor>> | undefined;

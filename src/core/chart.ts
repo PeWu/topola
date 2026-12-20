@@ -1,11 +1,22 @@
-import { select, selectAll } from 'd3-selection';
+import { select } from 'd3-selection';
 import { interrupt, type Transition } from 'd3-transition';
+import {
+  defaultRegionAriaLabel,
+  fontFamilyNames,
+  geometryOf,
+  mixGeometry,
+  nodeContentSignature,
+  resolveTargetContainer,
+  sameGeometry,
+  type NodeGeometry,
+} from './chart-helpers.js';
 import { toClassToken } from './class-token.js';
 import { generateChartCss } from './css-generator.js';
 import {
   createDefaultLinkLayer,
   interruptDefaultLinks,
   isBuiltinDefaultLinkLayer,
+  refreshDefaultLinkClasses,
 } from './default-link-layer.js';
 import {
   clickFromKeyboard,
@@ -21,13 +32,16 @@ import {
 } from './layout.js';
 import { createCanvasTextMeasurer } from './text-measurer.js';
 import {
+  createTransitionBuckets,
+  runTransitionBatch,
+  scheduleRetainedTransition,
+} from './transition-batch.js';
+import {
   ANIMATION_FADE_MS as HIDE_TIME_MS,
   ANIMATION_MOVE_MS as MOVE_TIME_MS,
-  SLOTS,
 } from './types.js';
 import type {
   AnimationHelpers,
-  BoundingBox,
   Chart,
   ChartConfig,
   ChartUpdateOptions,
@@ -38,9 +52,6 @@ import type {
   Layer,
   LayoutNode,
   LayoutResult,
-  Point,
-  Region,
-  Slot,
   StyleScheme,
   TextMeasurer,
   ViewState,
@@ -68,16 +79,14 @@ interface MarkedElementRecord {
   classes?: string;
   /** Whether the chart has made the element a tab stop (`keyboard`). */
   keyboard?: boolean;
+  /** Last `aria-label` written by the chart when `keyboard` is on. */
+  ariaLabel?: string | undefined;
 }
-
-/** The size and inner layout of a node: what changes when it is resized. */
-type NodeGeometry = Pick<
-  LayoutNode,
-  'bounds' | 'extents' | 'anchors' | 'expanderAnchors' | 'regions'
->;
 
 interface RetainedNodeState {
   group: SVGGElement;
+  /** Latest layout node data for this retained node. */
+  node: LayoutNode;
   /** What the node was drawn from, see nodeContentSignature. */
   contentSignature: string;
   /** The geometry the node has, or is moving to. */
@@ -96,163 +105,7 @@ interface RetainedNodeState {
   hasOpacity: boolean;
 }
 
-/** Identifies everything but the size that a plug-in may draw a node from. */
-function nodeContentSignature(
-  node: LayoutNode,
-  dataVersion: number,
-  configVersion: number,
-): string {
-  // Hosts that keep generations stable across updates
-  // (ViewState.baseGeneration) keep redraws rare.
-  return [
-    node.indiId ?? '',
-    node.spouseId ?? '',
-    node.familyId ?? '',
-    node.generation,
-    node.isRoot,
-    dataVersion,
-    configVersion,
-  ].join('|');
-}
-
 const noop = (): void => {};
-
-const regionKey = (region: Region): string => `${region.kind}:${region.id}`;
-
-function geometryOf(node: LayoutNode): NodeGeometry {
-  const { bounds, extents, anchors, expanderAnchors, regions } = node;
-  return { bounds, extents, anchors, expanderAnchors, regions };
-}
-
-/**
- * Compares two geometries number by number. The order of the keys does not
- * matter: `extents` is the object the plug-in returned.
- */
-function sameGeometry(a: NodeGeometry, b: NodeGeometry): boolean {
-  const same = (p: number, q: number) => p === q || (p !== p && q !== q);
-  const sameBox = (p: BoundingBox, q: BoundingBox) =>
-    same(p.x, q.x) &&
-    same(p.y, q.y) &&
-    same(p.width, q.width) &&
-    same(p.height, q.height);
-  const sameSlots = (p: Record<Slot, Point>, q: Record<Slot, Point>) =>
-    SLOTS.every(
-      (slot) => same(p[slot].x, q[slot].x) && same(p[slot].y, q[slot].y),
-    );
-  return (
-    sameBox(a.bounds, b.bounds) &&
-    same(a.extents.alongBefore, b.extents.alongBefore) &&
-    same(a.extents.alongAfter, b.extents.alongAfter) &&
-    same(a.extents.acrossBefore, b.extents.acrossBefore) &&
-    same(a.extents.acrossAfter, b.extents.acrossAfter) &&
-    sameSlots(a.anchors, b.anchors) &&
-    sameSlots(a.expanderAnchors, b.expanderAnchors) &&
-    a.regions.length === b.regions.length &&
-    a.regions.every((region, i) => {
-      const other = b.regions[i]!;
-      return (
-        region.kind === other.kind &&
-        region.id === other.id &&
-        sameBox(region, other)
-      );
-    })
-  );
-}
-
-/**
- * Returns the geometry a node has on its way from one geometry to another,
- * with the boxes of the target. A box the start does not have is where the
- * target has it.
- */
-function mixGeometry(
-  from: NodeGeometry,
-  to: NodeGeometry,
-  progress: number,
-): NodeGeometry {
-  const mix = (a: number, b: number) => a + (b - a) * progress;
-  const mixPoint = (a: Point, b: Point): Point => ({
-    x: mix(a.x, b.x),
-    y: mix(a.y, b.y),
-  });
-  const mixBox = <T extends BoundingBox>(a: BoundingBox, b: T): T => ({
-    ...b,
-    x: mix(a.x, b.x),
-    y: mix(a.y, b.y),
-    width: mix(a.width, b.width),
-    height: mix(a.height, b.height),
-  });
-  const mixSlots = (a: Record<Slot, Point>, b: Record<Slot, Point>) =>
-    Object.fromEntries(
-      SLOTS.map((slot) => [slot, mixPoint(a[slot], b[slot])]),
-    ) as Record<Slot, Point>;
-  const fromRegions = new Map(from.regions.map((r) => [regionKey(r), r]));
-  return {
-    bounds: mixBox(from.bounds, to.bounds),
-    extents: {
-      alongBefore: mix(from.extents.alongBefore, to.extents.alongBefore),
-      alongAfter: mix(from.extents.alongAfter, to.extents.alongAfter),
-      acrossBefore: mix(from.extents.acrossBefore, to.extents.acrossBefore),
-      acrossAfter: mix(from.extents.acrossAfter, to.extents.acrossAfter),
-    },
-    anchors: mixSlots(from.anchors, to.anchors),
-    expanderAnchors: mixSlots(from.expanderAnchors, to.expanderAnchors),
-    regions: to.regions.map((region) => {
-      const start = fromRegions.get(regionKey(region));
-      return start ? mixBox(start, region) : region;
-    }),
-  };
-}
-
-/** Returns the names in a CSS font-family list, unquoted and lower-cased. */
-function fontFamilyNames(fontFamily: string): string[] {
-  return fontFamily
-    .split(',')
-    .map((name) =>
-      name
-        .trim()
-        .replace(/^['"]|['"]$/g, '')
-        .toLowerCase(),
-    )
-    .filter((name) => name.length > 0);
-}
-
-function resolveTargetContainer(
-  svg: SVGSVGElement | SVGGElement | string,
-): SVGSVGElement | SVGGElement {
-  let el: Element | null;
-  let what: string;
-  if (typeof svg !== 'string') {
-    if (!svg) {
-      // What a failed `getElementById` hands on.
-      throw new Error(
-        'The chart container is missing: pass an <svg> or <g> element, or a selector for one.',
-      );
-    }
-    el = svg;
-    what = 'The chart container';
-  } else {
-    if (typeof document === 'undefined') {
-      throw new Error(
-        `Cannot resolve selector "${svg}" without a DOM document.`,
-      );
-    }
-    el = document.querySelector(svg);
-    if (!el) {
-      throw new Error(`No SVG container matched selector "${svg}".`);
-    }
-    what = `Selector "${svg}"`;
-  }
-  // Nothing drawn into another element (a <div>, say) would show. The local
-  // name is the same in HTML and in XML documents, where the tag name of an
-  // element with a prefix is `svg:g`.
-  const tag = el.localName;
-  if (el.namespaceURI !== SVG_NS || (tag !== 'svg' && tag !== 'g')) {
-    throw new Error(
-      `${what} is <${el.tagName.toLowerCase()}>, expected an SVG <svg> or <g> element.`,
-    );
-  }
-  return el as SVGSVGElement | SVGGElement;
-}
 
 /**
  * Creates a chart in an `<svg>` or `<g>` element, given as the element or as a
@@ -486,23 +339,45 @@ export function createChart<TTheme extends CoreTheme = CoreTheme>(
 
   /**
    * With `ChartConfig.keyboard`, makes a marked element that reports clicks
-   * a tab stop with the role of a button, and takes that away again
-   * otherwise.
+   * a tab stop with the role of a button, sets `aria-label` on all marked
+   * person/family regions, and removes these attributes otherwise.
    */
-  const refreshKeyboardAccess = (item: MarkedElementRecord): void => {
+  const refreshKeyboardAccess = (
+    item: MarkedElementRecord,
+    node: LayoutNode,
+  ): void => {
     const onClick =
       item.kind === 'person'
         ? currentConfig.onPersonClick
         : currentConfig.onFamilyClick;
-    const wanted = Boolean(currentConfig.keyboard && onClick);
-    if (wanted === Boolean(item.keyboard)) return;
-    item.keyboard = wanted;
-    if (wanted) {
-      item.element.setAttribute('tabindex', '0');
-      item.element.setAttribute('role', 'button');
-    } else {
-      item.element.removeAttribute('tabindex');
-      item.element.removeAttribute('role');
+    const keyboard = Boolean(currentConfig.keyboard);
+    const wanted = Boolean(keyboard && onClick);
+    if (wanted !== Boolean(item.keyboard)) {
+      item.keyboard = wanted;
+      if (wanted) {
+        item.element.setAttribute('tabindex', '0');
+        item.element.setAttribute('role', 'button');
+      } else {
+        item.element.removeAttribute('tabindex');
+        item.element.removeAttribute('role');
+      }
+    }
+    if (keyboard) {
+      const nextLabel =
+        item.kind === 'person'
+          ? currentConfig.personLabel
+            ? currentConfig.personLabel({ personId: item.entityId, node })
+            : defaultRegionAriaLabel(item.element, 'person', item.entityId)
+          : currentConfig.familyLabel
+            ? currentConfig.familyLabel({ familyId: item.entityId, node })
+            : defaultRegionAriaLabel(item.element, 'family', item.entityId);
+      if (item.ariaLabel !== nextLabel) {
+        item.element.setAttribute('aria-label', nextLabel);
+        item.ariaLabel = nextLabel;
+      }
+    } else if (item.ariaLabel !== undefined) {
+      item.element.removeAttribute('aria-label');
+      item.ariaLabel = undefined;
     }
   };
 
@@ -513,7 +388,7 @@ export function createChart<TTheme extends CoreTheme = CoreTheme>(
     viewState: ViewState,
   ): void => {
     for (const item of state.marked) {
-      refreshKeyboardAccess(item);
+      refreshKeyboardAccess(item, state.node);
       const baseClass =
         item.kind === 'person' ? 'person-region' : 'family-region';
 
@@ -917,6 +792,10 @@ export function createChart<TTheme extends CoreTheme = CoreTheme>(
               item.element.removeAttribute('tabindex');
               item.element.removeAttribute('role');
             }
+            if (item.ariaLabel !== undefined) {
+              item.ariaLabel = undefined;
+              item.element.removeAttribute('aria-label');
+            }
           }
           oldState.group.style.pointerEvents = 'none';
           animation.disappear(oldState.group);
@@ -937,10 +816,7 @@ export function createChart<TTheme extends CoreTheme = CoreTheme>(
     // Enter & update nodes
     let enterFrag: DocumentFragment | null = null;
     let anyResizing = false;
-    const enteringNodeEls: SVGGElement[] = [];
-    const moveOnlyNodeEls: SVGGElement[] = [];
-    const fadeOnlyNodeEls: SVGGElement[] = [];
-    const moveAndFadeNodeEls: SVGGElement[] = [];
+    const nodeBuckets = createTransitionBuckets<SVGGElement>();
 
     for (const node of layout.nodes) {
       const contentSig = nodeContentSignature(node, dataVersion, configVersion);
@@ -958,6 +834,7 @@ export function createChart<TTheme extends CoreTheme = CoreTheme>(
         enterFrag.appendChild(g);
         state = {
           group: g,
+          node,
           contentSignature: '',
           geometry,
           geometryFrom: null,
@@ -971,6 +848,7 @@ export function createChart<TTheme extends CoreTheme = CoreTheme>(
         retainedNodes.set(node.id, state);
         nodeStateByGroup.set(g, state);
       } else {
+        state.node = node;
         state.generation = node.generation;
       }
 
@@ -1105,44 +983,27 @@ export function createChart<TTheme extends CoreTheme = CoreTheme>(
       // Refresh StyleScheme classes across all surviving & entered marked elements
       refreshMarkedElements(node.id, state, schemes, viewState);
 
-      if (shouldAnimate) {
-        if (isEnter) {
+      if (isEnter) {
+        if (shouldAnimate) {
           state.group.style.opacity = '0';
           state.fading = true;
           state.hasOpacity = true;
-          enteringNodeEls.push(state.group);
-        } else {
-          const needsMove = state.moving || state.transform !== targetTransform;
-          const needsFade = state.fading;
-          if (needsMove || needsFade) {
-            if (needsMove) {
-              state.transform = targetTransform;
-              state.moving = true;
-            }
-            if (needsFade) {
-              state.fading = true;
-              state.hasOpacity = true;
-            }
-            if (needsMove && needsFade) {
-              moveAndFadeNodeEls.push(state.group);
-            } else if (needsMove) {
-              moveOnlyNodeEls.push(state.group);
-            } else {
-              fadeOnlyNodeEls.push(state.group);
-            }
-          }
+          nodeBuckets.entering.push(state.group);
         }
-      } else if (!isEnter) {
-        if (state.hasOpacity || state.fading) {
-          state.group.style.removeProperty('opacity');
-          state.hasOpacity = false;
-          state.fading = false;
-        }
-        if (state.moving || state.transform !== targetTransform) {
-          state.group.setAttribute('transform', targetTransform);
-          state.transform = targetTransform;
-          state.moving = false;
-        }
+      } else {
+        const retainedState = state;
+        scheduleRetainedTransition({
+          element: retainedState.group,
+          state: retainedState,
+          animate: shouldAnimate,
+          attrName: 'transform',
+          currentTarget: retainedState.transform,
+          nextTarget: targetTransform,
+          setTarget: (v) => {
+            retainedState.transform = v;
+          },
+          buckets: nodeBuckets,
+        });
       }
     }
 
@@ -1162,60 +1023,19 @@ export function createChart<TTheme extends CoreTheme = CoreTheme>(
     }
 
     if (shouldAnimate) {
-      const markNodeSettled = function (this: SVGGElement): void {
-        const st = nodeStateByGroup.get(this);
-        if (st) {
-          st.moving = false;
-          st.fading = false;
-        }
-      };
-
-      if (moveOnlyNodeEls.length > 0) {
-        track(
-          selectAll<SVGGElement, unknown>(moveOnlyNodeEls)
-            .transition()
-            .delay(HIDE_TIME_MS)
-            .duration(MOVE_TIME_MS)
-            .attr('transform', function () {
-              return nodeStateByGroup.get(this)!.transform;
-            })
-            .on('end.settled', markNodeSettled),
-        );
-      }
-      if (fadeOnlyNodeEls.length > 0) {
-        // A node whose fade-in was interrupted finishes fading in during the move phase.
-        track(
-          selectAll<SVGGElement, unknown>(fadeOnlyNodeEls)
-            .transition()
-            .delay(HIDE_TIME_MS)
-            .duration(MOVE_TIME_MS)
-            .style('opacity', '1')
-            .on('end.settled', markNodeSettled),
-        );
-      }
-      if (moveAndFadeNodeEls.length > 0) {
-        track(
-          selectAll<SVGGElement, unknown>(moveAndFadeNodeEls)
-            .transition()
-            .delay(HIDE_TIME_MS)
-            .duration(MOVE_TIME_MS)
-            .attr('transform', function () {
-              return nodeStateByGroup.get(this)!.transform;
-            })
-            .style('opacity', '1')
-            .on('end.settled', markNodeSettled),
-        );
-      }
-      if (enteringNodeEls.length > 0) {
-        track(
-          selectAll<SVGGElement, unknown>(enteringNodeEls)
-            .transition()
-            .delay(HIDE_TIME_MS + MOVE_TIME_MS)
-            .duration(HIDE_TIME_MS)
-            .style('opacity', '1')
-            .on('end.settled', markNodeSettled),
-        );
-      }
+      runTransitionBatch({
+        buckets: nodeBuckets,
+        attrName: 'transform',
+        getAttrValue: (el) => nodeStateByGroup.get(el)!.transform,
+        onSettled: (el) => {
+          const st = nodeStateByGroup.get(el);
+          if (st) {
+            st.moving = false;
+            st.fading = false;
+          }
+        },
+        track,
+      });
     }
 
     // Render layers (back, links, front)
@@ -1330,7 +1150,11 @@ export function createChart<TTheme extends CoreTheme = CoreTheme>(
         animation,
       });
       if (res) {
-        layerPromises.push(Promise.resolve(res).then(noop, noop));
+        const p = Promise.resolve(res);
+        // Prevent unhandledRejection if this update is superseded before `p` rejects;
+        // `Promise.all(layerPromises)` still surfaces the rejection on `finished`.
+        p.catch(noop);
+        layerPromises.push(p);
       }
     }
 
@@ -1403,13 +1227,21 @@ export function createChart<TTheme extends CoreTheme = CoreTheme>(
 
     // Layers first: a layer that draws after waiting for something adds
     // transitions until its promise settles (or the update is superseded).
+    // Async rejections from `Layer.render()` are surfaced via `finished`.
     const waitForLayers =
       layerPromises.length > 0
-        ? Promise.race([Promise.allSettled(layerPromises), cancelledPromise])
+        ? Promise.race([
+            Promise.all(layerPromises).then(noop),
+            cancelledPromise,
+          ])
         : Promise.resolve();
-    const finished = waitForLayers
-      .then(() => Promise.allSettled(transitionPromises))
-      .then(noop);
+    const finished = waitForLayers.then(
+      () => Promise.allSettled(transitionPromises).then(noop),
+      (err) =>
+        Promise.allSettled(transitionPromises).then(() => {
+          throw err;
+        }),
+    );
 
     if (disposeErrors.length > 0) {
       throw disposeErrors[0];
@@ -1441,25 +1273,61 @@ export function createChart<TTheme extends CoreTheme = CoreTheme>(
     }
     currentConfig = { ...currentConfig, ...patch };
     refreshStylesheet();
-    // Callbacks and the animation switch do not change what is drawn.
-    const changesDrawing = Object.keys(patch).some(
-      (k) =>
-        k !== 'animate' &&
-        k !== 'onPersonClick' &&
-        k !== 'onFamilyClick' &&
-        k !== 'onExpanderClick' &&
-        k !== 'onLayout',
-    );
+
+    const patchKeys = Object.keys(patch);
+    const isNonDrawingKey = (k: string): boolean =>
+      k === 'animate' ||
+      k === 'onPersonClick' ||
+      k === 'onFamilyClick' ||
+      k === 'onExpanderClick' ||
+      k === 'onLayout' ||
+      k === 'overrideCss' ||
+      k === 'personLabel' ||
+      k === 'familyLabel';
+
+    // Lightweight fast path for `schemes`-only patches (plus non-drawing keys):
+    // stylesheet is already refreshed; re-apply scheme classes on retained
+    // nodes and default links without recomputing layout or interrupting transitions.
+    const isSchemesOnlyFastPath =
+      viewState === undefined &&
+      lastViewState !== null &&
+      prevLayout !== null &&
+      'schemes' in patch &&
+      patchKeys.every((k) => k === 'schemes' || isNonDrawingKey(k)) &&
+      layerGroups.links.size === 0 &&
+      (directLinkLayer === null || isBuiltinDefaultLinkLayer(directLinkLayer));
+
+    if (isSchemesOnlyFastPath) {
+      const schemes = currentConfig.schemes ?? [];
+      for (const [nodeId, state] of retainedNodes.entries()) {
+        refreshMarkedElements(nodeId, state, schemes, lastViewState!);
+      }
+      refreshDefaultLinkClasses(
+        linksG,
+        prevLayout!.links,
+        schemes,
+        lastViewState!,
+      );
+      return { layout: prevLayout!, finished: Promise.resolve() };
+    }
+
+    // Callbacks, `overrideCss`, labels, and the animation switch do not
+    // require recomputing layout or redrawing nodes.
+    const changesDrawing = patchKeys.some((k) => !isNonDrawingKey(k));
     const nextViewState = viewState ?? lastViewState;
     if (nextViewState && (viewState || changesDrawing)) {
       return update(nextViewState, options);
     }
-    // The chart is not drawn; what tells which regions can be clicked is
-    // brought up to date all the same.
-    if ('onPersonClick' in patch || 'onFamilyClick' in patch) {
+    // The chart is not drawn; bring keyboard/aria attributes up to date.
+    if (
+      'onPersonClick' in patch ||
+      'onFamilyClick' in patch ||
+      'personLabel' in patch ||
+      'familyLabel' in patch
+    ) {
       for (const state of retainedNodes.values()) {
         for (const item of state.marked) {
-          refreshKeyboardAccess(item);
+          refreshKeyboardAccess(item, state.node);
         }
       }
     }

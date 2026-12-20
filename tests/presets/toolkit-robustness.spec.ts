@@ -110,9 +110,11 @@ describe('Toolkit and presets: edge cases', () => {
       },
     });
     expect(stopColors()).toEqual(['#ff0000', '#ff0000', '#ff0000']);
+    const leafCss = document.querySelector('style')!.textContent ?? '';
+    expect(leafCss).toContain('.fancy-leaf-solid { fill: #0000ff; }');
     expect(
       document.querySelector('.fancy-leaf-solid')!.getAttribute('fill'),
-    ).toBe('#0000ff');
+    ).toBeNull();
     expect(document.querySelectorAll('radialGradient')).toHaveLength(1);
 
     // Another look: nothing of the leaves stays behind.
@@ -330,9 +332,9 @@ describe('Toolkit and presets: edge cases', () => {
     const before = chart.update({ startIndi: 'I1' }).layout.size;
     const recoloured = chart.patchConfig({ theme: { skyColor: 'pink' } })!;
     expect(recoloured.layout.size).toEqual(before);
-    expect(document.querySelector('.fancy-sky')!.getAttribute('fill')).toBe(
-      'pink',
-    );
+    const skyCss = document.querySelector('style')!.textContent ?? '';
+    expect(skyCss).toContain('.fancy-sky { fill: pink; }');
+    expect(document.querySelector('.fancy-sky')!.getAttribute('fill')).toBeNull();
 
     // The host can still choose another spacing, at the start or later.
     expect(

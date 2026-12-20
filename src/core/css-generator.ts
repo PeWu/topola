@@ -45,11 +45,15 @@ export function generateChartCss<TTheme extends CoreTheme = CoreTheme>(
     overrideCss,
   } = input;
 
+  const expanderFill = theme.expanderFill ?? '#ffffff';
+  const expanderStroke = theme.expanderStroke ?? '#000000';
+  const expanderStrokeWidth = theme.expanderStrokeWidth ?? 2;
+
   const chunks: string[] = [
     `${scopeSelector} text { font-family: ${theme.fontFamily}; }`,
     `${scopeSelector} .link { fill: none; stroke: ${theme.linkColor}; stroke-width: ${theme.linkStrokeWidth}px; }`,
     `${scopeSelector} .additional-marriage { stroke-dasharray: ${theme.additionalMarriageDash}; }`,
-    `${scopeSelector} .expander { fill: #ffffff; stroke: #000000; stroke-width: 2px; cursor: pointer; }`,
+    `${scopeSelector} .expander { fill: ${expanderFill}; stroke: ${expanderStroke}; stroke-width: ${expanderStrokeWidth}px; cursor: pointer; }`,
   ];
 
   if (hasPersonClick) {

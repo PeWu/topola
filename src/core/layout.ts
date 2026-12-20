@@ -45,6 +45,9 @@ export const DEFAULT_CORE_THEME: CoreTheme = {
   linkColor: '#000000',
   linkStrokeWidth: 1,
   additionalMarriageDash: '2',
+  expanderFill: '#ffffff',
+  expanderStroke: '#000000',
+  expanderStrokeWidth: 2,
 };
 
 /**
@@ -102,6 +105,13 @@ function sanitizeCoreSpacing(theme: CoreTheme, fallback: CoreTheme): void {
   }
   if (!Number.isFinite(theme.linkStrokeWidth) || theme.linkStrokeWidth < 0) {
     theme.linkStrokeWidth = fallback.linkStrokeWidth;
+  }
+  if (
+    theme.expanderStrokeWidth !== undefined &&
+    (!Number.isFinite(theme.expanderStrokeWidth) ||
+      theme.expanderStrokeWidth < 0)
+  ) {
+    theme.expanderStrokeWidth = fallback.expanderStrokeWidth ?? 2;
   }
   theme.margin = sanitizeMargin(theme.margin, fallback.margin);
 }
@@ -339,9 +349,6 @@ export function checkViewState(viewState: unknown): void {
  * Without `config.textMeasurer` every call creates a canvas measurer of its
  * own (a fixed-width one where there is no canvas) and measures every text
  * again. Pass one measurer to all calls to keep its widths.
- *
- * One limit comes from the tidy-tree library: a single tree of about two
- * thousand generations or more exceeds the call stack (`RangeError`).
  */
 export function computeLayout<TTheme extends CoreTheme = CoreTheme>(
   viewState: ViewState,
@@ -365,6 +372,7 @@ export function computeLayout<TTheme extends CoreTheme = CoreTheme>(
       graph: config.graph,
       maxAncestorGenerations: config.maxAncestorGenerations,
       maxDescendantGenerations: config.maxDescendantGenerations,
+      maxNodes: config.maxNodes,
       problems: allProblems,
     });
     orderedNodes = stage1.orderedNodes;
@@ -386,6 +394,7 @@ export function computeLayout<TTheme extends CoreTheme = CoreTheme>(
       graph: config.graph,
       maxAncestorGenerations: config.maxAncestorGenerations,
       maxDescendantGenerations: config.maxDescendantGenerations,
+      maxNodes: config.maxNodes,
       problems: allProblems,
     });
     orderedNodes = stage1.orderedNodes;

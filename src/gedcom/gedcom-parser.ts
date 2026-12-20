@@ -714,6 +714,68 @@ export function bestCitationQuality(
   return best;
 }
 
+/**
+ * Shared event builder used by both `createEvent` (AST path) and
+ * `parseGedcomDirect` (streaming path).
+ */
+function buildEventFromFields(opts: {
+  dateText: string;
+  placeText: string;
+  typeText: string;
+  rawValue: string;
+  confidence: number | undefined;
+  attachNotes?: ((event: EventRecord) => void) | undefined;
+}): EventRecord | undefined {
+  const parsedDate = opts.dateText ? parseGedcomDate(opts.dateText) : undefined;
+  const place = opts.placeText ? opts.placeText.trim() || undefined : undefined;
+
+  let result: EventRecord | undefined;
+  if (parsedDate || place) {
+    result = parsedDate ? { ...parsedDate } : {};
+    if (place) result.place = place;
+    result.confirmed = true;
+    const type = opts.typeText ? opts.typeText.trim() : '';
+    if (type) result.type = type;
+    opts.attachNotes?.(result);
+  } else if (opts.rawValue.trim().toLowerCase() === 'y') {
+    result = { confirmed: true };
+  }
+
+  if (result && opts.confidence !== undefined) {
+    result.confidence = opts.confidence;
+  }
+  return result;
+}
+
+/**
+ * Shared partner-slot assignment supporting traditional (`HUSB` + `WIFE`) and
+ * same-sex (`HUSB` + `HUSB` or `WIFE` + `WIFE`) families while preventing a
+ * person from occupying both slots.
+ */
+function assignFamilyPartners(
+  fam: FamilyRecord,
+  validHusbs: readonly string[],
+  validWifes: readonly string[],
+): void {
+  if (validHusbs.length >= 2 && validWifes.length === 0) {
+    fam.husb = validHusbs[0]!;
+    fam.wife = validHusbs[1]!;
+  } else if (validWifes.length >= 2 && validHusbs.length === 0) {
+    fam.husb = validWifes[0]!;
+    fam.wife = validWifes[1]!;
+  } else {
+    if (validHusbs[0]) fam.husb = validHusbs[0];
+    // One person is not both partners.
+    for (let i = 0; i < validWifes.length; i++) {
+      const pid = validWifes[i]!;
+      if (pid !== fam.husb) {
+        fam.wife = pid;
+        break;
+      }
+    }
+  }
+}
+
 function createEvent(
   entry: GedcomEntry | undefined,
   shared: SharedRecords,
@@ -751,33 +813,23 @@ function createEvent(
   }
 
   const gedcom7 = shared.gedcom7;
-  const dateText = dateTag ? rawText(dateTag, gedcom7) : '';
-  const parsedDate = dateText ? parseGedcomDate(dateText) : undefined;
-  const place = placeTag ? valueOf(placeTag, gedcom7) || undefined : undefined;
-
-  let result: EventRecord | undefined;
-  if (parsedDate || place) {
-    result = parsedDate ? { ...parsedDate } : {};
-    if (place) result.place = place;
-    result.confirmed = true;
-    const type = typeTag ? valueOf(typeTag, gedcom7) : '';
-    if (type) result.type = type;
-    if (noteTags) {
-      const lines: string[] = [];
-      for (let i = 0; i < noteTags.length; i++) {
-        appendNoteEntry(noteTags[i]!, shared, lines);
-      }
-      const notes = finalizeNotes(lines);
-      if (notes) result.notes = notes;
-    }
-  } else if (valueOf(entry, gedcom7).toLowerCase() === 'y') {
-    result = { confirmed: true };
-  }
-
-  if (result && confidence !== undefined) {
-    result.confidence = confidence;
-  }
-  return result;
+  return buildEventFromFields({
+    dateText: dateTag ? rawText(dateTag, gedcom7) : '',
+    placeText: placeTag ? rawText(placeTag, gedcom7) : '',
+    typeText: typeTag ? rawText(typeTag, gedcom7) : '',
+    rawValue: rawText(entry, gedcom7),
+    confidence,
+    attachNotes: noteTags
+      ? (result) => {
+          const lines: string[] = [];
+          for (let i = 0; i < noteTags.length; i++) {
+            appendNoteEntry(noteTags[i]!, shared, lines);
+          }
+          const notes = finalizeNotes(lines);
+          if (notes) result.notes = notes;
+        }
+      : undefined,
+  });
 }
 
 function isMaidenName(nameTag: GedcomEntry): boolean {
@@ -989,6 +1041,8 @@ function createFam(
   const rawHusbs: string[] = [];
   const rawWifes: string[] = [];
   let marrTag: GedcomEntry | undefined;
+  let noteLines: string[] | undefined;
+  let events: EventRecord[] | undefined;
 
   const tree = entry.tree;
   if (tree && tree.length > 0) {
@@ -1013,6 +1067,18 @@ function createFam(
         case 'MARR':
           if (!marrTag) marrTag = child;
           break;
+        case 'NOTE':
+          if (!noteLines) noteLines = [];
+          appendNoteEntry(child, shared, noteLines);
+          break;
+        case 'EVEN': {
+          const ev = createEvent(child, shared);
+          if (ev !== undefined) {
+            if (!events) events = [ev];
+            else events.push(ev);
+          }
+          break;
+        }
       }
     }
   }
@@ -1020,30 +1086,19 @@ function createFam(
   const fam: FamilyRecord = { id, children: unique(rawChildren) };
 
   // A line that is there twice names one partner, not two.
-  const validHusbs = unique(rawHusbs);
-  const validWifes = unique(rawWifes);
-
-  // Support both traditional (HUSB + WIFE) and same-sex (HUSB + HUSB or WIFE + WIFE) partner slots
-  if (validHusbs.length >= 2 && validWifes.length === 0) {
-    fam.husb = validHusbs[0]!;
-    fam.wife = validHusbs[1]!;
-  } else if (validWifes.length >= 2 && validHusbs.length === 0) {
-    fam.husb = validWifes[0]!;
-    fam.wife = validWifes[1]!;
-  } else {
-    if (validHusbs[0]) fam.husb = validHusbs[0];
-    // One person is not both partners.
-    for (let i = 0; i < validWifes.length; i++) {
-      const pid = validWifes[i]!;
-      if (pid !== fam.husb) {
-        fam.wife = pid;
-        break;
-      }
-    }
-  }
+  assignFamilyPartners(fam, unique(rawHusbs), unique(rawWifes));
 
   const marriage = createEvent(marrTag, shared);
   if (marriage) fam.marriage = marriage;
+
+  if (noteLines) {
+    const notes = finalizeNotes(noteLines);
+    if (notes) fam.notes = notes;
+  }
+
+  if (events && events.length > 0) {
+    fam.events = events;
+  }
 
   return fam;
 }
@@ -1242,6 +1297,1135 @@ function filterUniqueIdsInPlace(
   return ids;
 }
 
+interface DirectParserState {
+  indis: PersonRecord[];
+  fams: FamilyRecord[];
+  personIds: Set<string>;
+  familyIds: Set<string>;
+  sharedNotes: Map<string, string[]>;
+  sharedObjects: Map<string, MediaRecord>;
+
+  // Rare deferred fixups (only populated when needed)
+  multiFamc: Map<PersonRecord, string[]> | undefined;
+  multiPartners:
+    | Map<FamilyRecord, { husbs: string[]; wifes: string[] }>
+    | undefined;
+  pendingNotes: PendingNotesEntry[] | undefined;
+  pendingImages: PendingImagesEntry[] | undefined;
+
+  // Active level-0 state
+  l0Kind: number;
+  l0Id: string;
+  gedcom7: boolean;
+  headInGedc: boolean;
+  curIndi: PersonRecord | undefined;
+  curFam: FamilyRecord | undefined;
+  curSharedNoteLines: string[] | undefined;
+  curSharedObjeFile: string;
+  curSharedObjeTitl: string;
+  seenSharedObjeFile: boolean;
+  seenSharedObjeTitl: boolean;
+
+  // Active INDI fields
+  indiHasMainName: boolean;
+  indiHasMaidenName: boolean;
+  indiMainFirst: string | undefined;
+  indiMainLast: string | undefined;
+  indiMaidenFirst: string | undefined;
+  indiMaidenLast: string | undefined;
+  indiSeenNchi: boolean;
+  indiSeenNmr: boolean;
+  indiSeenSex: boolean;
+  indiSeenBirt: boolean;
+  indiSeenDeat: boolean;
+  indiSeenChr: boolean;
+  indiSeenBapm: boolean;
+  indiConfidence: number | undefined;
+  indiRawOccus: string[] | undefined;
+  indiRawTitls: string[] | undefined;
+  indiNoteItems: Array<string | string[]> | undefined;
+  indiHasNoteRef: boolean;
+  indiImageItems: Array<string | MediaRecord> | undefined;
+  indiHasObjeTag: boolean;
+  indiHasImageRef: boolean;
+  indiEvents: EventRecord[];
+
+  // Active FAM fields
+  famSeenMarr: boolean;
+  famNoteItems: Array<string | string[]> | undefined;
+  famHasNoteRef: boolean;
+  famEvents: EventRecord[] | undefined;
+
+  // Active level-1 state
+  l1Kind: number;
+  l1Text: string;
+
+  // Active NAME state
+  nameSeenType: boolean;
+  nameTypeText: string;
+
+  // Active EVENT state (BIRT / DEAT / MARR / EVEN)
+  evSeenType: boolean;
+  evSeenDate: boolean;
+  evSeenPlac: boolean;
+  evTypeText: string;
+  evDateText: string;
+  evPlacText: string;
+  evConfidence: number | undefined;
+  evNoteItems: Array<string | string[]> | undefined;
+  evHasNoteRef: boolean;
+
+  // Active inline OBJE state (under INDI)
+  inlineObjeIsRef: boolean;
+  inlineObjeSeenFile: boolean;
+  inlineObjeSeenTitl: boolean;
+  inlineObjeFile: string;
+  inlineObjeTitl: string;
+
+  // Active SOUR / QUAY state
+  sourSeenQuay: boolean;
+  quayText: string;
+  quayTargetIndi: boolean;
+  quayTargetEvent: boolean;
+
+  // Active NOTE lines buffers (level-1 inline note and level-2 event inline note)
+  l1NoteLines: string[] | undefined;
+  activeNoteLines: string[] | undefined;
+
+  // Active level-2 / level-3 CONC/CONT target
+  txtTarget: number;
+  txtLevel: number;
+
+  sawNonBlank: boolean;
+  sawAnyEntry: boolean;
+  skipLevel: number;
+}
+
+function createDirectParserState(): DirectParserState {
+  return {
+    indis: [],
+    fams: [],
+    personIds: new Set<string>(),
+    familyIds: new Set<string>(),
+    sharedNotes: new Map<string, string[]>(),
+    sharedObjects: new Map<string, MediaRecord>(),
+    multiFamc: undefined,
+    multiPartners: undefined,
+    pendingNotes: undefined,
+    pendingImages: undefined,
+    l0Kind: L0_NONE,
+    l0Id: '',
+    gedcom7: false,
+    headInGedc: false,
+    curIndi: undefined,
+    curFam: undefined,
+    curSharedNoteLines: undefined,
+    curSharedObjeFile: '',
+    curSharedObjeTitl: '',
+    seenSharedObjeFile: false,
+    seenSharedObjeTitl: false,
+    indiHasMainName: false,
+    indiHasMaidenName: false,
+    indiMainFirst: undefined,
+    indiMainLast: undefined,
+    indiMaidenFirst: undefined,
+    indiMaidenLast: undefined,
+    indiSeenNchi: false,
+    indiSeenNmr: false,
+    indiSeenSex: false,
+    indiSeenBirt: false,
+    indiSeenDeat: false,
+    indiSeenChr: false,
+    indiSeenBapm: false,
+    indiConfidence: undefined,
+    indiRawOccus: undefined,
+    indiRawTitls: undefined,
+    indiNoteItems: undefined,
+    indiHasNoteRef: false,
+    indiImageItems: undefined,
+    indiHasObjeTag: false,
+    indiHasImageRef: false,
+    indiEvents: [],
+    famSeenMarr: false,
+    famNoteItems: undefined,
+    famHasNoteRef: false,
+    famEvents: undefined,
+    l1Kind: L1_NONE,
+    l1Text: '',
+    nameSeenType: false,
+    nameTypeText: '',
+    evSeenType: false,
+    evSeenDate: false,
+    evSeenPlac: false,
+    evTypeText: '',
+    evDateText: '',
+    evPlacText: '',
+    evConfidence: undefined,
+    evNoteItems: undefined,
+    evHasNoteRef: false,
+    inlineObjeIsRef: false,
+    inlineObjeSeenFile: false,
+    inlineObjeSeenTitl: false,
+    inlineObjeFile: '',
+    inlineObjeTitl: '',
+    sourSeenQuay: false,
+    quayText: '',
+    quayTargetIndi: false,
+    quayTargetEvent: false,
+    l1NoteLines: undefined,
+    activeNoteLines: undefined,
+    txtTarget: TXT_NONE,
+    txtLevel: -1,
+    sawNonBlank: false,
+    sawAnyEntry: false,
+    skipLevel: -1,
+  };
+}
+
+function flushDirectQuay(s: DirectParserState): void {
+  if (s.txtTarget !== TXT_QUAY) return;
+  if (s.quayTargetEvent) {
+    s.evConfidence = parseQuayString(s.quayText, s.evConfidence);
+  }
+  if (s.quayTargetIndi) {
+    s.indiConfidence = parseQuayString(s.quayText, s.indiConfidence);
+  }
+  s.txtTarget = TXT_NONE;
+  s.txtLevel = -1;
+  s.quayTargetEvent = false;
+  s.quayTargetIndi = false;
+}
+
+function flushDirectSubL2(s: DirectParserState): void {
+  flushDirectQuay(s);
+  s.quayTargetEvent = false;
+  s.quayTargetIndi = false;
+  if (s.txtTarget !== TXT_NONE) {
+    if (s.txtTarget === TXT_NOTE_LINES) {
+      s.activeNoteLines = undefined;
+    }
+    s.txtTarget = TXT_NONE;
+    s.txtLevel = -1;
+  }
+}
+
+function finalizeDirectNoteItems(
+  s: DirectParserState,
+  target: { notes?: string[] | undefined },
+  items: Array<string | string[]>,
+  hasRef: boolean,
+): void {
+  if (hasRef) {
+    if (!s.pendingNotes) s.pendingNotes = [];
+    s.pendingNotes.push({ target, items });
+    return;
+  }
+  const lines: string[] = [];
+  for (let k = 0; k < items.length; k++) {
+    const part = items[k] as string[];
+    for (let j = 0; j < part.length; j++) {
+      lines.push(part[j]!);
+    }
+  }
+  const finalNotes = finalizeNotes(lines);
+  if (finalNotes) target.notes = finalNotes;
+}
+
+function buildDirectEventRecord(s: DirectParserState): EventRecord | undefined {
+  return buildEventFromFields({
+    dateText: s.evDateText,
+    placeText: s.evPlacText,
+    typeText: s.evTypeText,
+    rawValue: s.l1Text,
+    confidence: s.evConfidence,
+    attachNotes: s.evNoteItems
+      ? (result) =>
+          finalizeDirectNoteItems(s, result, s.evNoteItems!, s.evHasNoteRef)
+      : undefined,
+  });
+}
+
+function startDirectEvent(
+  s: DirectParserState,
+  kind: number,
+  data: string,
+): void {
+  s.l1Kind = kind;
+  s.l1Text = data;
+  s.evSeenType = false;
+  s.evSeenDate = false;
+  s.evSeenPlac = false;
+  s.evTypeText = '';
+  s.evDateText = '';
+  s.evPlacText = '';
+  s.evConfidence = undefined;
+  s.evNoteItems = undefined;
+  s.evHasNoteRef = false;
+}
+
+function flushDirectL1(s: DirectParserState): void {
+  if (s.l1Kind === L1_NONE) return;
+  flushDirectSubL2(s);
+
+  switch (s.l1Kind) {
+    case L1_NAME: {
+      const maiden =
+        s.nameSeenType && s.nameTypeText.trim().toLowerCase() === 'maiden';
+      if (maiden) {
+        if (!s.indiHasMaidenName) {
+          s.indiHasMaidenName = true;
+          const { firstName, lastName } = extractName(s.l1Text);
+          s.indiMaidenFirst = firstName;
+          s.indiMaidenLast = lastName;
+        }
+      } else {
+        if (!s.indiHasMainName) {
+          s.indiHasMainName = true;
+          const { firstName, lastName } = extractName(s.l1Text);
+          s.indiMainFirst = firstName;
+          s.indiMainLast = lastName;
+        }
+      }
+      break;
+    }
+    case L1_NCHI: {
+      const n = parseNonNegIntString(s.l1Text.trim());
+      if (n !== undefined) s.curIndi!.numberOfChildren = n;
+      break;
+    }
+    case L1_NMR: {
+      const n = parseNonNegIntString(s.l1Text.trim());
+      if (n !== undefined) s.curIndi!.numberOfMarriages = n;
+      break;
+    }
+    case L1_SEX: {
+      const sex = s.l1Text.trim();
+      if (sex) s.curIndi!.sex = sex;
+      break;
+    }
+    case L1_FAMS: {
+      const fid = pointerToId(s.l1Text);
+      if (fid) s.curIndi!.fams!.push(fid);
+      break;
+    }
+    case L1_FAMC: {
+      const fid = pointerToId(s.l1Text);
+      if (fid) {
+        if (s.curIndi!.famc === undefined) {
+          s.curIndi!.famc = fid;
+        } else {
+          if (!s.multiFamc) s.multiFamc = new Map();
+          let list = s.multiFamc.get(s.curIndi!);
+          if (!list) {
+            list = [s.curIndi!.famc];
+            s.multiFamc.set(s.curIndi!, list);
+          }
+          list.push(fid);
+        }
+      }
+      break;
+    }
+    case L1_OBJE: {
+      if (!s.inlineObjeIsRef) {
+        const url = s.inlineObjeFile.trim();
+        if (url) {
+          const title = s.inlineObjeTitl.trim();
+          const rec: MediaRecord = title ? { url, title } : { url };
+          if (!s.indiImageItems) s.indiImageItems = [rec];
+          else s.indiImageItems.push(rec);
+        }
+      }
+      break;
+    }
+    case L1_BIRT: {
+      const ev = buildDirectEventRecord(s);
+      if (ev) s.curIndi!.birth = ev;
+      break;
+    }
+    case L1_DEAT: {
+      const ev = buildDirectEventRecord(s);
+      if (ev) s.curIndi!.death = ev;
+      break;
+    }
+    case L1_EVEN: {
+      const ev = buildDirectEventRecord(s);
+      if (ev) {
+        if (s.l0Kind === L0_FAM) {
+          if (!s.famEvents) s.famEvents = [ev];
+          else s.famEvents.push(ev);
+        } else {
+          s.indiEvents.push(ev);
+        }
+      }
+      break;
+    }
+    case L1_OCCU: {
+      const v = s.l1Text.trim();
+      if (v) {
+        if (!s.indiRawOccus) s.indiRawOccus = [v];
+        else s.indiRawOccus.push(v);
+      }
+      break;
+    }
+    case L1_TITL: {
+      const v = s.l1Text.trim();
+      if (v) {
+        if (!s.indiRawTitls) s.indiRawTitls = [v];
+        else s.indiRawTitls.push(v);
+      }
+      break;
+    }
+    case L1_CHIL: {
+      const cid = pointerToId(s.l1Text);
+      if (cid) s.curFam!.children!.push(cid);
+      break;
+    }
+    case L1_HUSB: {
+      const pid = pointerToId(s.l1Text);
+      if (pid) {
+        const mp = s.multiPartners?.get(s.curFam!);
+        if (mp) {
+          mp.husbs.push(pid);
+        } else if (s.curFam!.husb === undefined) {
+          s.curFam!.husb = pid;
+        } else {
+          if (!s.multiPartners) s.multiPartners = new Map();
+          s.multiPartners.set(s.curFam!, {
+            husbs: [s.curFam!.husb, pid],
+            wifes: s.curFam!.wife !== undefined ? [s.curFam!.wife] : [],
+          });
+        }
+      }
+      break;
+    }
+    case L1_WIFE: {
+      const pid = pointerToId(s.l1Text);
+      if (pid) {
+        const mp = s.multiPartners?.get(s.curFam!);
+        if (mp) {
+          mp.wifes.push(pid);
+        } else if (s.curFam!.wife === undefined) {
+          s.curFam!.wife = pid;
+        } else {
+          if (!s.multiPartners) s.multiPartners = new Map();
+          s.multiPartners.set(s.curFam!, {
+            husbs: s.curFam!.husb !== undefined ? [s.curFam!.husb] : [],
+            wifes: [s.curFam!.wife, pid],
+          });
+        }
+      }
+      break;
+    }
+    case L1_MARR: {
+      const ev = buildDirectEventRecord(s);
+      if (ev) s.curFam!.marriage = ev;
+      break;
+    }
+    case L1_OBJE_FILE:
+      s.curSharedObjeFile = s.inlineObjeFile;
+      break;
+    case L1_OBJE_TITL:
+      s.curSharedObjeTitl = s.inlineObjeTitl;
+      break;
+  }
+
+  s.l1Kind = L1_NONE;
+  s.l1NoteLines = undefined;
+  s.txtTarget = TXT_NONE;
+  s.txtLevel = -1;
+}
+
+function flushDirectL0(s: DirectParserState): void {
+  if (s.l0Kind === L0_NONE) return;
+  flushDirectL1(s);
+
+  if (s.l0Kind === L0_INDI && s.curIndi) {
+    if (s.indiMainFirst) s.curIndi.firstName = s.indiMainFirst;
+    if (s.indiMainLast) s.curIndi.lastName = s.indiMainLast;
+    if (s.indiMaidenLast) s.curIndi.maidenName = s.indiMaidenLast;
+    if (s.indiMaidenFirst && !s.curIndi.firstName) {
+      s.curIndi.firstName = s.indiMaidenFirst;
+    }
+    if (s.indiHasObjeTag) {
+      if (s.indiHasImageRef) {
+        if (!s.pendingImages) s.pendingImages = [];
+        s.pendingImages.push({
+          indi: s.curIndi,
+          items: s.indiImageItems ?? [],
+        });
+      } else {
+        s.curIndi.images =
+          (s.indiImageItems as MediaRecord[] | undefined) ?? [];
+      }
+    }
+    if (s.indiConfidence !== undefined) {
+      s.curIndi.confidence = s.indiConfidence;
+      s.curIndi.parentLinkConfidence = s.indiConfidence;
+    }
+    if (s.indiNoteItems) {
+      finalizeDirectNoteItems(s, s.curIndi, s.indiNoteItems, s.indiHasNoteRef);
+    }
+    if (s.indiRawOccus) s.curIndi.occupations = unique(s.indiRawOccus);
+    if (s.indiRawTitls) s.curIndi.titles = unique(s.indiRawTitls);
+    s.curIndi.events = s.indiEvents;
+    s.indis.push(s.curIndi);
+    s.curIndi = undefined;
+  } else if (s.l0Kind === L0_FAM && s.curFam) {
+    if (s.famNoteItems) {
+      finalizeDirectNoteItems(s, s.curFam, s.famNoteItems, s.famHasNoteRef);
+    }
+    if (s.famEvents && s.famEvents.length > 0) {
+      s.curFam.events = s.famEvents;
+    }
+    s.fams.push(s.curFam);
+    s.curFam = undefined;
+  } else if (s.l0Kind === L0_NOTE && s.curSharedNoteLines) {
+    s.sharedNotes.set(s.l0Id, s.curSharedNoteLines);
+    s.curSharedNoteLines = undefined;
+  } else if (s.l0Kind === L0_OBJE) {
+    const url = s.curSharedObjeFile.trim();
+    if (url) {
+      const title = s.curSharedObjeTitl.trim();
+      s.sharedObjects.set(s.l0Id, title ? { url, title } : { url });
+    } else {
+      s.sharedObjects.delete(s.l0Id);
+    }
+  }
+
+  s.l0Kind = L0_NONE;
+  s.l0Id = '';
+}
+
+function handleDirectLevel0(
+  s: DirectParserState,
+  pointer: string,
+  tag: string,
+  data: string,
+): void {
+  s.sawAnyEntry = true;
+  flushDirectL0(s);
+  const id = pointer.length > 2 ? pointerToId(pointer) : '';
+  if (id && id !== 'VOID') {
+    if (tag === 'INDI') {
+      s.skipLevel = -1;
+      s.l0Kind = L0_INDI;
+      s.l0Id = id;
+      s.personIds.add(id);
+      s.curIndi = { id, fams: [] };
+      s.indiHasMainName = false;
+      s.indiHasMaidenName = false;
+      s.indiMainFirst = undefined;
+      s.indiMainLast = undefined;
+      s.indiMaidenFirst = undefined;
+      s.indiMaidenLast = undefined;
+      s.indiSeenNchi = false;
+      s.indiSeenNmr = false;
+      s.indiSeenSex = false;
+      s.indiSeenBirt = false;
+      s.indiSeenDeat = false;
+      s.indiSeenChr = false;
+      s.indiSeenBapm = false;
+      s.indiConfidence = undefined;
+      s.indiRawOccus = undefined;
+      s.indiRawTitls = undefined;
+      s.indiNoteItems = undefined;
+      s.indiHasNoteRef = false;
+      s.indiImageItems = undefined;
+      s.indiHasObjeTag = false;
+      s.indiHasImageRef = false;
+      s.indiEvents = [];
+      return;
+    }
+    if (tag === 'FAM') {
+      s.skipLevel = -1;
+      s.l0Kind = L0_FAM;
+      s.l0Id = id;
+      s.familyIds.add(id);
+      s.curFam = { id, children: [] };
+      s.famSeenMarr = false;
+      s.famNoteItems = undefined;
+      s.famHasNoteRef = false;
+      s.famEvents = undefined;
+      return;
+    }
+    if (tag === 'NOTE') {
+      s.skipLevel = -1;
+      s.l0Kind = L0_NOTE;
+      s.l0Id = id;
+      s.curSharedNoteLines = [unescapeGedcomText(data, s.gedcom7)];
+      return;
+    }
+    if (tag === 'OBJE') {
+      s.skipLevel = -1;
+      s.l0Kind = L0_OBJE;
+      s.l0Id = id;
+      s.curSharedObjeFile = '';
+      s.curSharedObjeTitl = '';
+      s.seenSharedObjeFile = false;
+      s.seenSharedObjeTitl = false;
+      return;
+    }
+  }
+  if (tag === 'HEAD') {
+    s.skipLevel = -1;
+    s.l0Kind = L0_HEAD;
+    s.headInGedc = false;
+    return;
+  }
+  s.skipLevel = 0;
+}
+
+function handleDirectContinuation(
+  s: DirectParserState,
+  level: number,
+  tag: string,
+  data: string,
+): boolean {
+  if (tag !== 'CONC' && tag !== 'CONT') return false;
+
+  // Level-2 CONC / CONT directly against the active level-1 tag
+  if (level === 2) {
+    flushDirectSubL2(s);
+    const text = unescapeGedcomText(data, s.gedcom7);
+    if (s.l1Kind === L1_NOTE) {
+      if (s.l1NoteLines) {
+        if (tag === 'CONC') {
+          s.l1NoteLines[s.l1NoteLines.length - 1] += text;
+        } else {
+          s.l1NoteLines.push(text);
+        }
+      }
+    } else {
+      const piece = tag === 'CONC' ? text : `\n${text}`;
+      switch (s.l1Kind) {
+        case L1_NAME:
+        case L1_NCHI:
+        case L1_NMR:
+        case L1_SEX:
+        case L1_BIRT:
+        case L1_DEAT:
+        case L1_MARR:
+        case L1_EVEN:
+        case L1_OCCU:
+        case L1_TITL:
+          s.l1Text += piece;
+          break;
+        case L1_OBJE_FILE:
+          s.inlineObjeFile += piece;
+          break;
+        case L1_OBJE_TITL:
+          s.inlineObjeTitl += piece;
+          break;
+      }
+    }
+    return true;
+  }
+
+  // Level-3 / level-4 CONC / CONT for active level-2 / level-3 text fields
+  if (s.txtTarget !== TXT_NONE && level === s.txtLevel + 1) {
+    const text = unescapeGedcomText(data, s.gedcom7);
+    if (s.txtTarget === TXT_NOTE_LINES) {
+      if (tag === 'CONC') {
+        s.activeNoteLines![s.activeNoteLines!.length - 1] += text;
+      } else {
+        s.activeNoteLines!.push(text);
+      }
+    } else {
+      const piece = tag === 'CONC' ? text : `\n${text}`;
+      switch (s.txtTarget) {
+        case TXT_NAME_TYPE:
+          s.nameTypeText += piece;
+          break;
+        case TXT_EV_DATE:
+          s.evDateText += piece;
+          break;
+        case TXT_EV_PLAC:
+          s.evPlacText += piece;
+          break;
+        case TXT_EV_TYPE:
+          s.evTypeText += piece;
+          break;
+        case TXT_QUAY:
+          s.quayText += piece;
+          break;
+        case TXT_OBJE_FILE:
+          s.inlineObjeFile += piece;
+          break;
+        case TXT_OBJE_TITL:
+          s.inlineObjeTitl += piece;
+          break;
+      }
+    }
+    return true;
+  }
+
+  return false;
+}
+
+function handleDirectLevel1Indi(
+  s: DirectParserState,
+  tag: string,
+  data: string,
+): void {
+  switch (tag) {
+    case 'NAME':
+      s.l1Kind = L1_NAME;
+      s.l1Text = unescapeGedcomText(data, s.gedcom7);
+      s.nameSeenType = false;
+      s.nameTypeText = '';
+      break;
+    case 'SEX':
+      if (s.indiSeenSex) {
+        s.skipLevel = 1;
+      } else {
+        s.indiSeenSex = true;
+        s.l1Kind = L1_SEX;
+        s.l1Text = data;
+      }
+      break;
+    case 'BIRT':
+      if (s.indiSeenBirt) {
+        s.skipLevel = 1;
+      } else {
+        s.indiSeenBirt = true;
+        startDirectEvent(s, L1_BIRT, unescapeGedcomText(data, s.gedcom7));
+      }
+      break;
+    case 'DEAT':
+      if (s.indiSeenDeat) {
+        s.skipLevel = 1;
+      } else {
+        s.indiSeenDeat = true;
+        startDirectEvent(s, L1_DEAT, unescapeGedcomText(data, s.gedcom7));
+      }
+      break;
+    case 'FAMC':
+      s.l1Kind = L1_FAMC;
+      s.l1Text = data;
+      break;
+    case 'FAMS':
+      s.l1Kind = L1_FAMS;
+      s.l1Text = data;
+      break;
+    case 'CHR':
+      if (s.indiSeenChr) {
+        s.skipLevel = 1;
+      } else {
+        s.indiSeenChr = true;
+        s.l1Kind = L1_CHR;
+      }
+      break;
+    case 'BAPM':
+      if (s.indiSeenBapm) {
+        s.skipLevel = 1;
+      } else {
+        s.indiSeenBapm = true;
+        s.l1Kind = L1_BAPM;
+      }
+      break;
+    case 'SOUR':
+      s.l1Kind = L1_SOUR;
+      s.sourSeenQuay = false;
+      break;
+    case 'NOTE': {
+      s.l1Kind = L1_NOTE;
+      const ref = extractPointerRef(data);
+      if (ref !== undefined) {
+        s.indiHasNoteRef = true;
+        if (!s.indiNoteItems) s.indiNoteItems = [ref];
+        else s.indiNoteItems.push(ref);
+        s.skipLevel = 1;
+      } else {
+        const lines = [unescapeGedcomText(data, s.gedcom7)];
+        if (!s.indiNoteItems) s.indiNoteItems = [lines];
+        else s.indiNoteItems.push(lines);
+        s.l1NoteLines = lines;
+      }
+      break;
+    }
+    case 'OBJE': {
+      s.indiHasObjeTag = true;
+      s.l1Kind = L1_OBJE;
+      const ref = extractPointerRef(data);
+      if (ref !== undefined) {
+        s.inlineObjeIsRef = true;
+        s.indiHasImageRef = true;
+        if (!s.indiImageItems) s.indiImageItems = [ref];
+        else s.indiImageItems.push(ref);
+        s.skipLevel = 1;
+      } else {
+        s.inlineObjeIsRef = false;
+        s.inlineObjeSeenFile = false;
+        s.inlineObjeSeenTitl = false;
+        s.inlineObjeFile = '';
+        s.inlineObjeTitl = '';
+      }
+      break;
+    }
+    case 'OCCU':
+      s.l1Kind = L1_OCCU;
+      s.l1Text = unescapeGedcomText(data, s.gedcom7);
+      break;
+    case 'TITL':
+      s.l1Kind = L1_TITL;
+      s.l1Text = unescapeGedcomText(data, s.gedcom7);
+      break;
+    case 'NCHI':
+      if (s.indiSeenNchi) {
+        s.skipLevel = 1;
+      } else {
+        s.indiSeenNchi = true;
+        s.l1Kind = L1_NCHI;
+        s.l1Text = data;
+      }
+      break;
+    case 'NMR':
+      if (s.indiSeenNmr) {
+        s.skipLevel = 1;
+      } else {
+        s.indiSeenNmr = true;
+        s.l1Kind = L1_NMR;
+        s.l1Text = data;
+      }
+      break;
+    case 'EVEN':
+      startDirectEvent(s, L1_EVEN, unescapeGedcomText(data, s.gedcom7));
+      break;
+    default:
+      s.skipLevel = 1;
+      break;
+  }
+}
+
+function handleDirectLevel1Fam(
+  s: DirectParserState,
+  tag: string,
+  data: string,
+): void {
+  switch (tag) {
+    case 'HUSB':
+      s.l1Kind = L1_HUSB;
+      s.l1Text = data;
+      break;
+    case 'WIFE':
+      s.l1Kind = L1_WIFE;
+      s.l1Text = data;
+      break;
+    case 'CHIL':
+      s.l1Kind = L1_CHIL;
+      s.l1Text = data;
+      break;
+    case 'MARR':
+      if (s.famSeenMarr) {
+        s.skipLevel = 1;
+      } else {
+        s.famSeenMarr = true;
+        startDirectEvent(s, L1_MARR, unescapeGedcomText(data, s.gedcom7));
+      }
+      break;
+    case 'NOTE': {
+      s.l1Kind = L1_NOTE;
+      const ref = extractPointerRef(data);
+      if (ref !== undefined) {
+        s.famHasNoteRef = true;
+        if (!s.famNoteItems) s.famNoteItems = [ref];
+        else s.famNoteItems.push(ref);
+        s.skipLevel = 1;
+      } else {
+        const lines = [unescapeGedcomText(data, s.gedcom7)];
+        if (!s.famNoteItems) s.famNoteItems = [lines];
+        else s.famNoteItems.push(lines);
+        s.l1NoteLines = lines;
+      }
+      break;
+    }
+    case 'EVEN':
+      startDirectEvent(s, L1_EVEN, unescapeGedcomText(data, s.gedcom7));
+      break;
+    default:
+      s.skipLevel = 1;
+      break;
+  }
+}
+
+function handleDirectLevel1(
+  s: DirectParserState,
+  tag: string,
+  data: string,
+): void {
+  flushDirectL1(s);
+  if (s.l0Kind === L0_INDI) {
+    handleDirectLevel1Indi(s, tag, data);
+  } else if (s.l0Kind === L0_FAM) {
+    handleDirectLevel1Fam(s, tag, data);
+  } else if (s.l0Kind === L0_NOTE) {
+    if (tag === 'CONC') {
+      s.curSharedNoteLines![s.curSharedNoteLines!.length - 1] +=
+        unescapeGedcomText(data, s.gedcom7);
+    } else if (tag === 'CONT') {
+      s.curSharedNoteLines!.push(unescapeGedcomText(data, s.gedcom7));
+    } else {
+      s.skipLevel = 1;
+    }
+  } else if (s.l0Kind === L0_OBJE) {
+    if (tag === 'FILE' && !s.seenSharedObjeFile) {
+      s.seenSharedObjeFile = true;
+      s.l1Kind = L1_OBJE_FILE;
+      const text = unescapeGedcomText(data, s.gedcom7);
+      s.curSharedObjeFile = text;
+      s.inlineObjeFile = text;
+    } else if (tag === 'TITL' && !s.seenSharedObjeTitl) {
+      s.seenSharedObjeTitl = true;
+      s.l1Kind = L1_OBJE_TITL;
+      const text = unescapeGedcomText(data, s.gedcom7);
+      s.curSharedObjeTitl = text;
+      s.inlineObjeTitl = text;
+    } else {
+      s.skipLevel = 1;
+    }
+  } else if (s.l0Kind === L0_HEAD) {
+    if (tag === 'GEDC') {
+      s.headInGedc = true;
+    } else {
+      s.headInGedc = false;
+      s.skipLevel = 1;
+    }
+  }
+}
+
+function handleDirectLevel2(
+  s: DirectParserState,
+  tag: string,
+  data: string,
+): void {
+  flushDirectSubL2(s);
+  if (s.l0Kind === L0_HEAD) {
+    if (s.headInGedc && tag === 'VERS') {
+      s.gedcom7 = isGedcom7Version(data);
+    }
+    s.skipLevel = 2;
+    return;
+  }
+  if (s.l0Kind === L0_OBJE) {
+    // CONC/CONT on level-1 FILE/TITL already handled; sync into shared fields
+    if (s.l1Kind === L1_OBJE_FILE) s.curSharedObjeFile = s.inlineObjeFile;
+    else if (s.l1Kind === L1_OBJE_TITL) s.curSharedObjeTitl = s.inlineObjeTitl;
+    return;
+  }
+  switch (s.l1Kind) {
+    case L1_BIRT:
+    case L1_DEAT:
+    case L1_MARR:
+    case L1_EVEN:
+      if (tag === 'DATE') {
+        if (!s.evSeenDate) {
+          s.evSeenDate = true;
+          s.evDateText = unescapeGedcomText(data, s.gedcom7);
+          s.txtTarget = TXT_EV_DATE;
+          s.txtLevel = 2;
+        } else {
+          s.skipLevel = 2;
+        }
+      } else if (tag === 'PLAC') {
+        if (!s.evSeenPlac) {
+          s.evSeenPlac = true;
+          s.evPlacText = unescapeGedcomText(data, s.gedcom7);
+          s.txtTarget = TXT_EV_PLAC;
+          s.txtLevel = 2;
+        } else {
+          s.skipLevel = 2;
+        }
+      } else if (tag === 'TYPE') {
+        if (!s.evSeenType) {
+          s.evSeenType = true;
+          s.evTypeText = unescapeGedcomText(data, s.gedcom7);
+          s.txtTarget = TXT_EV_TYPE;
+          s.txtLevel = 2;
+        } else {
+          s.skipLevel = 2;
+        }
+      } else if (tag === 'SOUR') {
+        s.sourSeenQuay = false;
+        s.quayTargetEvent = true;
+        s.quayTargetIndi = s.l1Kind === L1_BIRT;
+      } else if (tag === 'NOTE') {
+        const ref = extractPointerRef(data);
+        if (ref !== undefined) {
+          s.evHasNoteRef = true;
+          if (!s.evNoteItems) s.evNoteItems = [ref];
+          else s.evNoteItems.push(ref);
+          s.skipLevel = 2;
+        } else {
+          const lines = [unescapeGedcomText(data, s.gedcom7)];
+          if (!s.evNoteItems) s.evNoteItems = [lines];
+          else s.evNoteItems.push(lines);
+          s.activeNoteLines = lines;
+          s.txtTarget = TXT_NOTE_LINES;
+          s.txtLevel = 2;
+        }
+      } else {
+        s.skipLevel = 2;
+      }
+      break;
+    case L1_NAME:
+      if (tag === 'TYPE' && !s.nameSeenType) {
+        s.nameSeenType = true;
+        s.nameTypeText = unescapeGedcomText(data, s.gedcom7);
+        s.txtTarget = TXT_NAME_TYPE;
+        s.txtLevel = 2;
+      } else {
+        s.skipLevel = 2;
+      }
+      break;
+    case L1_SOUR:
+      if (tag === 'QUAY' && !s.sourSeenQuay) {
+        s.sourSeenQuay = true;
+        s.quayText = data;
+        s.quayTargetEvent = false;
+        s.quayTargetIndi = true;
+        s.txtTarget = TXT_QUAY;
+        s.txtLevel = 2;
+      } else {
+        s.skipLevel = 2;
+      }
+      break;
+    case L1_CHR:
+    case L1_BAPM:
+      if (tag === 'SOUR') {
+        s.sourSeenQuay = false;
+        s.quayTargetEvent = false;
+        s.quayTargetIndi = true;
+      } else {
+        s.skipLevel = 2;
+      }
+      break;
+    case L1_OBJE:
+      if (!s.inlineObjeIsRef) {
+        if (tag === 'FILE' && !s.inlineObjeSeenFile) {
+          s.inlineObjeSeenFile = true;
+          s.inlineObjeFile = unescapeGedcomText(data, s.gedcom7);
+          s.txtTarget = TXT_OBJE_FILE;
+          s.txtLevel = 2;
+        } else if (tag === 'TITL' && !s.inlineObjeSeenTitl) {
+          s.inlineObjeSeenTitl = true;
+          s.inlineObjeTitl = unescapeGedcomText(data, s.gedcom7);
+          s.txtTarget = TXT_OBJE_TITL;
+          s.txtLevel = 2;
+        } else {
+          s.skipLevel = 2;
+        }
+      }
+      break;
+    default:
+      s.skipLevel = 2;
+      break;
+  }
+}
+
+function handleDirectLevel3(
+  s: DirectParserState,
+  tag: string,
+  data: string,
+): void {
+  flushDirectQuay(s);
+  if (
+    tag === 'QUAY' &&
+    !s.sourSeenQuay &&
+    (s.quayTargetEvent || s.quayTargetIndi)
+  ) {
+    s.sourSeenQuay = true;
+    s.quayText = data;
+    s.txtTarget = TXT_QUAY;
+    s.txtLevel = 3;
+  }
+}
+
+function resolveDirectCrossReferences(s: DirectParserState): void {
+  const { indis, fams, personIds, familyIds, multiFamc, multiPartners } = s;
+  for (let i = 0; i < indis.length; i++) {
+    const indi = indis[i]!;
+    indi.fams = filterUniqueIdsInPlace(indi.fams!, familyIds);
+    if (indi.famc !== undefined) {
+      const cands = multiFamc?.get(indi);
+      if (cands) {
+        let chosen: string | undefined;
+        for (let k = 0; k < cands.length; k++) {
+          if (familyIds.has(cands[k]!)) {
+            chosen = cands[k]!;
+            break;
+          }
+        }
+        if (chosen !== undefined) indi.famc = chosen;
+        else delete indi.famc;
+      } else if (!familyIds.has(indi.famc)) {
+        delete indi.famc;
+      }
+    }
+  }
+
+  for (let i = 0; i < fams.length; i++) {
+    const fam = fams[i]!;
+    fam.children = filterUniqueIdsInPlace(fam.children!, personIds);
+    const mp = multiPartners?.get(fam);
+    if (mp) {
+      delete fam.husb;
+      delete fam.wife;
+      const validHusbs = filterUniqueIdsInPlace(mp.husbs, personIds);
+      const validWifes = filterUniqueIdsInPlace(mp.wifes, personIds);
+      assignFamilyPartners(fam, validHusbs, validWifes);
+    } else {
+      if (fam.husb !== undefined && !personIds.has(fam.husb)) {
+        delete fam.husb;
+      }
+      if (
+        fam.wife !== undefined &&
+        (!personIds.has(fam.wife) || fam.wife === fam.husb)
+      ) {
+        delete fam.wife;
+      }
+    }
+  }
+}
+
+function resolveDirectSharedRecords(s: DirectParserState): void {
+  if (s.pendingNotes) {
+    for (let i = 0; i < s.pendingNotes.length; i++) {
+      const { target, items } = s.pendingNotes[i]!;
+      const lines: string[] = [];
+      for (let k = 0; k < items.length; k++) {
+        const item = items[k]!;
+        if (typeof item === 'string') {
+          const shared = s.sharedNotes.get(item);
+          if (shared) {
+            for (let j = 0; j < shared.length; j++) lines.push(shared[j]!);
+          }
+        } else {
+          for (let j = 0; j < item.length; j++) lines.push(item[j]!);
+        }
+      }
+      const finalNotes = finalizeNotes(lines);
+      if (finalNotes) target.notes = finalNotes;
+    }
+  }
+
+  if (s.pendingImages) {
+    for (let i = 0; i < s.pendingImages.length; i++) {
+      const { indi, items } = s.pendingImages[i]!;
+      const images: MediaRecord[] = [];
+      for (let k = 0; k < items.length; k++) {
+        const item = items[k]!;
+        if (typeof item === 'string') {
+          const shared = s.sharedObjects.get(item);
+          if (shared) images.push(shared);
+        } else {
+          images.push(item);
+        }
+      }
+      indi.images = images;
+    }
+  }
+}
+
 /**
  * Direct-to-model single-pass streaming GEDCOM parser.
  * Builds `PersonRecord` and `FamilyRecord` objects directly without allocating
@@ -1255,404 +2439,7 @@ function parseGedcomDirect(gedcomText: string): ModelData {
   let nextNl = gedcomText.indexOf('\n', pos);
   let nextCr = gedcomText.indexOf('\r', pos);
 
-  const indis: PersonRecord[] = [];
-  const fams: FamilyRecord[] = [];
-  const personIds = new Set<string>();
-  const familyIds = new Set<string>();
-  const sharedNotes = new Map<string, string[]>();
-  const sharedObjects = new Map<string, MediaRecord>();
-
-  // Rare deferred fixups (only populated when needed)
-  let multiFamc: Map<PersonRecord, string[]> | undefined;
-  let multiPartners:
-    | Map<FamilyRecord, { husbs: string[]; wifes: string[] }>
-    | undefined;
-  let pendingNotes: PendingNotesEntry[] | undefined;
-  let pendingImages: PendingImagesEntry[] | undefined;
-
-  // Active level-0 state
-  let l0Kind = L0_NONE;
-  let l0Id = '';
-  let gedcom7 = false;
-  let headInGedc = false;
-  let curIndi: PersonRecord | undefined;
-  let curFam: FamilyRecord | undefined;
-  let curSharedNoteLines: string[] | undefined;
-  let curSharedObjeFile = '';
-  let curSharedObjeTitl = '';
-  let seenSharedObjeFile = false;
-  let seenSharedObjeTitl = false;
-
-  // Active INDI fields
-  let indiHasMainName = false;
-  let indiHasMaidenName = false;
-  let indiMainFirst: string | undefined;
-  let indiMainLast: string | undefined;
-  let indiMaidenFirst: string | undefined;
-  let indiMaidenLast: string | undefined;
-  let indiSeenNchi = false;
-  let indiSeenNmr = false;
-  let indiSeenSex = false;
-  let indiSeenBirt = false;
-  let indiSeenDeat = false;
-  let indiSeenChr = false;
-  let indiSeenBapm = false;
-  let indiConfidence: number | undefined;
-  let indiRawOccus: string[] | undefined;
-  let indiRawTitls: string[] | undefined;
-  let indiNoteItems: Array<string | string[]> | undefined;
-  let indiHasNoteRef = false;
-  let indiImageItems: Array<string | MediaRecord> | undefined;
-  let indiHasObjeTag = false;
-  let indiHasImageRef = false;
-  let indiEvents: EventRecord[] = [];
-
-  // Active FAM fields
-  let famSeenMarr = false;
-
-  // Active level-1 state
-  let l1Kind = L1_NONE;
-  let l1Text = '';
-
-  // Active NAME state
-  let nameSeenType = false;
-  let nameTypeText = '';
-
-  // Active EVENT state (BIRT / DEAT / MARR / EVEN)
-  let evSeenType = false;
-  let evSeenDate = false;
-  let evSeenPlac = false;
-  let evTypeText = '';
-  let evDateText = '';
-  let evPlacText = '';
-  let evConfidence: number | undefined;
-  let evNoteItems: Array<string | string[]> | undefined;
-  let evHasNoteRef = false;
-
-  // Active inline OBJE state (under INDI)
-  let inlineObjeIsRef = false;
-  let inlineObjeSeenFile = false;
-  let inlineObjeSeenTitl = false;
-  let inlineObjeFile = '';
-  let inlineObjeTitl = '';
-
-  // Active SOUR / QUAY state
-  let sourSeenQuay = false;
-  let quayText = '';
-  let quayTargetIndi = false;
-  let quayTargetEvent = false;
-
-  // Active NOTE lines buffers (level-1 inline note and level-2 event inline note)
-  let l1NoteLines: string[] | undefined;
-  let activeNoteLines: string[] | undefined;
-
-  // Active level-2 / level-3 CONC/CONT target
-  let txtTarget = TXT_NONE;
-  let txtLevel = -1;
-
-  let sawNonBlank = false;
-  let sawAnyEntry = false;
-  let skipLevel = -1;
-
-  const flushQuay = (): void => {
-    if (txtTarget !== TXT_QUAY) return;
-    if (quayTargetEvent) {
-      evConfidence = parseQuayString(quayText, evConfidence);
-    }
-    if (quayTargetIndi) {
-      indiConfidence = parseQuayString(quayText, indiConfidence);
-    }
-    txtTarget = TXT_NONE;
-    txtLevel = -1;
-    quayTargetEvent = false;
-    quayTargetIndi = false;
-  };
-
-  const flushSubL2 = (): void => {
-    flushQuay();
-    quayTargetEvent = false;
-    quayTargetIndi = false;
-    if (txtTarget !== TXT_NONE) {
-      if (txtTarget === TXT_NOTE_LINES) {
-        activeNoteLines = undefined;
-      }
-      txtTarget = TXT_NONE;
-      txtLevel = -1;
-    }
-  };
-
-  const finalizeNoteItems = (
-    target: { notes?: string[] | undefined },
-    items: Array<string | string[]>,
-    hasRef: boolean,
-  ): void => {
-    if (hasRef) {
-      if (!pendingNotes) pendingNotes = [];
-      pendingNotes.push({ target, items });
-      return;
-    }
-    const lines: string[] = [];
-    for (let k = 0; k < items.length; k++) {
-      const part = items[k] as string[];
-      for (let j = 0; j < part.length; j++) {
-        lines.push(part[j]!);
-      }
-    }
-    const finalNotes = finalizeNotes(lines);
-    if (finalNotes) target.notes = finalNotes;
-  };
-
-  const buildEventRecord = (): EventRecord | undefined => {
-    const parsedDate = evDateText ? parseGedcomDate(evDateText) : undefined;
-    const place = evPlacText ? evPlacText.trim() || undefined : undefined;
-    let result: EventRecord | undefined;
-    if (parsedDate || place) {
-      result = parsedDate ? { ...parsedDate } : {};
-      if (place) result.place = place;
-      result.confirmed = true;
-      const type = evTypeText ? evTypeText.trim() : '';
-      if (type) result.type = type;
-      if (evNoteItems) {
-        finalizeNoteItems(result, evNoteItems, evHasNoteRef);
-      }
-    } else if (l1Text.trim().toLowerCase() === 'y') {
-      result = { confirmed: true };
-    }
-    if (result && evConfidence !== undefined) {
-      result.confidence = evConfidence;
-    }
-    return result;
-  };
-
-  const flushL1 = (): void => {
-    if (l1Kind === L1_NONE) return;
-    flushSubL2();
-
-    switch (l1Kind) {
-      case L1_NAME: {
-        const maiden =
-          nameSeenType && nameTypeText.trim().toLowerCase() === 'maiden';
-        if (maiden) {
-          if (!indiHasMaidenName) {
-            indiHasMaidenName = true;
-            const { firstName, lastName } = extractName(l1Text);
-            indiMaidenFirst = firstName;
-            indiMaidenLast = lastName;
-          }
-        } else {
-          if (!indiHasMainName) {
-            indiHasMainName = true;
-            const { firstName, lastName } = extractName(l1Text);
-            indiMainFirst = firstName;
-            indiMainLast = lastName;
-          }
-        }
-        break;
-      }
-      case L1_NCHI: {
-        const n = parseNonNegIntString(l1Text.trim());
-        if (n !== undefined) curIndi!.numberOfChildren = n;
-        break;
-      }
-      case L1_NMR: {
-        const n = parseNonNegIntString(l1Text.trim());
-        if (n !== undefined) curIndi!.numberOfMarriages = n;
-        break;
-      }
-      case L1_SEX: {
-        const s = l1Text.trim();
-        if (s) curIndi!.sex = s;
-        break;
-      }
-      case L1_FAMS: {
-        const fid = pointerToId(l1Text);
-        if (fid) curIndi!.fams!.push(fid);
-        break;
-      }
-      case L1_FAMC: {
-        const fid = pointerToId(l1Text);
-        if (fid) {
-          if (curIndi!.famc === undefined) {
-            curIndi!.famc = fid;
-          } else {
-            if (!multiFamc) multiFamc = new Map();
-            let list = multiFamc.get(curIndi!);
-            if (!list) {
-              list = [curIndi!.famc];
-              multiFamc.set(curIndi!, list);
-            }
-            list.push(fid);
-          }
-        }
-        break;
-      }
-      case L1_OBJE: {
-        if (!inlineObjeIsRef) {
-          const url = inlineObjeFile.trim();
-          if (url) {
-            const title = inlineObjeTitl.trim();
-            const rec: MediaRecord = title ? { url, title } : { url };
-            if (!indiImageItems) indiImageItems = [rec];
-            else indiImageItems.push(rec);
-          }
-        }
-        break;
-      }
-      case L1_BIRT: {
-        const ev = buildEventRecord();
-        if (ev) curIndi!.birth = ev;
-        break;
-      }
-      case L1_DEAT: {
-        const ev = buildEventRecord();
-        if (ev) curIndi!.death = ev;
-        break;
-      }
-      case L1_EVEN: {
-        const ev = buildEventRecord();
-        if (ev) indiEvents.push(ev);
-        break;
-      }
-      case L1_OCCU: {
-        const v = l1Text.trim();
-        if (v) {
-          if (!indiRawOccus) indiRawOccus = [v];
-          else indiRawOccus.push(v);
-        }
-        break;
-      }
-      case L1_TITL: {
-        const v = l1Text.trim();
-        if (v) {
-          if (!indiRawTitls) indiRawTitls = [v];
-          else indiRawTitls.push(v);
-        }
-        break;
-      }
-      case L1_CHIL: {
-        const cid = pointerToId(l1Text);
-        if (cid) curFam!.children!.push(cid);
-        break;
-      }
-      case L1_HUSB: {
-        const pid = pointerToId(l1Text);
-        if (pid) {
-          const mp = multiPartners?.get(curFam!);
-          if (mp) {
-            mp.husbs.push(pid);
-          } else if (curFam!.husb === undefined) {
-            curFam!.husb = pid;
-          } else {
-            if (!multiPartners) multiPartners = new Map();
-            multiPartners.set(curFam!, {
-              husbs: [curFam!.husb, pid],
-              wifes: curFam!.wife !== undefined ? [curFam!.wife] : [],
-            });
-          }
-        }
-        break;
-      }
-      case L1_WIFE: {
-        const pid = pointerToId(l1Text);
-        if (pid) {
-          const mp = multiPartners?.get(curFam!);
-          if (mp) {
-            mp.wifes.push(pid);
-          } else if (curFam!.wife === undefined) {
-            curFam!.wife = pid;
-          } else {
-            if (!multiPartners) multiPartners = new Map();
-            multiPartners.set(curFam!, {
-              husbs: curFam!.husb !== undefined ? [curFam!.husb] : [],
-              wifes: [curFam!.wife, pid],
-            });
-          }
-        }
-        break;
-      }
-      case L1_MARR: {
-        const ev = buildEventRecord();
-        if (ev) curFam!.marriage = ev;
-        break;
-      }
-      case L1_OBJE_FILE:
-        curSharedObjeFile = inlineObjeFile;
-        break;
-      case L1_OBJE_TITL:
-        curSharedObjeTitl = inlineObjeTitl;
-        break;
-    }
-
-    l1Kind = L1_NONE;
-    l1NoteLines = undefined;
-    txtTarget = TXT_NONE;
-    txtLevel = -1;
-  };
-
-  const flushL0 = (): void => {
-    if (l0Kind === L0_NONE) return;
-    flushL1();
-
-    if (l0Kind === L0_INDI && curIndi) {
-      if (indiMainFirst) curIndi.firstName = indiMainFirst;
-      if (indiMainLast) curIndi.lastName = indiMainLast;
-      if (indiMaidenLast) curIndi.maidenName = indiMaidenLast;
-      if (indiMaidenFirst && !curIndi.firstName) {
-        curIndi.firstName = indiMaidenFirst;
-      }
-      if (indiHasObjeTag) {
-        if (indiHasImageRef) {
-          if (!pendingImages) pendingImages = [];
-          pendingImages.push({ indi: curIndi, items: indiImageItems ?? [] });
-        } else {
-          curIndi.images = (indiImageItems as MediaRecord[] | undefined) ?? [];
-        }
-      }
-      if (indiConfidence !== undefined) {
-        curIndi.confidence = indiConfidence;
-        curIndi.parentLinkConfidence = indiConfidence;
-      }
-      if (indiNoteItems) {
-        finalizeNoteItems(curIndi, indiNoteItems, indiHasNoteRef);
-      }
-      if (indiRawOccus) curIndi.occupations = unique(indiRawOccus);
-      if (indiRawTitls) curIndi.titles = unique(indiRawTitls);
-      curIndi.events = indiEvents;
-      indis.push(curIndi);
-      curIndi = undefined;
-    } else if (l0Kind === L0_FAM && curFam) {
-      fams.push(curFam);
-      curFam = undefined;
-    } else if (l0Kind === L0_NOTE && curSharedNoteLines) {
-      sharedNotes.set(l0Id, curSharedNoteLines);
-      curSharedNoteLines = undefined;
-    } else if (l0Kind === L0_OBJE) {
-      const url = curSharedObjeFile.trim();
-      if (url) {
-        const title = curSharedObjeTitl.trim();
-        sharedObjects.set(l0Id, title ? { url, title } : { url });
-      } else {
-        sharedObjects.delete(l0Id);
-      }
-    }
-
-    l0Kind = L0_NONE;
-    l0Id = '';
-  };
-
-  const startEvent = (kind: number, data: string): void => {
-    l1Kind = kind;
-    l1Text = data;
-    evSeenType = false;
-    evSeenDate = false;
-    evSeenPlac = false;
-    evTypeText = '';
-    evDateText = '';
-    evPlacText = '';
-    evConfidence = undefined;
-    evNoteItems = undefined;
-    evHasNoteRef = false;
-  };
+  const s = createDirectParserState();
 
   while (pos < len) {
     let lineEnd: number;
@@ -1684,15 +2471,15 @@ function parseGedcomDirect(gedcomText: string): ModelData {
     }
     if (i >= lineEnd) continue;
     if (
-      !sawNonBlank &&
+      !s.sawNonBlank &&
       gedcomText.charCodeAt(i) >= 128 &&
       gedcomText.slice(i, lineEnd).trim() === ''
     ) {
       continue;
     }
 
-    if (!sawNonBlank) {
-      sawNonBlank = true;
+    if (!s.sawNonBlank) {
+      s.sawNonBlank = true;
       const firstLine = gedcomText.slice(i, lineEnd);
       if (!FIRST_LINE_RE.test(firstLine)) {
         const m = LINE_RE.exec(firstLine);
@@ -1735,7 +2522,7 @@ function parseGedcomDirect(gedcomText: string): ModelData {
     }
 
     // Fast path: skip lines inside an ignored record or subtree
-    if (level !== -1 && skipLevel !== -1 && level > skipLevel) {
+    if (level !== -1 && s.skipLevel !== -1 && level > s.skipLevel) {
       continue;
     }
 
@@ -1782,616 +2569,52 @@ function parseGedcomDirect(gedcomText: string): ModelData {
       const m = LINE_RE.exec(gedcomText.slice(lineStart, lineEnd));
       if (!m) continue;
       level = parseInt(m[1]!, 10);
-      if (skipLevel !== -1 && level > skipLevel) continue;
+      if (s.skipLevel !== -1 && level > s.skipLevel) continue;
       pointer = m[2]!.trim();
       tag = m[3]!.trim();
       data = m[4]!.trimStart();
     }
 
     if (level === 0) {
-      sawAnyEntry = true;
-      flushL0();
-      const id = pointer.length > 2 ? pointerToId(pointer) : '';
-      if (id && id !== 'VOID') {
-        if (tag === 'INDI') {
-          skipLevel = -1;
-          l0Kind = L0_INDI;
-          l0Id = id;
-          personIds.add(id);
-          curIndi = { id, fams: [] };
-          indiHasMainName = false;
-          indiHasMaidenName = false;
-          indiMainFirst = undefined;
-          indiMainLast = undefined;
-          indiMaidenFirst = undefined;
-          indiMaidenLast = undefined;
-          indiSeenNchi = false;
-          indiSeenNmr = false;
-          indiSeenSex = false;
-          indiSeenBirt = false;
-          indiSeenDeat = false;
-          indiSeenChr = false;
-          indiSeenBapm = false;
-          indiConfidence = undefined;
-          indiRawOccus = undefined;
-          indiRawTitls = undefined;
-          indiNoteItems = undefined;
-          indiHasNoteRef = false;
-          indiImageItems = undefined;
-          indiHasObjeTag = false;
-          indiHasImageRef = false;
-          indiEvents = [];
-          continue;
-        }
-        if (tag === 'FAM') {
-          skipLevel = -1;
-          l0Kind = L0_FAM;
-          l0Id = id;
-          familyIds.add(id);
-          curFam = { id, children: [] };
-          famSeenMarr = false;
-          continue;
-        }
-        if (tag === 'NOTE') {
-          skipLevel = -1;
-          l0Kind = L0_NOTE;
-          l0Id = id;
-          curSharedNoteLines = [unescapeGedcomText(data, gedcom7)];
-          continue;
-        }
-        if (tag === 'OBJE') {
-          skipLevel = -1;
-          l0Kind = L0_OBJE;
-          l0Id = id;
-          curSharedObjeFile = '';
-          curSharedObjeTitl = '';
-          seenSharedObjeFile = false;
-          seenSharedObjeTitl = false;
-          continue;
-        }
-      }
-      if (tag === 'HEAD') {
-        skipLevel = -1;
-        l0Kind = L0_HEAD;
-        headInGedc = false;
-        continue;
-      }
-      skipLevel = 0;
+      handleDirectLevel0(s, pointer, tag, data);
       continue;
     }
 
-    if (!sawAnyEntry) {
+    if (!s.sawAnyEntry) {
       throw new Error(
         'Invalid GEDCOM: the text has to start with a level 0 line, such as "0 HEAD".',
         { cause: new Error('GEDCOM text must start with a level 0 line.') },
       );
     }
 
-    if (skipLevel !== -1 && level <= skipLevel) {
-      skipLevel = -1;
+    if (s.skipLevel !== -1 && level <= s.skipLevel) {
+      s.skipLevel = -1;
     }
 
-    // Handle level-2 CONC / CONT directly against the active level-1 tag
-    // (preserves continuations even when other level-2 subtags appear earlier).
-    if (level === 2 && (tag === 'CONC' || tag === 'CONT')) {
-      flushSubL2();
-      const text = unescapeGedcomText(data, gedcom7);
-      if (l1Kind === L1_NOTE) {
-        if (l1NoteLines) {
-          if (tag === 'CONC') {
-            l1NoteLines[l1NoteLines.length - 1] += text;
-          } else {
-            l1NoteLines.push(text);
-          }
-        }
-      } else {
-        const piece = tag === 'CONC' ? text : `\n${text}`;
-        switch (l1Kind) {
-          case L1_NAME:
-          case L1_NCHI:
-          case L1_NMR:
-          case L1_SEX:
-          case L1_BIRT:
-          case L1_DEAT:
-          case L1_MARR:
-          case L1_EVEN:
-          case L1_OCCU:
-          case L1_TITL:
-            l1Text += piece;
-            break;
-          case L1_OBJE_FILE:
-            inlineObjeFile += piece;
-            break;
-          case L1_OBJE_TITL:
-            inlineObjeTitl += piece;
-            break;
-        }
-      }
-      continue;
-    }
-
-    // Handle level-3 / level-4 CONC / CONT for active level-2 / level-3 text fields
-    if (
-      txtTarget !== TXT_NONE &&
-      level === txtLevel + 1 &&
-      (tag === 'CONC' || tag === 'CONT')
-    ) {
-      const text = unescapeGedcomText(data, gedcom7);
-      if (txtTarget === TXT_NOTE_LINES) {
-        if (tag === 'CONC') {
-          activeNoteLines![activeNoteLines!.length - 1] += text;
-        } else {
-          activeNoteLines!.push(text);
-        }
-      } else {
-        const piece = tag === 'CONC' ? text : `\n${text}`;
-        switch (txtTarget) {
-          case TXT_NAME_TYPE:
-            nameTypeText += piece;
-            break;
-          case TXT_EV_DATE:
-            evDateText += piece;
-            break;
-          case TXT_EV_PLAC:
-            evPlacText += piece;
-            break;
-          case TXT_EV_TYPE:
-            evTypeText += piece;
-            break;
-          case TXT_QUAY:
-            quayText += piece;
-            break;
-          case TXT_OBJE_FILE:
-            inlineObjeFile += piece;
-            break;
-          case TXT_OBJE_TITL:
-            inlineObjeTitl += piece;
-            break;
-        }
-      }
+    if (handleDirectContinuation(s, level, tag, data)) {
       continue;
     }
 
     if (level === 1) {
-      flushL1();
-      if (l0Kind === L0_INDI) {
-        switch (tag) {
-          case 'NAME':
-            l1Kind = L1_NAME;
-            l1Text = unescapeGedcomText(data, gedcom7);
-            nameSeenType = false;
-            nameTypeText = '';
-            break;
-          case 'SEX':
-            if (indiSeenSex) {
-              skipLevel = 1;
-            } else {
-              indiSeenSex = true;
-              l1Kind = L1_SEX;
-              l1Text = data;
-            }
-            break;
-          case 'BIRT':
-            if (indiSeenBirt) {
-              skipLevel = 1;
-            } else {
-              indiSeenBirt = true;
-              startEvent(L1_BIRT, unescapeGedcomText(data, gedcom7));
-            }
-            break;
-          case 'DEAT':
-            if (indiSeenDeat) {
-              skipLevel = 1;
-            } else {
-              indiSeenDeat = true;
-              startEvent(L1_DEAT, unescapeGedcomText(data, gedcom7));
-            }
-            break;
-          case 'FAMC':
-            l1Kind = L1_FAMC;
-            l1Text = data;
-            break;
-          case 'FAMS':
-            l1Kind = L1_FAMS;
-            l1Text = data;
-            break;
-          case 'CHR':
-            if (indiSeenChr) {
-              skipLevel = 1;
-            } else {
-              indiSeenChr = true;
-              l1Kind = L1_CHR;
-            }
-            break;
-          case 'BAPM':
-            if (indiSeenBapm) {
-              skipLevel = 1;
-            } else {
-              indiSeenBapm = true;
-              l1Kind = L1_BAPM;
-            }
-            break;
-          case 'SOUR':
-            l1Kind = L1_SOUR;
-            sourSeenQuay = false;
-            break;
-          case 'NOTE': {
-            l1Kind = L1_NOTE;
-            const ref = extractPointerRef(data);
-            if (ref !== undefined) {
-              indiHasNoteRef = true;
-              if (!indiNoteItems) indiNoteItems = [ref];
-              else indiNoteItems.push(ref);
-              skipLevel = 1;
-            } else {
-              const lines = [unescapeGedcomText(data, gedcom7)];
-              if (!indiNoteItems) indiNoteItems = [lines];
-              else indiNoteItems.push(lines);
-              l1NoteLines = lines;
-            }
-            break;
-          }
-          case 'OBJE': {
-            indiHasObjeTag = true;
-            l1Kind = L1_OBJE;
-            const ref = extractPointerRef(data);
-            if (ref !== undefined) {
-              inlineObjeIsRef = true;
-              indiHasImageRef = true;
-              if (!indiImageItems) indiImageItems = [ref];
-              else indiImageItems.push(ref);
-              skipLevel = 1;
-            } else {
-              inlineObjeIsRef = false;
-              inlineObjeSeenFile = false;
-              inlineObjeSeenTitl = false;
-              inlineObjeFile = '';
-              inlineObjeTitl = '';
-            }
-            break;
-          }
-          case 'OCCU':
-            l1Kind = L1_OCCU;
-            l1Text = unescapeGedcomText(data, gedcom7);
-            break;
-          case 'TITL':
-            l1Kind = L1_TITL;
-            l1Text = unescapeGedcomText(data, gedcom7);
-            break;
-          case 'NCHI':
-            if (indiSeenNchi) {
-              skipLevel = 1;
-            } else {
-              indiSeenNchi = true;
-              l1Kind = L1_NCHI;
-              l1Text = data;
-            }
-            break;
-          case 'NMR':
-            if (indiSeenNmr) {
-              skipLevel = 1;
-            } else {
-              indiSeenNmr = true;
-              l1Kind = L1_NMR;
-              l1Text = data;
-            }
-            break;
-          case 'EVEN':
-            startEvent(L1_EVEN, unescapeGedcomText(data, gedcom7));
-            break;
-          default:
-            skipLevel = 1;
-            break;
-        }
-      } else if (l0Kind === L0_FAM) {
-        switch (tag) {
-          case 'HUSB':
-            l1Kind = L1_HUSB;
-            l1Text = data;
-            break;
-          case 'WIFE':
-            l1Kind = L1_WIFE;
-            l1Text = data;
-            break;
-          case 'CHIL':
-            l1Kind = L1_CHIL;
-            l1Text = data;
-            break;
-          case 'MARR':
-            if (famSeenMarr) {
-              skipLevel = 1;
-            } else {
-              famSeenMarr = true;
-              startEvent(L1_MARR, unescapeGedcomText(data, gedcom7));
-            }
-            break;
-          default:
-            skipLevel = 1;
-            break;
-        }
-      } else if (l0Kind === L0_NOTE) {
-        if (tag === 'CONC') {
-          curSharedNoteLines![curSharedNoteLines!.length - 1] +=
-            unescapeGedcomText(data, gedcom7);
-        } else if (tag === 'CONT') {
-          curSharedNoteLines!.push(unescapeGedcomText(data, gedcom7));
-        } else {
-          skipLevel = 1;
-        }
-      } else if (l0Kind === L0_OBJE) {
-        if (tag === 'FILE' && !seenSharedObjeFile) {
-          seenSharedObjeFile = true;
-          l1Kind = L1_OBJE_FILE;
-          const text = unescapeGedcomText(data, gedcom7);
-          curSharedObjeFile = text;
-          inlineObjeFile = text;
-        } else if (tag === 'TITL' && !seenSharedObjeTitl) {
-          seenSharedObjeTitl = true;
-          l1Kind = L1_OBJE_TITL;
-          const text = unescapeGedcomText(data, gedcom7);
-          curSharedObjeTitl = text;
-          inlineObjeTitl = text;
-        } else {
-          skipLevel = 1;
-        }
-      } else if (l0Kind === L0_HEAD) {
-        if (tag === 'GEDC') {
-          headInGedc = true;
-        } else {
-          headInGedc = false;
-          skipLevel = 1;
-        }
-      }
-      continue;
-    }
-
-    if (level === 2) {
-      flushSubL2();
-      if (l0Kind === L0_HEAD) {
-        if (headInGedc && tag === 'VERS') {
-          gedcom7 = isGedcom7Version(data);
-        }
-        skipLevel = 2;
-        continue;
-      }
-      if (l0Kind === L0_OBJE) {
-        // CONC/CONT on level-1 FILE/TITL already handled above; flush into shared fields
-        if (l1Kind === L1_OBJE_FILE) curSharedObjeFile = inlineObjeFile;
-        else if (l1Kind === L1_OBJE_TITL) curSharedObjeTitl = inlineObjeTitl;
-        continue;
-      }
-      switch (l1Kind) {
-        case L1_BIRT:
-        case L1_DEAT:
-        case L1_MARR:
-        case L1_EVEN:
-          if (tag === 'DATE') {
-            if (!evSeenDate) {
-              evSeenDate = true;
-              evDateText = unescapeGedcomText(data, gedcom7);
-              txtTarget = TXT_EV_DATE;
-              txtLevel = 2;
-            } else {
-              skipLevel = 2;
-            }
-          } else if (tag === 'PLAC') {
-            if (!evSeenPlac) {
-              evSeenPlac = true;
-              evPlacText = unescapeGedcomText(data, gedcom7);
-              txtTarget = TXT_EV_PLAC;
-              txtLevel = 2;
-            } else {
-              skipLevel = 2;
-            }
-          } else if (tag === 'TYPE') {
-            if (!evSeenType) {
-              evSeenType = true;
-              evTypeText = unescapeGedcomText(data, gedcom7);
-              txtTarget = TXT_EV_TYPE;
-              txtLevel = 2;
-            } else {
-              skipLevel = 2;
-            }
-          } else if (tag === 'SOUR') {
-            sourSeenQuay = false;
-            quayTargetEvent = true;
-            quayTargetIndi = l1Kind === L1_BIRT;
-          } else if (tag === 'NOTE') {
-            const ref = extractPointerRef(data);
-            if (ref !== undefined) {
-              evHasNoteRef = true;
-              if (!evNoteItems) evNoteItems = [ref];
-              else evNoteItems.push(ref);
-              skipLevel = 2;
-            } else {
-              const lines = [unescapeGedcomText(data, gedcom7)];
-              if (!evNoteItems) evNoteItems = [lines];
-              else evNoteItems.push(lines);
-              activeNoteLines = lines;
-              txtTarget = TXT_NOTE_LINES;
-              txtLevel = 2;
-            }
-          } else {
-            skipLevel = 2;
-          }
-          break;
-        case L1_NAME:
-          if (tag === 'TYPE' && !nameSeenType) {
-            nameSeenType = true;
-            nameTypeText = unescapeGedcomText(data, gedcom7);
-            txtTarget = TXT_NAME_TYPE;
-            txtLevel = 2;
-          } else {
-            skipLevel = 2;
-          }
-          break;
-        case L1_SOUR:
-          if (tag === 'QUAY' && !sourSeenQuay) {
-            sourSeenQuay = true;
-            quayText = data;
-            quayTargetEvent = false;
-            quayTargetIndi = true;
-            txtTarget = TXT_QUAY;
-            txtLevel = 2;
-          } else {
-            skipLevel = 2;
-          }
-          break;
-        case L1_CHR:
-        case L1_BAPM:
-          if (tag === 'SOUR') {
-            sourSeenQuay = false;
-            quayTargetEvent = false;
-            quayTargetIndi = true;
-          } else {
-            skipLevel = 2;
-          }
-          break;
-        case L1_OBJE:
-          if (!inlineObjeIsRef) {
-            if (tag === 'FILE' && !inlineObjeSeenFile) {
-              inlineObjeSeenFile = true;
-              inlineObjeFile = unescapeGedcomText(data, gedcom7);
-              txtTarget = TXT_OBJE_FILE;
-              txtLevel = 2;
-            } else if (tag === 'TITL' && !inlineObjeSeenTitl) {
-              inlineObjeSeenTitl = true;
-              inlineObjeTitl = unescapeGedcomText(data, gedcom7);
-              txtTarget = TXT_OBJE_TITL;
-              txtLevel = 2;
-            } else {
-              skipLevel = 2;
-            }
-          }
-          break;
-        default:
-          skipLevel = 2;
-          break;
-      }
-      continue;
-    }
-
-    if (level === 3) {
-      flushQuay();
-      if (
-        tag === 'QUAY' &&
-        !sourSeenQuay &&
-        (quayTargetEvent || quayTargetIndi)
-      ) {
-        sourSeenQuay = true;
-        quayText = data;
-        txtTarget = TXT_QUAY;
-        txtLevel = 3;
-      }
+      handleDirectLevel1(s, tag, data);
+    } else if (level === 2) {
+      handleDirectLevel2(s, tag, data);
+    } else if (level === 3) {
+      handleDirectLevel3(s, tag, data);
     }
   }
 
   // Sync any pending shared OBJE CONC/CONT before final flush
-  if (l0Kind === L0_OBJE) {
-    if (l1Kind === L1_OBJE_FILE) curSharedObjeFile = inlineObjeFile;
-    else if (l1Kind === L1_OBJE_TITL) curSharedObjeTitl = inlineObjeTitl;
+  if (s.l0Kind === L0_OBJE) {
+    if (s.l1Kind === L1_OBJE_FILE) s.curSharedObjeFile = s.inlineObjeFile;
+    else if (s.l1Kind === L1_OBJE_TITL) s.curSharedObjeTitl = s.inlineObjeTitl;
   }
-  flushL0();
+  flushDirectL0(s);
 
-  // Pass 2: validate person/family cross-references in place
-  for (let i = 0; i < indis.length; i++) {
-    const indi = indis[i]!;
-    indi.fams = filterUniqueIdsInPlace(indi.fams!, familyIds);
-    if (indi.famc !== undefined) {
-      const cands = multiFamc?.get(indi);
-      if (cands) {
-        let chosen: string | undefined;
-        for (let k = 0; k < cands.length; k++) {
-          if (familyIds.has(cands[k]!)) {
-            chosen = cands[k]!;
-            break;
-          }
-        }
-        if (chosen !== undefined) indi.famc = chosen;
-        else delete indi.famc;
-      } else if (!familyIds.has(indi.famc)) {
-        delete indi.famc;
-      }
-    }
-  }
+  resolveDirectCrossReferences(s);
+  resolveDirectSharedRecords(s);
 
-  for (let i = 0; i < fams.length; i++) {
-    const fam = fams[i]!;
-    fam.children = filterUniqueIdsInPlace(fam.children!, personIds);
-    const mp = multiPartners?.get(fam);
-    if (mp) {
-      delete fam.husb;
-      delete fam.wife;
-      const validHusbs = filterUniqueIdsInPlace(mp.husbs, personIds);
-      const validWifes = filterUniqueIdsInPlace(mp.wifes, personIds);
-      if (validHusbs.length >= 2 && validWifes.length === 0) {
-        fam.husb = validHusbs[0]!;
-        fam.wife = validHusbs[1]!;
-      } else if (validWifes.length >= 2 && validHusbs.length === 0) {
-        fam.husb = validWifes[0]!;
-        fam.wife = validWifes[1]!;
-      } else {
-        if (validHusbs[0]) fam.husb = validHusbs[0];
-        for (let k = 0; k < validWifes.length; k++) {
-          const pid = validWifes[k]!;
-          if (pid !== fam.husb) {
-            fam.wife = pid;
-            break;
-          }
-        }
-      }
-    } else {
-      if (fam.husb !== undefined && !personIds.has(fam.husb)) {
-        delete fam.husb;
-      }
-      if (
-        fam.wife !== undefined &&
-        (!personIds.has(fam.wife) || fam.wife === fam.husb)
-      ) {
-        delete fam.wife;
-      }
-    }
-  }
-
-  // Pass 3: resolve deferred shared NOTE & OBJE references
-  if (pendingNotes) {
-    for (let i = 0; i < pendingNotes.length; i++) {
-      const { target, items } = pendingNotes[i]!;
-      const lines: string[] = [];
-      for (let k = 0; k < items.length; k++) {
-        const item = items[k]!;
-        if (typeof item === 'string') {
-          const shared = sharedNotes.get(item);
-          if (shared) {
-            for (let j = 0; j < shared.length; j++) lines.push(shared[j]!);
-          }
-        } else {
-          for (let j = 0; j < item.length; j++) lines.push(item[j]!);
-        }
-      }
-      const finalNotes = finalizeNotes(lines);
-      if (finalNotes) target.notes = finalNotes;
-    }
-  }
-
-  if (pendingImages) {
-    for (let i = 0; i < pendingImages.length; i++) {
-      const { indi, items } = pendingImages[i]!;
-      const images: MediaRecord[] = [];
-      for (let k = 0; k < items.length; k++) {
-        const item = items[k]!;
-        if (typeof item === 'string') {
-          const shared = sharedObjects.get(item);
-          if (shared) images.push(shared);
-        } else {
-          images.push(item);
-        }
-      }
-      indi.images = images;
-    }
-  }
-
-  return { indis, fams };
+  return { indis: s.indis, fams: s.fams };
 }
 
 /**

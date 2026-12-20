@@ -10,7 +10,32 @@ import { DEFAULT_CORE_THEME, toClassToken } from '../core/internal.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
-let nextClipCounter = 1;
+// Per-SVG-root (or detached scope) clip counters so independent charts/SVGs
+// mint deterministic clip ids without sharing a module-global counter.
+const clipCountersByRoot = new WeakMap<Element, Map<string, number>>();
+const detachedClipCounters = new Map<string, number>();
+
+function nextClipIdFor(
+  group: Element,
+  instanceScopeId: string | undefined,
+): string {
+  const rootCls = resolveClipScopePrefix(group, instanceScopeId);
+  const svgRoot = group.closest('svg');
+  let counters: Map<string, number>;
+  if (svgRoot) {
+    let map = clipCountersByRoot.get(svgRoot);
+    if (!map) {
+      map = new Map();
+      clipCountersByRoot.set(svgRoot, map);
+    }
+    counters = map;
+  } else {
+    counters = detachedClipCounters;
+  }
+  const next = (counters.get(rootCls) ?? 0) + 1;
+  counters.set(rootCls, next);
+  return `${rootCls}-clip-${next}`;
+}
 
 export type ColorTarget = 'background' | 'frame' | 'name';
 
@@ -143,6 +168,7 @@ export interface BoxDrawContext<TTheme extends CoreTheme = TextBoxTheme> {
 export interface BoxResizeContext<TTheme extends CoreTheme = TextBoxTheme> {
   theme: TTheme;
   animation: AnimationHelpers;
+  instanceScopeId?: string | undefined;
 }
 
 /**
@@ -296,17 +322,21 @@ const FALLBACK_ROLE: LineRoleSpec = {
 
 /**
  * Returns the URL, trimmed, if an image may be loaded from it: an `http(s):`,
- * `blob:` or `data:image/` URL, or one without a scheme. Returns nothing for
- * any other scheme (`javascript:`, `file:`, ...) and for an empty URL.
+ * `blob:`, raster `data:image/(png|jpeg|jpg|gif|webp|avif);base64,` URL, or
+ * one without a scheme. Returns nothing for `data:image/svg+xml`, any other
+ * scheme (`javascript:`, `file:`, ...), and for an empty URL.
  */
 export function isSafeImageUrl(rawUrl: string | undefined): string | undefined {
   if (!rawUrl) return undefined;
   const url = rawUrl.trim();
   if (!url) return undefined;
-  if (/^(https?:\/\/|blob:|data:image\/|\/\/)/i.test(url)) {
+  if (
+    /^(https?:\/\/|blob:|\/\/)/i.test(url) ||
+    /^data:image\/(png|jpeg|jpg|gif|webp|avif);base64,/i.test(url)
+  ) {
     return url;
   }
-  // Reject any other explicit URI scheme (javascript:, vbscript:, data:text/html, file:, etc.)
+  // Reject any other explicit URI scheme (javascript:, vbscript:, data:image/svg+xml, data:text/html, file:, etc.)
   const firstSlashOrQuery = url.search(/[/?#]/);
   const colonIdx = url.indexOf(':');
   if (
@@ -394,6 +424,11 @@ export interface CreateTextBoxOptions<
   content: ContentFunction<TContext>;
   /** Set true if this box plugin draws marriage/family boxes (suppresses empty boxes). */
   suppressWhenEmpty?: boolean | undefined;
+  /**
+   * Optional policy applied after `isSafeImageUrl()` to filter or rewrite
+   * portrait image URLs. Returning `undefined` suppresses the image.
+   */
+  imageUrlPolicy?: ((url: string) => string | undefined) | undefined;
 }
 
 /**
@@ -416,7 +451,16 @@ export function createTextBox<
     defaultTheme,
     content: contentFn,
     suppressWhenEmpty = false,
+    imageUrlPolicy,
   } = options;
+
+  const resolveImageUrl = (rawUrl: string | undefined): string | undefined => {
+    const safe = isSafeImageUrl(rawUrl);
+    if (!safe) return undefined;
+    if (!imageUrlPolicy) return safe;
+    const rewritten = imageUrlPolicy(safe);
+    return rewritten ? isSafeImageUrl(rewritten) : undefined;
+  };
 
   interface MergedBoxTheme extends TextBoxTheme {
     roleFonts: Record<string, FontSpec>;
@@ -538,11 +582,13 @@ export function createTextBox<
     const lines = box.lines;
     const symbolLines = box.symbolLines;
     const badges = box.badges;
-    const safeImage = isSafeImageUrl(box.imageUrl);
+    const safeImage = resolveImageUrl(box.imageUrl);
     const hasImage = Boolean(safeImage && t.imageWidth > 0);
     const textAreaWidth = hasImage ? Math.max(0, width - t.imageWidth) : width;
     const corners =
-      t.cornerRadius > 0 ? { rx: t.cornerRadius, ry: t.cornerRadius } : undefined;
+      t.cornerRadius > 0
+        ? { rx: t.cornerRadius, ry: t.cornerRadius }
+        : undefined;
 
     const parts: BoxPart[] = [];
     const rect = (cls: string): BoxPart => ({
@@ -712,8 +758,7 @@ export function createTextBox<
         if (clipPath && image) break;
       }
       if (clipPath && image) {
-        const rootCls = resolveClipScopePrefix(group, ctx.instanceScopeId);
-        const clipId = `${rootCls}-clip-${nextClipCounter++}`;
+        const clipId = nextClipIdFor(group, ctx.instanceScopeId);
         clipPath.setAttribute('id', clipId);
         image.setAttribute('clip-path', `url(#${clipId})`);
       }
@@ -786,7 +831,7 @@ export function createTextBox<
       const lines = box.lines;
       const symbolLines = box.symbolLines;
       const badges = box.badges;
-      const safeImage = isSafeImageUrl(box.imageUrl);
+      const safeImage = resolveImageUrl(box.imageUrl);
 
       if (suppressWhenEmpty) {
         let hasContent = Boolean(safeImage);
@@ -942,7 +987,15 @@ export function createTextBox<
         while (group.firstChild) {
           group.removeChild(group.firstChild);
         }
-        drawBox(group, item, width, height, { theme: ctx.theme });
+        drawBox(
+          group,
+          item,
+          width,
+          height,
+          ctx.instanceScopeId !== undefined
+            ? { theme: ctx.theme, instanceScopeId: ctx.instanceScopeId }
+            : { theme: ctx.theme },
+        );
       }
     },
   };

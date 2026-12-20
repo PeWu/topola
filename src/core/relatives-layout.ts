@@ -11,6 +11,7 @@ import {
   buildAncestorTree,
   buildDescendantTree,
   collectBfsNodes,
+  createNodeBudget,
   getSpouseOfPerson,
   getValidSpouseFamilies,
   normalizeBaseGeneration,
@@ -210,6 +211,7 @@ export function buildRelativesStage1(
     graph: FamilyGraph;
     maxAncestorGenerations?: number | undefined;
     maxDescendantGenerations?: number | undefined;
+    maxNodes?: number | undefined;
     problems: Problem[];
   },
 ): RelativesStage1Result {
@@ -220,6 +222,7 @@ export function buildRelativesStage1(
   const maxDescendantGenerations = normalizeMaxGenerations(
     options.maxDescendantGenerations,
   );
+  const budget = createNodeBudget(options.maxNodes);
   const { startIndi, collapsed } = viewState;
   const baseGeneration = normalizeBaseGeneration(viewState.baseGeneration);
 
@@ -248,6 +251,7 @@ export function buildRelativesStage1(
     rootSpec: { kind: 'person', personId: startIndi },
     baseGeneration,
     maxGenerations: maxDescendantGenerations,
+    nodeBudget: budget,
     collapsed,
     idGenerator: chartIdGen,
     rowPrefix: 'rel:focus',
@@ -295,6 +299,8 @@ export function buildRelativesStage1(
         : { kind: 'person', personId: startIndi },
     baseGeneration,
     maxGenerations: maxAncestorGenerations,
+    nodeBudget: budget,
+    rootAlreadyCounted: true,
     collapsed,
     retainParentlessFamilies: true,
     idGenerator: chartIdGen,
@@ -430,6 +436,8 @@ export function buildRelativesStage1(
         maxDescendantGenerations !== undefined
           ? maxDescendantGenerations + meta.depth
           : undefined,
+      nodeBudget: budget,
+      primaryAlreadyCounted: true,
       collapsed,
       idGenerator: chartIdGen,
       rowPrefix: blockPrefix,

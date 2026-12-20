@@ -60,8 +60,10 @@ function organicBranchPath(
   y1: number,
   x2: number,
   y2: number,
+  generationSpacing = 100,
 ): string {
-  const yMid = y2 + 110;
+  const spacing = Number.isFinite(generationSpacing) ? generationSpacing : 100;
+  const yMid = y2 + spacing + 10;
   if (x2 > x1 + 100) {
     return `M ${x1 + 10} ${y1} C ${x1 + 10} ${yMid + 25} ${x1 + 45} ${yMid + 10} ${(x1 + x2) / 2} ${yMid + 5} C ${x2 - 45} ${yMid} ${x2 + 2} ${yMid - 25} ${x2 + 2} ${y2} L ${x2 - 2} ${y2} C ${x2 - 2} ${yMid - 25} ${x2 - 45} ${yMid - 10} ${(x1 + x2) / 2} ${yMid - 5} C ${x1 + 45} ${yMid} ${x1 - 10} ${yMid + 25} ${x1 - 10} ${y1} Z`;
   }
@@ -85,16 +87,22 @@ export function createFancySkyGrassLayer<
       skyColor: FANCY_COLORS.skyColor,
       grassColor: FANCY_COLORS.grassColor,
     } as Partial<FancyTheme> as Partial<TTheme>,
+    getCss(scopeSelector: string, theme: TTheme): string {
+      const raw = theme as Partial<FancyTheme>;
+      const skyColor = raw.skyColor ?? FANCY_COLORS.skyColor;
+      const grassColor = raw.grassColor ?? FANCY_COLORS.grassColor;
+      return [
+        `${scopeSelector} .fancy-sky { fill: ${skyColor}; }`,
+        `${scopeSelector} .fancy-grass { fill: ${grassColor}; }`,
+      ].join('\n');
+    },
     render(ctx: LayerRenderContext<TTheme>): void {
-      const { group, layout, theme } = ctx;
+      const { group, layout } = ctx;
       const doc = group.ownerDocument;
       while (group.firstChild) {
         group.removeChild(group.firstChild);
       }
 
-      const raw = theme as Partial<FancyTheme>;
-      const skyColor = raw.skyColor ?? FANCY_COLORS.skyColor;
-      const grassColor = raw.grassColor ?? FANCY_COLORS.grassColor;
       const [width, height] = layout.size;
       const [originX, originY] = layout.origin;
       if (width <= 0 || height <= 0) return;
@@ -109,7 +117,6 @@ export function createFancySkyGrassLayer<
         sky.setAttribute('y', String(-originY));
         sky.setAttribute('width', String(width));
         sky.setAttribute('height', String(skyHeight));
-        sky.setAttribute('fill', skyColor);
         group.appendChild(sky);
       }
 
@@ -120,7 +127,6 @@ export function createFancySkyGrassLayer<
         grass.setAttribute('y', String(-originY + skyHeight));
         grass.setAttribute('width', String(width));
         grass.setAttribute('height', String(grassHeight));
-        grass.setAttribute('fill', grassColor);
         group.appendChild(grass);
       }
     },
@@ -150,6 +156,11 @@ export function createFancyLeavesLayer<
       leafSolidColor: FANCY_COLORS.leafSolidColor,
       leafGlowColor: FANCY_COLORS.leafGlowColor,
     } as Partial<FancyTheme> as Partial<TTheme>,
+    getCss(scopeSelector: string, theme: TTheme): string {
+      const raw = theme as Partial<FancyTheme>;
+      const solidColor = raw.leafSolidColor ?? FANCY_COLORS.leafSolidColor;
+      return `${scopeSelector} .fancy-leaf-solid { fill: ${solidColor}; }`;
+    },
     getBounds({ nodes }): BoundingBox | null {
       const leafNodes = nodes.filter((n) => !n.isRoot);
       if (leafNodes.length === 0) return null;
@@ -185,7 +196,6 @@ export function createFancyLeavesLayer<
       const gradId = `topola-fancy-grad-${instanceId}`;
       const raw = theme as Partial<FancyTheme>;
       const glowColor = raw.leafGlowColor ?? FANCY_COLORS.leafGlowColor;
-      const solidColor = raw.leafSolidColor ?? FANCY_COLORS.leafSolidColor;
 
       let gradEl = svgDefs.querySelector(`#${gradId}`);
       if (!gradEl) {
@@ -222,7 +232,6 @@ export function createFancyLeavesLayer<
         c.setAttribute('cx', String(n.x));
         c.setAttribute('cy', String(n.y));
         c.setAttribute('r', String(r));
-        c.setAttribute('fill', solidColor);
         group.appendChild(c);
       }
 
@@ -322,7 +331,7 @@ export function createFancyBranchLayer<
       return `${scopeSelector} .branch { fill: ${wood}; stroke: ${wood}; }`;
     },
     render(ctx: LayerRenderContext<TTheme>): void {
-      const { group, layout } = ctx;
+      const { group, layout, theme } = ctx;
       const doc = group.ownerDocument;
       while (group.firstChild) {
         group.removeChild(group.firstChild);
@@ -352,7 +361,10 @@ export function createFancyBranchLayer<
           );
         } else {
           path.setAttribute('class', 'branch');
-          path.setAttribute('d', organicBranchPath(sx, sy, dx, dy));
+          path.setAttribute(
+            'd',
+            organicBranchPath(sx, sy, dx, dy, theme.generationSpacing),
+          );
         }
         group.appendChild(path);
       }
@@ -375,12 +387,18 @@ export interface CreateFancyConfigOptions<
   expanders?: boolean | undefined;
   updateSvgSize?: boolean | undefined;
   maxDescendantGenerations?: number | undefined;
+  /** See `ChartConfig.maxNodes`. */
+  maxNodes?: number | undefined;
   overrideCss?: string | undefined;
   textMeasurer?: TextMeasurer | undefined;
   /** See `ChartConfig.keyboard`. */
   keyboard?: boolean | undefined;
   /** See `ChartConfig.expanderLabel`. */
   expanderLabel?: ChartConfig<FancyTheme & TTheme>['expanderLabel'];
+  /** See `ChartConfig.personLabel`. */
+  personLabel?: ChartConfig<FancyTheme & TTheme>['personLabel'];
+  /** See `ChartConfig.familyLabel`. */
+  familyLabel?: ChartConfig<FancyTheme & TTheme>['familyLabel'];
   /** See `ChartConfig.onPersonClick`. */
   onPersonClick?: ((info: ClickInfo) => void) | undefined;
   /** See `ChartConfig.onFamilyClick`. */
@@ -414,6 +432,7 @@ export function createFancyConfig<TTheme extends CoreTheme = FancyTheme>(
     direction: 'up',
     maxAncestorGenerations: 0,
     maxDescendantGenerations: options.maxDescendantGenerations,
+    maxNodes: options.maxNodes,
     animate: options.animate ?? false,
     expanders: options.expanders,
     updateSvgSize: options.updateSvgSize,
@@ -430,6 +449,8 @@ export function createFancyConfig<TTheme extends CoreTheme = FancyTheme>(
     textMeasurer: options.textMeasurer,
     keyboard: options.keyboard,
     expanderLabel: options.expanderLabel,
+    personLabel: options.personLabel,
+    familyLabel: options.familyLabel,
     onPersonClick: options.onPersonClick,
     onFamilyClick: options.onFamilyClick,
     onExpanderClick: options.onExpanderClick,

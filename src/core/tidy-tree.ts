@@ -1,7 +1,3 @@
-/// <reference path="./d3-flextree.d.ts" />
-
-import { flextree } from 'd3-flextree';
-import { hierarchy } from 'd3-hierarchy';
 import type { AbstractPoint } from './axes.js';
 import {
   SLOTS,
@@ -267,9 +263,193 @@ export function toTidyNode(
   return result;
 }
 
+interface FlexNode {
+  data: TidyTreeNode;
+  depth: number;
+  xSize: number;
+  ySize: number;
+  x: number;
+  y: number;
+  relX: number;
+  prelim: number;
+  shift: number;
+  change: number;
+  lExt: FlexNode;
+  lExtRelX: number;
+  lThr: FlexNode | null;
+  rExt: FlexNode;
+  rExtRelX: number;
+  rThr: FlexNode | null;
+  children: FlexNode[];
+}
+
+interface LowItem {
+  lowY: number;
+  index: number;
+  next: LowItem | null;
+}
+
+function moveSubtree(subtree: FlexNode, distance: number): void {
+  subtree.relX += distance;
+  subtree.lExtRelX += distance;
+  subtree.rExtRelX += distance;
+}
+
+function distributeExtra(
+  w: FlexNode,
+  curSubtreeI: number,
+  leftSibI: number,
+  dist: number,
+): void {
+  const curSubtree = w.children[curSubtreeI]!;
+  const n = curSubtreeI - leftSibI;
+  if (n > 1) {
+    const delta = dist / n;
+    w.children[leftSibI + 1]!.shift += delta;
+    curSubtree.shift -= delta;
+    curSubtree.change -= dist - delta;
+  }
+}
+
+function nextLContour(w: FlexNode): FlexNode | null {
+  return w.children.length > 0 ? w.children[0]! : w.lThr;
+}
+
+function nextRContour(w: FlexNode): FlexNode | null {
+  return w.children.length > 0 ? w.children[w.children.length - 1]! : w.rThr;
+}
+
+function setLThr(
+  w: FlexNode,
+  i: number,
+  lContour: FlexNode,
+  lSumMods: number,
+): void {
+  const firstChild = w.children[0]!;
+  const lExt = firstChild.lExt;
+  const curSubtree = w.children[i]!;
+  lExt.lThr = lContour;
+  const diff = lSumMods - lContour.relX - firstChild.lExtRelX;
+  lExt.relX += diff;
+  lExt.prelim -= diff;
+  firstChild.lExt = curSubtree.lExt;
+  firstChild.lExtRelX = curSubtree.lExtRelX;
+}
+
+function setRThr(
+  w: FlexNode,
+  i: number,
+  rContour: FlexNode,
+  rSumMods: number,
+): void {
+  const curSubtree = w.children[i]!;
+  const rExt = curSubtree.rExt;
+  const lSib = w.children[i - 1]!;
+  rExt.rThr = rContour;
+  const diff = rSumMods - rContour.relX - curSubtree.rExtRelX;
+  rExt.relX += diff;
+  rExt.prelim -= diff;
+  curSubtree.rExt = lSib.rExt;
+  curSubtree.rExtRelX = lSib.rExtRelX;
+}
+
+function separate(
+  w: FlexNode,
+  i: number,
+  lows: LowItem,
+  siblingSpacing: number,
+): void {
+  const lSib = w.children[i - 1]!;
+  const curSubtree = w.children[i]!;
+  let rContour: FlexNode | null = lSib;
+  let rSumMods = lSib.relX;
+  let lContour: FlexNode | null = curSubtree;
+  let lSumMods = curSubtree.relX;
+  let isFirst = true;
+  let curLows = lows;
+
+  while (rContour && lContour) {
+    const rightBottom = rContour.y + rContour.ySize;
+    if (rightBottom > curLows.lowY && curLows.next !== null) {
+      curLows = curLows.next;
+    }
+    const dist =
+      rSumMods +
+      rContour.prelim -
+      (lSumMods + lContour.prelim) +
+      rContour.xSize / 2 +
+      lContour.xSize / 2 +
+      siblingSpacing;
+    if (dist > 0 || (dist < 0 && isFirst)) {
+      lSumMods += dist;
+      moveSubtree(curSubtree, dist);
+      distributeExtra(w, i, curLows.index, dist);
+    }
+    isFirst = false;
+    const leftBottom = lContour.y + lContour.ySize;
+    if (rightBottom <= leftBottom) {
+      rContour = nextRContour(rContour);
+      if (rContour) rSumMods += rContour.relX;
+    }
+    if (rightBottom >= leftBottom) {
+      lContour = nextLContour(lContour);
+      if (lContour) lSumMods += lContour.relX;
+    }
+  }
+
+  if (!rContour && lContour) {
+    setLThr(w, i, lContour, lSumMods);
+  } else if (rContour && !lContour) {
+    setRThr(w, i, rContour, rSumMods);
+  }
+}
+
+function shiftChange(w: FlexNode): void {
+  let lastShiftSum = 0;
+  let lastChangeSum = 0;
+  for (let i = 0; i < w.children.length; i++) {
+    const child = w.children[i]!;
+    const shiftSum = lastShiftSum + child.shift;
+    const changeSum = lastChangeSum + shiftSum + child.change;
+    child.relX += changeSum;
+    lastShiftSum = shiftSum;
+    lastChangeSum = changeSum;
+  }
+}
+
+function positionRoot(w: FlexNode): void {
+  if (w.children.length > 0) {
+    const k0 = w.children[0]!;
+    const kf = w.children[w.children.length - 1]!;
+    w.prelim =
+      (k0.prelim +
+        k0.relX -
+        k0.xSize / 2 +
+        kf.relX +
+        kf.prelim +
+        kf.xSize / 2) /
+      2;
+    w.lExt = k0.lExt;
+    w.lExtRelX = k0.lExtRelX;
+    w.rExt = kf.rExt;
+    w.rExtRelX = kf.rExtRelX;
+  }
+}
+
+function updateLows(
+  lowY: number,
+  index: number,
+  lastLows: LowItem | null,
+): LowItem {
+  while (lastLows !== null && lowY >= lastLows.lowY) {
+    lastLows = lastLows.next;
+  }
+  return { lowY, index, next: lastLows };
+}
+
 /**
- * Positions a tree in abstract (along, across) seam space using d3-hierarchy
- * and d3-flextree without mutating Stage 2 BoxExtents.
+ * Positions a tree in abstract (along, across) seam space using an iterative
+ * van der Ploeg (2014) tidy-tree layout without mutating Stage 2 BoxExtents.
  */
 export function layoutTidyTree(
   root: TidyTreeNode,
@@ -285,10 +465,7 @@ export function layoutTidyTree(
   const safeGenerationSpacing = finiteOrZero(generationSpacing);
 
   if (root.children.length === 0 && !root.isDummyRoot) {
-    // One node, as many ancestor blocks of a `relatives` chart are. The
-    // general way below puts the middle of its box at (0, 0), and the node
-    // at (0, 0) if it is the anchor; it costs far more than a node takes,
-    // because the tidy-tree library sets itself up anew for every tree.
+    // One node, as many ancestor blocks of a `relatives` chart are.
     const ext = safeExtents(root.extents);
     const along =
       (Math.max(0, ext.alongBefore) - Math.max(0, ext.alongAfter)) / 2;
@@ -303,59 +480,136 @@ export function layoutTidyTree(
     ]);
   }
 
-  const hRoot = hierarchy<TidyTreeNode>(root, (d) => d.children);
-
+  // Pass 1: iterative BFS to measure per-depth row extents
   const maxAlongBefore: number[] = [];
   const maxAlongAfter: number[] = [];
-
-  hRoot.each((n) => {
-    const ext = n.data.isDummyRoot ? ZERO_EXTENTS : safeExtents(n.data.extents);
-    const d = n.depth;
-    const prevBefore = maxAlongBefore[d];
+  const bfsQueue: Array<{ node: TidyTreeNode; depth: number }> = [
+    { node: root, depth: 0 },
+  ];
+  for (let i = 0; i < bfsQueue.length; i++) {
+    const { node, depth } = bfsQueue[i]!;
+    const ext = node.isDummyRoot ? ZERO_EXTENTS : safeExtents(node.extents);
+    const prevBefore = maxAlongBefore[depth];
     if (prevBefore === undefined) {
-      maxAlongBefore[d] = Math.max(0, ext.alongBefore);
+      maxAlongBefore[depth] = Math.max(0, ext.alongBefore);
     } else if (ext.alongBefore > prevBefore) {
-      maxAlongBefore[d] = ext.alongBefore;
+      maxAlongBefore[depth] = ext.alongBefore;
     }
-    const prevAfter = maxAlongAfter[d];
+    const prevAfter = maxAlongAfter[depth];
     if (prevAfter === undefined) {
-      maxAlongAfter[d] = Math.max(0, ext.alongAfter);
+      maxAlongAfter[depth] = Math.max(0, ext.alongAfter);
     } else if (ext.alongAfter > prevAfter) {
-      maxAlongAfter[d] = ext.alongAfter;
+      maxAlongAfter[depth] = ext.alongAfter;
     }
-  });
+    for (let c = 0; c < node.children.length; c++) {
+      bfsQueue.push({ node: node.children[c]!, depth: depth + 1 });
+    }
+  }
 
   const rowAlongSize = new Array<number>(maxAlongBefore.length);
   for (let d = 0; d < maxAlongBefore.length; d++) {
     rowAlongSize[d] = (maxAlongBefore[d] ?? 0) + (maxAlongAfter[d] ?? 0);
   }
 
-  const layout = flextree<TidyTreeNode>()
-    .nodeSize((n) => {
-      const ext = n.data.isDummyRoot
-        ? ZERO_EXTENTS
-        : safeExtents(n.data.extents);
-      const acrossSize = Math.max(0, ext.acrossBefore + ext.acrossAfter);
-      const thisAlong = rowAlongSize[n.depth] ?? 0;
-      const childAlong =
-        n.children && n.children.length > 0
-          ? (rowAlongSize[n.depth + 1] ?? 0)
-          : 0;
-      // d3-flextree hangs on NaN and dereferences null when the step is
-      // negative (a child's bottom would lie above its parent's).
-      const alongStep = Math.max(
-        0,
-        (thisAlong + childAlong) / 2 + safeGenerationSpacing,
-      );
-      return [acrossSize, alongStep];
-    })
-    .spacing(() => safeSiblingSpacing);
+  // Pass 2: build FlexNode tree iteratively and compute top-down y coordinates
+  const createFlexNode = (
+    data: TidyTreeNode,
+    depth: number,
+    y: number,
+  ): FlexNode => {
+    const ext = data.isDummyRoot ? ZERO_EXTENTS : safeExtents(data.extents);
+    const xSize = Math.max(0, ext.acrossBefore + ext.acrossAfter);
+    const thisAlong = rowAlongSize[depth] ?? 0;
+    const childAlong =
+      data.children.length > 0 ? (rowAlongSize[depth + 1] ?? 0) : 0;
+    const ySize = Math.max(
+      0,
+      (thisAlong + childAlong) / 2 + safeGenerationSpacing,
+    );
+    const node: FlexNode = {
+      data,
+      depth,
+      xSize,
+      ySize,
+      x: 0,
+      y,
+      relX: 0,
+      prelim: 0,
+      shift: 0,
+      change: 0,
+      lExt: null as unknown as FlexNode,
+      lExtRelX: 0,
+      lThr: null,
+      rExt: null as unknown as FlexNode,
+      rExtRelX: 0,
+      rThr: null,
+      children: [],
+    };
+    node.lExt = node;
+    node.rExt = node;
+    return node;
+  };
 
-  const laidOut = layout(hRoot).descendants();
+  const flexRoot = createFlexNode(root, 0, 0);
+  const allNodes: FlexNode[] = [flexRoot];
+  for (let i = 0; i < allNodes.length; i++) {
+    const parent = allNodes[i]!;
+    const childDepth = parent.depth + 1;
+    const childY = parent.y + parent.ySize;
+    const srcChildren = parent.data.children;
+    for (let c = 0; c < srcChildren.length; c++) {
+      const child = createFlexNode(srcChildren[c]!, childDepth, childY);
+      parent.children.push(child);
+      allNodes.push(child);
+    }
+  }
+
+  // Pass 3: iterative post-order first walk (children before parent)
+  for (let i = allNodes.length - 1; i >= 0; i--) {
+    const w = allNodes[i]!;
+    const kids = w.children;
+    if (kids.length === 0) continue;
+    let lows: LowItem | null = null;
+    for (let c = 0; c < kids.length; c++) {
+      const kid = kids[c]!;
+      const ext = c === 0 ? kid.lExt : kid.rExt;
+      const lowY = ext.y + ext.ySize;
+      if (c !== 0) {
+        separate(w, c, lows!, safeSiblingSpacing);
+      }
+      lows = updateLows(lowY, c, lows);
+    }
+    shiftChange(w);
+    positionRoot(w);
+  }
+
+  // Pass 4: iterative pre-order second walk to resolve absolute x coordinates
+  const resolveStack: Array<{
+    node: FlexNode;
+    prevSum: number;
+    parentX: number;
+  }> = [
+    {
+      node: flexRoot,
+      prevSum: -flexRoot.relX - flexRoot.prelim,
+      parentX: 0,
+    },
+  ];
+  while (resolveStack.length > 0) {
+    const { node: w, prevSum, parentX } = resolveStack.pop()!;
+    const sum = prevSum + w.relX;
+    w.relX = sum + w.prelim - parentX;
+    w.prelim = 0;
+    w.x = parentX + w.relX;
+    for (let c = w.children.length - 1; c >= 0; c--) {
+      resolveStack.push({ node: w.children[c]!, prevSum: sum, parentX: w.x });
+    }
+  }
+
   const rawPositions = new Map<string, AbstractPoint>();
 
-  for (let i = 0; i < laidOut.length; i++) {
-    const n = laidOut[i]!;
+  for (let i = 0; i < allNodes.length; i++) {
+    const n = allNodes[i]!;
     if (n.data.isDummyRoot) continue;
     const ext = safeExtents(n.data.extents);
     const bboxAcross = n.x;

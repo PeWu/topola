@@ -442,6 +442,12 @@ export interface CoreTheme {
    * person.
    */
   additionalMarriageDash: string;
+  /** The CSS fill colour of `[+]` / `[-]` expanders. Default `'#ffffff'`. */
+  expanderFill?: string | undefined;
+  /** The CSS stroke colour of `[+]` / `[-]` expanders. Default `'#000000'`. */
+  expanderStroke?: string | undefined;
+  /** The stroke width of `[+]` / `[-]` expanders in pixels. Default `2`. */
+  expanderStrokeWidth?: number | undefined;
 }
 
 export interface ClickInfo {
@@ -473,6 +479,18 @@ export interface ExpanderLabelInfo {
   /** Whether the branch is folded (`plus`) or shown (`minus`). */
   state: ExpanderState;
   /** The node of the current layout that the expander belongs to. */
+  node: LayoutNode;
+}
+
+/** What `ChartConfig.personLabel` receives. */
+export interface PersonLabelInfo {
+  personId: string;
+  node: LayoutNode;
+}
+
+/** What `ChartConfig.familyLabel` receives. */
+export interface FamilyLabelInfo {
+  familyId: string;
   node: LayoutNode;
 }
 
@@ -509,6 +527,12 @@ export interface ChartConfig<TTheme extends CoreTheme = CoreTheme> {
    * descendants). No expander is drawn where the limit cuts the chart off.
    */
   maxDescendantGenerations?: number | undefined;
+  /**
+   * Maximum number of nodes to build in a layout. When reached, further
+   * branches are not expanded and a `NODE_LIMIT_REACHED` problem is emitted
+   * in `LayoutResult.problems`. Default: unlimited.
+   */
+  maxNodes?: number | undefined;
   /**
    * Whether [+] / [-] expanders are drawn where a branch can be folded.
    * Default: no. See `onExpanderClick`.
@@ -574,6 +598,16 @@ export interface ChartConfig<TTheme extends CoreTheme = CoreTheme> {
    * `children`.
    */
   expanderLabel?: ((info: ExpanderLabelInfo) => string) | undefined;
+  /**
+   * The name assistive technology reads for a person region when `keyboard`
+   * is on. Default: the visible text of the region, or `Person <id>`.
+   */
+  personLabel?: ((info: PersonLabelInfo) => string) | undefined;
+  /**
+   * The name assistive technology reads for a family region when `keyboard`
+   * is on. Default: the visible text of the region, or `Family <id>`.
+   */
+  familyLabel?: ((info: FamilyLabelInfo) => string) | undefined;
   /**
    * Called when an element is clicked that the node plug-in has marked for a
    * person (`DrawHelpers.markPerson`).

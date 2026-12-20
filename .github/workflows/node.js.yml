@@ -23,6 +23,7 @@ jobs:
         node-version: ${{ matrix.node-version }}
         cache: 'npm'
     - run: npm ci
+    - run: npx prettier --check src/
     - run: npm run build
     - run: npm run typecheck
     - run: npm run build-demo

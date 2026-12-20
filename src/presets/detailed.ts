@@ -53,6 +53,11 @@ export interface DetailedNodePluginOptions {
   showTitles?: boolean | undefined;
   personContent?: ContentFunction<DetailedPersonContext> | undefined;
   familyContent?: ContentFunction<DetailedFamilyContext> | undefined;
+  /**
+   * Optional policy applied after `isSafeImageUrl()` to filter or rewrite
+   * portrait image URLs. Returning `undefined` suppresses the image.
+   */
+  imageUrlPolicy?: ((url: string) => string | undefined) | undefined;
   namespace?: string | undefined;
 }
 
@@ -328,6 +333,7 @@ export function createDetailedNodePlugin(
   const personBox = createTextBox<PersonBoxContext, TextBoxTheme>({
     namespace,
     defaultTheme: DETAILED_PERSON_BOX_THEME,
+    imageUrlPolicy: options.imageUrlPolicy,
     content: (boxCtx) =>
       personFn({
         ...boxCtx,
@@ -339,6 +345,7 @@ export function createDetailedNodePlugin(
     namespace,
     defaultTheme: DETAILED_FAMILY_BOX_THEME,
     suppressWhenEmpty: true,
+    imageUrlPolicy: options.imageUrlPolicy,
     content: (boxCtx) =>
       familyFn({
         ...boxCtx,

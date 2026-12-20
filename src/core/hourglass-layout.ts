@@ -9,6 +9,7 @@ import {
   buildAncestorTree,
   buildDescendantTree,
   collectBfsNodes,
+  createNodeBudget,
   getValidSpouseFamilies,
   normalizeBaseGeneration,
   normalizeMaxGenerations,
@@ -44,6 +45,7 @@ export function buildHourglassStage1(
     graph: FamilyGraph;
     maxAncestorGenerations?: number | undefined;
     maxDescendantGenerations?: number | undefined;
+    maxNodes?: number | undefined;
     problems: Problem[];
   },
 ): HourglassStage1Result {
@@ -54,6 +56,7 @@ export function buildHourglassStage1(
   const maxDescendantGenerations = normalizeMaxGenerations(
     options.maxDescendantGenerations,
   );
+  const budget = createNodeBudget(options.maxNodes);
   const { startIndi, collapsed } = viewState;
   const baseGeneration = normalizeBaseGeneration(viewState.baseGeneration);
 
@@ -83,6 +86,7 @@ export function buildHourglassStage1(
       rootSpec: { kind: 'person', personId: startIndi },
       baseGeneration,
       maxGenerations: maxDescendantGenerations,
+      nodeBudget: budget,
       collapsed,
       idGenerator: descIdGen,
       rowPrefix: 'hourglass',
@@ -111,14 +115,28 @@ export function buildHourglassStage1(
     rootSpec: { kind: 'person', personId: startIndi },
     baseGeneration,
     maxGenerations: maxDescendantGenerations,
+    nodeBudget: budget,
     collapsed,
     idGenerator: new IdGenerator(),
     rowPrefix: 'hourglass',
     markIsRoot: true,
     problems: descProblems,
   });
+  if (!descResult.primaryRootNode) {
+    for (const problem of descProblems) {
+      problems.push(problem);
+    }
+    return {
+      ancestorRoot: null,
+      descendantHierarchyRoot: null,
+      primaryRootId: null,
+      orderedNodes: [],
+      sizeInputs: [],
+      links: [],
+    };
+  }
   // The primary root node is the root of both halves.
-  const descRoot = descResult.primaryRootNode!;
+  const descRoot = descResult.primaryRootNode;
 
   // Root-spouse promotion when startIndi has at least one valid spouse family.
   const validSpouseFamilies = getValidSpouseFamilies(graph, startIndi, []);
@@ -141,6 +159,8 @@ export function buildHourglassStage1(
         : { kind: 'person', personId: startIndi },
     baseGeneration,
     maxGenerations: maxAncestorGenerations,
+    nodeBudget: budget,
+    rootAlreadyCounted: true,
     collapsed,
     idGenerator: new IdGenerator(descResult.nodes.map((n) => n.id)),
     rootNodeId: descRoot.id,

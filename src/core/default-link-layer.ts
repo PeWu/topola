@@ -1,11 +1,11 @@
-import { selectAll } from 'd3-selection';
 import { interrupt } from 'd3-transition';
 import { getAlongSign, isHorizontalDirection } from './axes.js';
 import { toClassToken } from './class-token.js';
 import {
-  ANIMATION_FADE_MS as HIDE_TIME_MS,
-  ANIMATION_MOVE_MS as MOVE_TIME_MS,
-} from './types.js';
+  createTransitionBuckets,
+  runTransitionBatch,
+  scheduleRetainedTransition,
+} from './transition-batch.js';
 import type {
   CoreTheme,
   Direction,
@@ -15,6 +15,8 @@ import type {
   LayoutNode,
   LayoutResult,
   Point,
+  StyleScheme,
+  ViewState,
 } from './types.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -282,6 +284,58 @@ export function buildRowDownstreamEdgeMap(
   return map;
 }
 
+function computeLinkClass(
+  link: LayoutLink,
+  schemes: readonly StyleScheme[],
+  hasLinkSchemes: boolean,
+  viewState: ViewState,
+): string {
+  if (!hasLinkSchemes) {
+    return link.kind === 'additionalMarriage'
+      ? 'link additional-marriage'
+      : 'link';
+  }
+  const classes = ['link'];
+  if (link.kind === 'additionalMarriage') {
+    classes.push('additional-marriage');
+  }
+  for (const scheme of schemes) {
+    const token = scheme.classifyLink?.({ link, viewState });
+    if (token) {
+      const clean = toClassToken(token);
+      if (clean) classes.push(clean);
+    }
+  }
+  return classes.join(' ');
+}
+
+/**
+ * Re-applies scheme classes on retained default link paths without recomputing
+ * routes or interrupting in-flight transitions (used by `patchConfig({ schemes })`).
+ */
+export function refreshDefaultLinkClasses(
+  group: SVGGElement,
+  links: readonly LayoutLink[],
+  schemes: readonly StyleScheme[],
+  viewState: ViewState,
+): void {
+  const state = linkGroups.get(group);
+  if (!state) return;
+  const hasLinkSchemes = schemes.some(
+    (scheme) => scheme.classifyLink !== undefined,
+  );
+  for (let i = 0; i < links.length; i++) {
+    const link = links[i]!;
+    const entry = state.entries.get(link.id);
+    if (!entry || entry.path.parentNode !== group) continue;
+    const cls = computeLinkClass(link, schemes, hasLinkSchemes, viewState);
+    if (entry.cls !== cls) {
+      entry.path.setAttribute('class', cls);
+      entry.cls = cls;
+    }
+  }
+}
+
 /**
  * Creates the layer that draws the links as lines with corners, with the
  * classes the style schemes give them. The chart uses it when no layer of the
@@ -303,25 +357,6 @@ export function createDefaultLinkLayer<
       const hasLinkSchemes = schemes.some(
         (scheme) => scheme.classifyLink !== undefined,
       );
-      const getLinkClass = (link: LayoutLink): string => {
-        if (!hasLinkSchemes) {
-          return link.kind === 'additionalMarriage'
-            ? 'link additional-marriage'
-            : 'link';
-        }
-        const classes = ['link'];
-        if (link.kind === 'additionalMarriage') {
-          classes.push('additional-marriage');
-        }
-        for (const scheme of schemes) {
-          const token = scheme.classifyLink?.({ link, viewState });
-          if (token) {
-            const clean = toClassToken(token);
-            if (clean) classes.push(clean);
-          }
-        }
-        return classes.join(' ');
-      };
 
       const { entries, elementToEntry } = getOrCreateLinkGroupState(group);
       // Interrupt any active transitions on tracked paths so rapid updates glide cleanly
@@ -333,16 +368,13 @@ export function createDefaultLinkLayer<
 
       const nextIds = new Set<string>();
       let enterFrag: DocumentFragment | null = null;
-      const enteringEls: SVGPathElement[] = [];
-      const moveOnlyEls: SVGPathElement[] = [];
-      const fadeOnlyEls: SVGPathElement[] = [];
-      const moveAndFadeEls: SVGPathElement[] = [];
+      const buckets = createTransitionBuckets<SVGPathElement>();
 
       const links = layout.links;
       for (let i = 0; i < links.length; i++) {
         const link = links[i]!;
         nextIds.add(link.id);
-        const cls = getLinkClass(link);
+        const cls = computeLinkClass(link, schemes, hasLinkSchemes, viewState);
         const nextD = routeToPath(route(link));
 
         let entry = entries.get(link.id);
@@ -375,7 +407,7 @@ export function createDefaultLinkLayer<
             path.style.opacity = '0';
             entry.fading = true;
             entry.hasOpacity = true;
-            enteringEls.push(path);
+            buckets.entering.push(path);
           }
         } else {
           const path = entry.path;
@@ -389,38 +421,20 @@ export function createDefaultLinkLayer<
             entry.exiting = false;
           }
 
-          if (!shouldAnimate) {
-            if (entry.hasOpacity || entry.fading) {
-              path.style.removeProperty('opacity');
-              entry.hasOpacity = false;
-              entry.fading = false;
-            }
-            if (entry.moving || entry.d !== nextD) {
-              path.setAttribute('d', nextD);
-              entry.d = nextD;
-              entry.moving = false;
-            }
-          } else {
-            const needsMove = entry.moving || entry.d !== nextD;
-            const needsFade = entry.fading || wasExiting;
-            if (needsMove || needsFade) {
-              if (needsMove) {
-                entry.d = nextD;
-                entry.moving = true;
-              }
-              if (needsFade) {
-                entry.fading = true;
-                entry.hasOpacity = true;
-              }
-              if (needsMove && needsFade) {
-                moveAndFadeEls.push(path);
-              } else if (needsMove) {
-                moveOnlyEls.push(path);
-              } else {
-                fadeOnlyEls.push(path);
-              }
-            }
-          }
+          const retainedEntry = entry;
+          scheduleRetainedTransition({
+            element: path,
+            state: retainedEntry,
+            animate: shouldAnimate,
+            attrName: 'd',
+            currentTarget: retainedEntry.d,
+            nextTarget: nextD,
+            setTarget: (v) => {
+              retainedEntry.d = v;
+            },
+            wasExiting,
+            buckets,
+          });
         }
       }
 
@@ -428,7 +442,6 @@ export function createDefaultLinkLayer<
         group.appendChild(enterFrag);
       }
 
-      const exitingEls: SVGPathElement[] = [];
       for (const [id, entry] of entries.entries()) {
         if (nextIds.has(id)) continue;
         if (!shouldAnimate || entry.path.parentNode !== group) {
@@ -438,7 +451,7 @@ export function createDefaultLinkLayer<
           entry.exiting = true;
           entry.fading = true;
           entry.hasOpacity = true;
-          exitingEls.push(entry.path);
+          buckets.exiting.push(entry.path);
         }
       }
 
@@ -446,79 +459,24 @@ export function createDefaultLinkLayer<
         return;
       }
 
-      const promises: Promise<unknown>[] = [];
-
-      const markSettled = function (this: SVGPathElement): void {
-        const e = elementToEntry.get(this);
-        if (e) {
-          e.moving = false;
-          e.fading = false;
-        }
-      };
-
-      if (exitingEls.length > 0) {
-        const exitT = selectAll<SVGPathElement, unknown>(exitingEls)
-          .transition()
-          .duration(HIDE_TIME_MS)
-          .style('opacity', '0')
-          .on('end.cleanup', function () {
-            const e = elementToEntry.get(this);
-            if (e && e.exiting && entries.get(e.id) === e) {
-              entries.delete(e.id);
-            }
-          })
-          .remove();
-        promises.push(exitT.end());
-      }
-
-      if (moveOnlyEls.length > 0) {
-        const moveT = selectAll<SVGPathElement, unknown>(moveOnlyEls)
-          .transition()
-          .delay(HIDE_TIME_MS)
-          .duration(MOVE_TIME_MS)
-          .attr('d', function () {
-            return elementToEntry.get(this)!.d;
-          })
-          .on('end.settled', markSettled);
-        promises.push(moveT.end());
-      }
-
-      if (fadeOnlyEls.length > 0) {
-        // A link whose fade was interrupted finishes fading in during the move phase.
-        const fadeT = selectAll<SVGPathElement, unknown>(fadeOnlyEls)
-          .transition()
-          .delay(HIDE_TIME_MS)
-          .duration(MOVE_TIME_MS)
-          .style('opacity', '1')
-          .on('end.settled', markSettled);
-        promises.push(fadeT.end());
-      }
-
-      if (moveAndFadeEls.length > 0) {
-        const moveFadeT = selectAll<SVGPathElement, unknown>(moveAndFadeEls)
-          .transition()
-          .delay(HIDE_TIME_MS)
-          .duration(MOVE_TIME_MS)
-          .attr('d', function () {
-            return elementToEntry.get(this)!.d;
-          })
-          .style('opacity', '1')
-          .on('end.settled', markSettled);
-        promises.push(moveFadeT.end());
-      }
-
-      if (enteringEls.length > 0) {
-        const enterT = selectAll<SVGPathElement, unknown>(enteringEls)
-          .transition()
-          .delay(HIDE_TIME_MS + MOVE_TIME_MS)
-          .duration(HIDE_TIME_MS)
-          .style('opacity', '1')
-          .on('end.settled', markSettled);
-        promises.push(enterT.end());
-      }
-
-      if (promises.length === 0) return;
-      return Promise.allSettled(promises).then(() => undefined);
+      return runTransitionBatch({
+        buckets,
+        attrName: 'd',
+        getAttrValue: (el) => elementToEntry.get(el)!.d,
+        onSettled: (el) => {
+          const e = elementToEntry.get(el);
+          if (e) {
+            e.moving = false;
+            e.fading = false;
+          }
+        },
+        onExitCleanup: (el) => {
+          const e = elementToEntry.get(el);
+          if (e && e.exiting && entries.get(e.id) === e) {
+            entries.delete(e.id);
+          }
+        },
+      });
     },
     dispose({ group }): void {
       linkGroups.delete(group);

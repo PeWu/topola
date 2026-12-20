@@ -486,6 +486,14 @@ export function createCoupleAssembler<TTheme extends CoreTheme = CoreTheme>(
         ctx.instanceId !== undefined
           ? { theme: ctx.theme, instanceScopeId: ctx.instanceId }
           : { theme: ctx.theme };
+      const boxResizeCtx =
+        ctx.instanceId !== undefined
+          ? {
+              theme: ctx.theme,
+              animation: ctx.animation,
+              instanceScopeId: ctx.instanceId,
+            }
+          : { theme: ctx.theme, animation: ctx.animation };
 
       const resize = <TContext>(
         box: BoxPlugin<TContext, TTheme>,
@@ -498,7 +506,13 @@ export function createCoupleAssembler<TTheme extends CoreTheme = CoreTheme>(
           transform: `translate(${region.x}, ${region.y})`,
         });
         if (box.resizeBox) {
-          box.resizeBox(boxGroup, item, region.width, region.height, ctx);
+          box.resizeBox(
+            boxGroup,
+            item,
+            region.width,
+            region.height,
+            boxResizeCtx,
+          );
         } else {
           while (boxGroup.firstChild) {
             boxGroup.removeChild(boxGroup.firstChild);

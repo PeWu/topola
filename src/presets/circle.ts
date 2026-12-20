@@ -32,6 +32,7 @@ export interface CircleSpecificTheme {
   circleStrokeWidth: number;
   circleTextColor: string;
   circleFontSize: number;
+  underlayFill?: string | undefined;
 }
 
 export type CircleTheme = CoreTheme & CircleSpecificTheme;
@@ -57,6 +58,7 @@ export const DEFAULT_CIRCLE_THEME: CircleSpecificTheme = {
   circleStrokeWidth: 5,
   circleTextColor: '#000000',
   circleFontSize: 12,
+  underlayFill: '#ffffff',
 };
 
 /** The text of a person in a circle: the first word of the first name. */
@@ -119,9 +121,10 @@ export function createCircleNodePlugin<TTheme extends CoreTheme = CircleTheme>(
       const t = mergeCircleTheme(rawTheme);
       const ns = `.${namespace}`;
 
+      const underlayFill = t.underlayFill ?? '#ffffff';
       const rules: string[] = [
         `${scopeSelector} ${ns} text { font-family: ${t.fontFamily}; font-size: ${t.circleFontSize}px; fill: ${t.circleTextColor}; }`,
-        `${scopeSelector} ${ns} .underlay { fill: #ffffff; stroke: none; }`,
+        `${scopeSelector} ${ns} .underlay { fill: ${underlayFill}; stroke: none; }`,
         `${scopeSelector} ${ns} .background { fill: ${t.circleFill}; stroke: none; }`,
         `${scopeSelector} ${ns} .frame { fill: none; stroke: ${t.circleStroke}; stroke-width: ${t.circleStrokeWidth}px; pointer-events: none; }`,
       ];
