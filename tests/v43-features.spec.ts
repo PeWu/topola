@@ -85,7 +85,7 @@ describe('Topola 4.3.0 features and UX fixes', () => {
     vi.restoreAllMocks();
   });
 
-  describe('1. TextBox maxWidth + ellipsis, empty name lines, and unnamedLabel', () => {
+  describe('1. TextBox maxWidth + ellipsis, name slots, and unnamedLabel', () => {
     it('truncates long lines with ellipsis when maxWidth is set', () => {
       const measurer = createFixedTextMeasurer(0.6);
       const truncated = truncateTextWithEllipsis(
@@ -158,7 +158,7 @@ describe('Topola 4.3.0 features and UX fixes', () => {
       expect(texts.some((t) => t.endsWith('\u2026'))).toBe(true);
     });
 
-    it('omits empty name lines instead of reserving blank space and supports unnamedLabel across presets', () => {
+    it('preserves two-line name slots in detailedPersonContent and supports unnamedLabel across presets', () => {
       const noName = detailedPersonContent({
         personId: 'I1',
         nodeId: 'I1',
@@ -166,7 +166,10 @@ describe('Topola 4.3.0 features and UX fixes', () => {
         isRoot: true,
         person: { id: 'I1', birth: { date: { year: 1900 } } },
       });
-      expect(noName.lines).toEqual([]);
+      expect(noName.lines).toEqual([
+        { role: 'name', text: '' },
+        { role: 'name', text: '' },
+      ]);
 
       const firstOnly = detailedPersonContent({
         personId: 'I1',
@@ -175,7 +178,25 @@ describe('Topola 4.3.0 features and UX fixes', () => {
         isRoot: true,
         person: { id: 'I1', firstName: 'Jan' },
       });
-      expect(firstOnly.lines).toEqual([{ role: 'name', text: 'Jan' }]);
+      expect(firstOnly.lines).toEqual([
+        { role: 'name', text: 'Jan' },
+        { role: 'name', text: '' },
+      ]);
+
+      const surnameOnly = detailedPersonContent(
+        {
+          personId: 'I1',
+          nodeId: 'I1',
+          generation: 0,
+          isRoot: true,
+          person: { id: 'I1', lastName: 'Kowalski' },
+        },
+        { unnamedLabel: 'N.N.' },
+      );
+      expect(surnameOnly.lines).toEqual([
+        { role: 'name', text: '' },
+        { role: 'name', text: 'Kowalski' },
+      ]);
 
       const withFallback = detailedPersonContent(
         {
@@ -187,7 +208,10 @@ describe('Topola 4.3.0 features and UX fixes', () => {
         },
         { unnamedLabel: 'N.N.' },
       );
-      expect(withFallback.lines).toEqual([{ role: 'name', text: 'N.N.' }]);
+      expect(withFallback.lines).toEqual([
+        { role: 'name', text: 'N.N.' },
+        { role: 'name', text: '' },
+      ]);
 
       const simpleUnnamed = simpleContent(
         {

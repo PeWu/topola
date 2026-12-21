@@ -269,19 +269,14 @@ export function detailedPersonContent(
 
   const imageUrl = person?.images?.[0]?.url;
 
-  const nameLines: Array<{ role: string; text: string }> = [];
-  if (firstName) {
-    nameLines.push({ role: 'name', text: firstName });
-  }
-  if (surnameLine) {
-    nameLines.push({ role: 'name', text: surnameLine });
-  }
-  if (nameLines.length === 0 && options?.unnamedLabel) {
-    nameLines.push({ role: 'name', text: options.unnamedLabel });
-  }
+  const primaryName =
+    firstName || (!surnameLine ? (options?.unnamedLabel ?? '') : '');
 
   return {
-    lines: nameLines,
+    lines: [
+      { role: 'name', text: primaryName },
+      { role: 'name', text: surnameLine },
+    ],
     symbolLines,
     badges,
     ...(imageUrl !== undefined ? { imageUrl } : {}),
