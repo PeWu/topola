@@ -1,4 +1,5 @@
 export {
+  DARK_SIMPLE_BOX_THEME,
   SIMPLE_BOX_THEME,
   createSimpleNodePlugin,
   simpleContent,
@@ -7,6 +8,8 @@ export {
 } from './simple.js';
 
 export {
+  DARK_DETAILED_FAMILY_BOX_THEME,
+  DARK_DETAILED_PERSON_BOX_THEME,
   DETAILED_FAMILY_BOX_THEME,
   DETAILED_PERSON_BOX_THEME,
   createDetailedNodePlugin,
@@ -19,6 +22,7 @@ export {
 } from './detailed.js';
 
 export {
+  DARK_CIRCLE_THEME,
   DEFAULT_CIRCLE_THEME,
   createCircleNodePlugin,
   defaultCircleLabel,
@@ -28,6 +32,7 @@ export {
 } from './circle.js';
 
 export {
+  DARK_FANCY_THEME,
   DEFAULT_FANCY_THEME,
   createFancyBranchLayer,
   createFancyConfig,

@@ -54,13 +54,20 @@ export function generateChartCss<TTheme extends CoreTheme = CoreTheme>(
     `${scopeSelector} .link { fill: none; stroke: ${theme.linkColor}; stroke-width: ${theme.linkStrokeWidth}px; }`,
     `${scopeSelector} .additional-marriage { stroke-dasharray: ${theme.additionalMarriageDash}; }`,
     `${scopeSelector} .expander { fill: ${expanderFill}; stroke: ${expanderStroke}; stroke-width: ${expanderStrokeWidth}px; cursor: pointer; }`,
+    `${scopeSelector} .expander .expander-hit { fill: transparent; stroke: none; }`,
+    `${scopeSelector} .expander:hover { opacity: 0.82; }`,
+    `${scopeSelector} .person-region:focus-visible, ${scopeSelector} .family-region:focus-visible, ${scopeSelector} .expander:focus-visible { outline: 2px solid #3b82f6; outline-offset: 2px; }`,
   ];
 
   if (hasPersonClick) {
-    chunks.push(`${scopeSelector} .person-region { cursor: pointer; }`);
+    chunks.push(
+      `${scopeSelector} .person-region { cursor: pointer; }\n${scopeSelector} .person-region:hover { opacity: 0.92; }`,
+    );
   }
   if (hasFamilyClick) {
-    chunks.push(`${scopeSelector} .family-region { cursor: pointer; }`);
+    chunks.push(
+      `${scopeSelector} .family-region { cursor: pointer; }\n${scopeSelector} .family-region:hover { opacity: 0.92; }`,
+    );
   }
 
   const pluginCss = nodePlugin.getCss?.(scopeSelector, theme, schemes);

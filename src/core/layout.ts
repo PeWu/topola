@@ -6,6 +6,7 @@ import {
   projectRegion,
   type AbstractPoint,
 } from './axes.js';
+import { collectExpanders, EXPANDER_SIZE } from './expander-renderer.js';
 import {
   buildHourglassStage1,
   positionHourglassStage3,
@@ -47,6 +48,14 @@ export const DEFAULT_CORE_THEME: CoreTheme = {
   additionalMarriageDash: '2',
   expanderFill: '#ffffff',
   expanderStroke: '#000000',
+  expanderStrokeWidth: 2,
+};
+
+export const DARK_CORE_THEME: CoreTheme = {
+  ...DEFAULT_CORE_THEME,
+  linkColor: '#94a3b8',
+  expanderFill: '#1e293b',
+  expanderStroke: '#cbd5e1',
   expanderStrokeWidth: 2,
 };
 
@@ -476,6 +485,21 @@ export function computeLayout<TTheme extends CoreTheme = CoreTheme>(
         fromNode.y + fromNode.anchors[link.fromSlot].y - sign * link.hopOffset;
       if (hopY - halfStroke < minY) minY = hopY - halfStroke;
       if (hopY + halfStroke > maxY) maxY = hopY + halfStroke;
+    }
+  }
+
+  if (config.expanders) {
+    const halfExpStroke = (theme.expanderStrokeWidth ?? 2) / 2;
+    const expanders = collectExpanders(nodes, direction);
+    for (const exp of expanders) {
+      if (exp.x - halfExpStroke < minX) minX = exp.x - halfExpStroke;
+      if (exp.y - halfExpStroke < minY) minY = exp.y - halfExpStroke;
+      if (exp.x + EXPANDER_SIZE + halfExpStroke > maxX) {
+        maxX = exp.x + EXPANDER_SIZE + halfExpStroke;
+      }
+      if (exp.y + EXPANDER_SIZE + halfExpStroke > maxY) {
+        maxY = exp.y + EXPANDER_SIZE + halfExpStroke;
+      }
     }
   }
 

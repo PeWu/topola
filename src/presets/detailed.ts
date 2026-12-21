@@ -51,6 +51,8 @@ export interface DetailedNodePluginOptions {
   showOccupations?: boolean | undefined;
   /** Show titles (GEDCOM TITL) in person boxes. Defaults to false. */
   showTitles?: boolean | undefined;
+  /** Fallback label shown when a person has neither a first name nor a surname. */
+  unnamedLabel?: string | undefined;
   personContent?: ContentFunction<DetailedPersonContext> | undefined;
   familyContent?: ContentFunction<DetailedFamilyContext> | undefined;
   /**
@@ -106,6 +108,22 @@ export const DETAILED_FAMILY_BOX_THEME: TextBoxSpecificTheme = {
   imageMinHeight: 0,
 };
 
+export const DARK_DETAILED_PERSON_BOX_THEME: TextBoxSpecificTheme = {
+  ...DETAILED_PERSON_BOX_THEME,
+  boxFill: '#1e293b',
+  boxStroke: '#64748b',
+  underlayFill: '#1e293b',
+  textColor: '#f1f5f9',
+};
+
+export const DARK_DETAILED_FAMILY_BOX_THEME: TextBoxSpecificTheme = {
+  ...DETAILED_FAMILY_BOX_THEME,
+  boxFill: '#1e293b',
+  boxStroke: '#64748b',
+  underlayFill: '#1e293b',
+  textColor: '#f1f5f9',
+};
+
 function uncertainSuffix(confidence: number | null | undefined): string {
   return typeof confidence === 'number' && Math.floor(confidence) <= 1
     ? ' ?'
@@ -145,6 +163,7 @@ export function detailedPersonContent(
     hideSex?: HidePersonBadgePredicate | undefined;
     showOccupations?: boolean | undefined;
     showTitles?: boolean | undefined;
+    unnamedLabel?: string | undefined;
   },
 ): BoxContent {
   const { person, personId } = ctx;
@@ -250,11 +269,19 @@ export function detailedPersonContent(
 
   const imageUrl = person?.images?.[0]?.url;
 
+  const nameLines: Array<{ role: string; text: string }> = [];
+  if (firstName) {
+    nameLines.push({ role: 'name', text: firstName });
+  }
+  if (surnameLine) {
+    nameLines.push({ role: 'name', text: surnameLine });
+  }
+  if (nameLines.length === 0 && options?.unnamedLabel) {
+    nameLines.push({ role: 'name', text: options.unnamedLabel });
+  }
+
   return {
-    lines: [
-      { role: 'name', text: firstName },
-      { role: 'name', text: surnameLine },
-    ],
+    lines: nameLines,
     symbolLines,
     badges,
     ...(imageUrl !== undefined ? { imageUrl } : {}),
@@ -319,6 +346,7 @@ export function createDetailedNodePlugin(
     hideSex: options.hideSex,
     showOccupations: options.showOccupations,
     showTitles: options.showTitles,
+    unnamedLabel: options.unnamedLabel,
   };
   const defaultFamilyOptions = { locale: options.locale };
 

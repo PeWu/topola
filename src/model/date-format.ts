@@ -400,7 +400,7 @@ export function formatDateOrRange(
     ? formatDate(dateOrRange.dateRange.to, locale)
     : '';
   if (from && to) {
-    return normalizeWhitespace(`${from} .. ${to}`);
+    return normalizeWhitespace(`${from} \u2013 ${to}`);
   }
   if (from) {
     return applyQualifier('after', from, locale);

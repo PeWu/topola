@@ -389,16 +389,20 @@ export function createCoupleAssembler<TTheme extends CoreTheme = CoreTheme>(
         theme: TTheme;
         helpers: DrawHelpers;
         instanceId?: string | undefined;
+        measurer?: TextMeasurer | undefined;
       },
     ): void {
       const doc = group.ownerDocument;
       const wrapper = doc.createElementNS(SVG_NS, 'g');
       wrapper.setAttribute('class', personBox.namespace);
       group.appendChild(wrapper);
-      const boxCtx =
-        ctx.instanceId !== undefined
-          ? { theme: ctx.theme, instanceScopeId: ctx.instanceId }
-          : { theme: ctx.theme };
+      const boxCtx = {
+        theme: ctx.theme,
+        ...(ctx.instanceId !== undefined
+          ? { instanceScopeId: ctx.instanceId }
+          : {}),
+        ...(ctx.measurer !== undefined ? { measurer: ctx.measurer } : {}),
+      };
 
       for (const region of node.regions) {
         if (region.kind === 'person') {
@@ -468,6 +472,7 @@ export function createCoupleAssembler<TTheme extends CoreTheme = CoreTheme>(
         theme: TTheme;
         animation: AnimationHelpers;
         instanceId?: string | undefined;
+        measurer?: TextMeasurer | undefined;
       },
     ): void {
       // The groups of the boxes by region, in the order they were drawn. One
@@ -482,18 +487,21 @@ export function createCoupleAssembler<TTheme extends CoreTheme = CoreTheme>(
         boxGroups.set(key, groups);
       }
 
-      const boxDrawCtx =
-        ctx.instanceId !== undefined
-          ? { theme: ctx.theme, instanceScopeId: ctx.instanceId }
-          : { theme: ctx.theme };
-      const boxResizeCtx =
-        ctx.instanceId !== undefined
-          ? {
-              theme: ctx.theme,
-              animation: ctx.animation,
-              instanceScopeId: ctx.instanceId,
-            }
-          : { theme: ctx.theme, animation: ctx.animation };
+      const boxDrawCtx = {
+        theme: ctx.theme,
+        ...(ctx.instanceId !== undefined
+          ? { instanceScopeId: ctx.instanceId }
+          : {}),
+        ...(ctx.measurer !== undefined ? { measurer: ctx.measurer } : {}),
+      };
+      const boxResizeCtx = {
+        theme: ctx.theme,
+        animation: ctx.animation,
+        ...(ctx.instanceId !== undefined
+          ? { instanceScopeId: ctx.instanceId }
+          : {}),
+        ...(ctx.measurer !== undefined ? { measurer: ctx.measurer } : {}),
+      };
 
       const resize = <TContext>(
         box: BoxPlugin<TContext, TTheme>,

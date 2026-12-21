@@ -1,14 +1,17 @@
-import type {
-  AnimationHelpers,
-  CoreTheme,
-  FontSpec,
-  Problem,
-  StyleScheme,
-  TextMeasurer,
+import {
+  createFixedTextMeasurer,
+  truncateTextWithEllipsis,
+  type AnimationHelpers,
+  type CoreTheme,
+  type FontSpec,
+  type Problem,
+  type StyleScheme,
+  type TextMeasurer,
 } from '../core/index.js';
 import { DEFAULT_CORE_THEME, toClassToken } from '../core/internal.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
+const FALLBACK_MEASURER = createFixedTextMeasurer();
 
 // Per-SVG-root (or detached scope) clip counters so independent charts/SVGs
 // mint deterministic clip ids without sharing a module-global counter.
@@ -110,6 +113,8 @@ export interface TextBoxSpecificTheme {
   textColor: string;
   cornerRadius: number;
   minWidth: number;
+  /** Optional maximum box width in pixels; lines exceeding available width are truncated with `…`. */
+  maxWidth?: number | undefined;
   minHeight: number;
   padding: { top: number; right: number; bottom: number; left: number };
   symbolColumnWidth: number;
@@ -162,6 +167,7 @@ export interface BoxMeasureContext<TTheme extends CoreTheme = TextBoxTheme> {
 export interface BoxDrawContext<TTheme extends CoreTheme = TextBoxTheme> {
   theme: TTheme;
   instanceScopeId?: string | undefined;
+  measurer?: TextMeasurer | undefined;
 }
 
 /** What `BoxPlugin.resizeBox` works with. */
@@ -169,6 +175,7 @@ export interface BoxResizeContext<TTheme extends CoreTheme = TextBoxTheme> {
   theme: TTheme;
   animation: AnimationHelpers;
   instanceScopeId?: string | undefined;
+  measurer?: TextMeasurer | undefined;
 }
 
 /**
@@ -552,6 +559,12 @@ export function createTextBox<
         merged[key] = defaultTheme[key];
       }
     }
+    if (
+      merged.maxWidth !== undefined &&
+      (!Number.isFinite(merged.maxWidth) || merged.maxWidth <= 0)
+    ) {
+      merged.maxWidth = defaultTheme.maxWidth;
+    }
     const roleFonts: Record<string, FontSpec> = Object.create(null);
     const roleClasses: Record<string, string> = Object.create(null);
     for (const key in roles) {
@@ -575,6 +588,7 @@ export function createTextBox<
     width: number,
     height: number,
     rawTheme: TTheme,
+    measurer?: TextMeasurer,
   ): { parts: BoxPart[]; hasImage: boolean } => {
     if (width <= 0 || height <= 0) return { parts: [], hasImage: false };
     const t = mergeBoxTheme(rawTheme);
@@ -585,6 +599,10 @@ export function createTextBox<
     const safeImage = resolveImageUrl(box.imageUrl);
     const hasImage = Boolean(safeImage && t.imageWidth > 0);
     const textAreaWidth = hasImage ? Math.max(0, width - t.imageWidth) : width;
+    const shouldTruncate = t.maxWidth !== undefined;
+    const activeMeasurer = measurer ?? FALLBACK_MEASURER;
+    const hPad = t.padding.left + t.padding.right;
+    const symPad = t.padding.left + t.symbolColumnWidth + t.padding.right;
     const corners =
       t.cornerRadius > 0
         ? { rx: t.cornerRadius, ry: t.cornerRadius }
@@ -605,6 +623,7 @@ export function createTextBox<
     // 3. Text lines
     let cursorY = t.padding.top;
     if (lines) {
+      const availLineW = Math.max(0, textAreaWidth - hPad);
       for (let i = 0; i < lines.length; i++) {
         const line = lines[i]!;
         const spec = Object.hasOwn(t.roles, line.role)
@@ -613,6 +632,17 @@ export function createTextBox<
         const baselineY = cursorY + Math.round(spec.lineHeight * 0.78);
         cursorY += spec.lineHeight;
         if (!line.text) continue;
+
+        const font = t.roleFonts[line.role] ?? t.fallbackFont;
+        const displayText = shouldTruncate
+          ? truncateTextWithEllipsis(
+              line.text,
+              availLineW,
+              font,
+              activeMeasurer,
+            )
+          : line.text;
+        if (!displayText) continue;
 
         const align = spec.align ?? 'start';
         const roleCls =
@@ -633,7 +663,7 @@ export function createTextBox<
           tag: 'text',
           fixed,
           sized: { transform: `translate(${tx}, ${baselineY})` },
-          text: line.text,
+          text: displayText,
         });
       }
     }
@@ -642,6 +672,7 @@ export function createTextBox<
     if (symbolLines) {
       const symX = t.padding.left + Math.round(t.symbolColumnWidth * 0.36);
       const txtX = t.padding.left + t.symbolColumnWidth - 3;
+      const availSymW = Math.max(0, textAreaWidth - symPad);
       for (let i = 0; i < symbolLines.length; i++) {
         const sLine = symbolLines[i]!;
         const spec = Object.hasOwn(t.roles, sLine.role)
@@ -665,14 +696,25 @@ export function createTextBox<
         }
 
         if (sLine.text) {
-          parts.push({
-            tag: 'text',
-            fixed: {
-              class: roleCls,
-              transform: `translate(${txtX}, ${baselineY})`,
-            },
-            text: sLine.text,
-          });
+          const font = t.roleFonts[sLine.role] ?? t.fallbackFont;
+          const displayText = shouldTruncate
+            ? truncateTextWithEllipsis(
+                sLine.text,
+                availSymW,
+                font,
+                activeMeasurer,
+              )
+            : sLine.text;
+          if (displayText) {
+            parts.push({
+              tag: 'text',
+              fixed: {
+                class: roleCls,
+                transform: `translate(${txtX}, ${baselineY})`,
+              },
+              text: displayText,
+            });
+          }
         }
       }
     }
@@ -682,6 +724,24 @@ export function createTextBox<
       const badgeY = height - Math.max(4, t.padding.bottom - 1);
       const rx = textAreaWidth - Math.max(5, t.padding.right);
       const lx = Math.max(8, t.padding.left + 4);
+      let rightBadgeW = 0;
+      if (shouldTruncate) {
+        for (let i = 0; i < badges.length; i++) {
+          const b = badges[i]!;
+          if (b.position === 'right' && b.text.length > 0) {
+            const font = t.roleFonts[b.role] ?? t.fallbackFont;
+            rightBadgeW += activeMeasurer.measureWidth(b.text, font);
+          }
+        }
+      }
+      const badgeOuterPad = lx + Math.max(5, t.padding.right);
+      const availLeftBadgeW = Math.max(
+        0,
+        textAreaWidth -
+          badgeOuterPad -
+          rightBadgeW -
+          (rightBadgeW > 0 ? t.badgeGap : 0),
+      );
       for (let i = 0; i < badges.length; i++) {
         const badge = badges[i]!;
         if (badge.text.length === 0) continue;
@@ -695,12 +755,23 @@ export function createTextBox<
             text: badge.text,
           });
         } else {
-          parts.push({
-            tag: 'text',
-            fixed: { class: cls },
-            sized: { transform: `translate(${lx}, ${badgeY})` },
-            text: badge.text,
-          });
+          const font = t.roleFonts[badge.role] ?? t.fallbackFont;
+          const displayText = shouldTruncate
+            ? truncateTextWithEllipsis(
+                badge.text,
+                availLeftBadgeW,
+                font,
+                activeMeasurer,
+              )
+            : badge.text;
+          if (displayText) {
+            parts.push({
+              tag: 'text',
+              fixed: { class: cls },
+              sized: { transform: `translate(${lx}, ${badgeY})` },
+              text: displayText,
+            });
+          }
         }
       }
     }
@@ -741,7 +812,13 @@ export function createTextBox<
     height: number,
     ctx: BoxDrawContext<TTheme>,
   ): void => {
-    const { parts, hasImage } = boxParts(item, width, height, ctx.theme);
+    const { parts, hasImage } = boxParts(
+      item,
+      width,
+      height,
+      ctx.theme,
+      ctx.measurer,
+    );
     drawBoxParts(group, parts);
 
     // The portrait is clipped by a <clipPath> with an id of its own.
@@ -956,13 +1033,21 @@ export function createTextBox<
         }
       }
 
-      const textColWidth = Math.max(t.minWidth, maxTextWidth);
+      const hasImage = Boolean(safeImage && t.imageWidth > 0);
+      let textColWidth = Math.max(t.minWidth, maxTextWidth);
+      if (t.maxWidth !== undefined) {
+        const maxBoxWidth = Math.max(t.minWidth, t.maxWidth);
+        const maxTextColWidth = hasImage
+          ? Math.max(0, maxBoxWidth - t.imageWidth)
+          : maxBoxWidth;
+        textColWidth = Math.min(textColWidth, maxTextColWidth);
+      }
       const textColHeight = Math.max(
         t.minHeight,
         t.padding.top + totalLinesHeight + t.padding.bottom,
       );
 
-      if (safeImage && t.imageWidth > 0) {
+      if (hasImage) {
         return {
           width: textColWidth + t.imageWidth,
           height: Math.max(textColHeight, t.imageMinHeight),
@@ -981,21 +1066,19 @@ export function createTextBox<
       height: number,
       ctx: BoxResizeContext<TTheme>,
     ): void {
-      const { parts } = boxParts(item, width, height, ctx.theme);
+      const { parts } = boxParts(item, width, height, ctx.theme, ctx.measurer);
       if (!resizeBoxParts(group, parts, ctx.animation)) {
         // Not what this box has drawn (e.g. drawn at no size): start over.
         while (group.firstChild) {
           group.removeChild(group.firstChild);
         }
-        drawBox(
-          group,
-          item,
-          width,
-          height,
-          ctx.instanceScopeId !== undefined
-            ? { theme: ctx.theme, instanceScopeId: ctx.instanceScopeId }
-            : { theme: ctx.theme },
-        );
+        drawBox(group, item, width, height, {
+          theme: ctx.theme,
+          ...(ctx.instanceScopeId !== undefined
+            ? { instanceScopeId: ctx.instanceScopeId }
+            : {}),
+          ...(ctx.measurer !== undefined ? { measurer: ctx.measurer } : {}),
+        });
       }
     },
   };

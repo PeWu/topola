@@ -22,6 +22,7 @@ import {
   clickFromKeyboard,
   interruptExpanders,
   isActivationKey,
+  isKeyboardClick,
   renderExpanders,
 } from './expander-renderer.js';
 import {
@@ -46,6 +47,7 @@ import type {
   ChartConfig,
   ChartUpdateOptions,
   ChartUpdateResult,
+  ClickTrigger,
   CoreTheme,
   CreateChartOptions,
   DrawHelpers,
@@ -106,6 +108,16 @@ interface RetainedNodeState {
 }
 
 const noop = (): void => {};
+
+function prefersReducedMotion(doc: Document): boolean {
+  try {
+    return Boolean(
+      doc.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
+    );
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Creates a chart in an `<svg>` or `<g>` element, given as the element or as a
@@ -205,6 +217,11 @@ export function createChart<TTheme extends CoreTheme = CoreTheme>(
             : currentConfig.onFamilyClick;
         if (!onClick) return;
         event.stopPropagation();
+        const trigger: ClickTrigger = isKeyboardClick(event)
+          ? 'keyboard'
+          : event.detail >= 2
+            ? 'dblclick'
+            : 'click';
         onClick({
           id: info.entityId,
           nodeId: info.nodeId,
@@ -216,6 +233,7 @@ export function createChart<TTheme extends CoreTheme = CoreTheme>(
             metaKey: event.metaKey,
           },
           event,
+          trigger,
         });
         return;
       }
@@ -391,6 +409,10 @@ export function createChart<TTheme extends CoreTheme = CoreTheme>(
       refreshKeyboardAccess(item, state.node);
       const baseClass =
         item.kind === 'person' ? 'person-region' : 'family-region';
+      const isRootPerson =
+        item.kind === 'person' &&
+        state.node.isRoot &&
+        item.entityId === viewState.startIndi;
 
       const newTokens: string[] = [];
       for (const scheme of schemes) {
@@ -414,8 +436,9 @@ export function createChart<TTheme extends CoreTheme = CoreTheme>(
         }
       }
       const tokens = newTokens.join(' ');
+      const tokenKey = isRootPerson ? `${tokens}\0root` : tokens;
       if (
-        item.tokens === tokens &&
+        item.tokens === tokenKey &&
         item.element.getAttribute('class') === item.classes
       ) {
         // The same tokens as last time, and the classes are as written then.
@@ -430,16 +453,27 @@ export function createChart<TTheme extends CoreTheme = CoreTheme>(
 
       const existingClasses = (item.element.getAttribute('class') ?? '')
         .split(/\s+/)
-        .filter((c) => c.length > 0 && !prevTokenSet.has(c) && c !== baseClass);
+        .filter(
+          (c) =>
+            c.length > 0 &&
+            !prevTokenSet.has(c) &&
+            c !== baseClass &&
+            c !== 'is-root',
+        );
 
       if (item.element.getAttribute('data-topola-tokens') !== tokens) {
         item.element.setAttribute('data-topola-tokens', tokens);
       }
-      const classes = [baseClass, ...existingClasses, ...newTokens].join(' ');
+      const classes = [
+        baseClass,
+        ...(isRootPerson ? ['is-root'] : []),
+        ...existingClasses,
+        ...newTokens,
+      ].join(' ');
       if (item.element.getAttribute('class') !== classes) {
         item.element.setAttribute('class', classes);
       }
-      item.tokens = tokens;
+      item.tokens = tokenKey;
       item.classes = classes;
     }
   };
@@ -688,6 +722,7 @@ export function createChart<TTheme extends CoreTheme = CoreTheme>(
     const activeLayers = getActiveLayers();
     const shouldAnimate =
       !forceStatic &&
+      !prefersReducedMotion(doc) &&
       (options?.animate ?? Boolean(currentConfig.animate)) &&
       prevLayout !== null;
 
@@ -825,9 +860,10 @@ export function createChart<TTheme extends CoreTheme = CoreTheme>(
       const isEnter = !state;
       const targetTransform = `translate(${node.x}, ${node.y})`;
 
+      const nodeClass = node.isRoot ? 'node is-root' : 'node';
       if (!state) {
         const g = doc.createElementNS(SVG_NS, 'g');
-        g.setAttribute('class', 'node');
+        g.setAttribute('class', nodeClass);
         g.setAttribute('data-node-id', node.id);
         g.setAttribute('transform', targetTransform);
         if (!enterFrag) enterFrag = doc.createDocumentFragment();
@@ -848,6 +884,9 @@ export function createChart<TTheme extends CoreTheme = CoreTheme>(
         retainedNodes.set(node.id, state);
         nodeStateByGroup.set(g, state);
       } else {
+        if (state.group.getAttribute('class') !== nodeClass) {
+          state.group.setAttribute('class', nodeClass);
+        }
         state.node = node;
         state.generation = node.generation;
       }
@@ -881,6 +920,7 @@ export function createChart<TTheme extends CoreTheme = CoreTheme>(
           theme,
           animation,
           instanceId,
+          measurer,
         });
       };
       // Whether the node changes its geometry in step with the rest of the
@@ -944,7 +984,7 @@ export function createChart<TTheme extends CoreTheme = CoreTheme>(
         currentConfig.nodePlugin.drawNode(
           state.group,
           resizesSmoothly ? { ...node, ...start } : node,
-          { direction: layout.direction, theme, helpers, instanceId },
+          { direction: layout.direction, theme, helpers, instanceId, measurer },
         );
         state.contentSignature = contentSig;
 
@@ -1271,6 +1311,7 @@ export function createChart<TTheme extends CoreTheme = CoreTheme>(
     ) {
       configVersion++;
     }
+    const prevSchemes = currentConfig.schemes ?? [];
     currentConfig = { ...currentConfig, ...patch };
     refreshStylesheet();
 
@@ -1285,29 +1326,45 @@ export function createChart<TTheme extends CoreTheme = CoreTheme>(
       k === 'personLabel' ||
       k === 'familyLabel';
 
+    const nextSchemes = currentConfig.schemes ?? [];
+    const usesBuiltinDefaultLinks =
+      layerGroups.links.size === 0 &&
+      (directLinkLayer === null || isBuiltinDefaultLinkLayer(directLinkLayer));
+    const prevLinkSchemes = prevSchemes.filter(
+      (s) => s.classifyLink !== undefined,
+    );
+    const nextLinkSchemes = nextSchemes.filter(
+      (s) => s.classifyLink !== undefined,
+    );
+    const linkSchemesChanged =
+      prevLinkSchemes.length !== nextLinkSchemes.length ||
+      prevLinkSchemes.some((s, i) => s !== nextLinkSchemes[i]);
+
     // Lightweight fast path for `schemes`-only patches (plus non-drawing keys):
     // stylesheet is already refreshed; re-apply scheme classes on retained
-    // nodes and default links without recomputing layout or interrupting transitions.
+    // nodes (and default links when active) without recomputing layout or
+    // interrupting transitions. Custom link layers (e.g. Fancy Tree branches)
+    // also use this fast path whenever link-classifying schemes did not change.
     const isSchemesOnlyFastPath =
       viewState === undefined &&
       lastViewState !== null &&
       prevLayout !== null &&
       'schemes' in patch &&
       patchKeys.every((k) => k === 'schemes' || isNonDrawingKey(k)) &&
-      layerGroups.links.size === 0 &&
-      (directLinkLayer === null || isBuiltinDefaultLinkLayer(directLinkLayer));
+      (usesBuiltinDefaultLinks || !linkSchemesChanged);
 
     if (isSchemesOnlyFastPath) {
-      const schemes = currentConfig.schemes ?? [];
       for (const [nodeId, state] of retainedNodes.entries()) {
-        refreshMarkedElements(nodeId, state, schemes, lastViewState!);
+        refreshMarkedElements(nodeId, state, nextSchemes, lastViewState!);
       }
-      refreshDefaultLinkClasses(
-        linksG,
-        prevLayout!.links,
-        schemes,
-        lastViewState!,
-      );
+      if (usesBuiltinDefaultLinks) {
+        refreshDefaultLinkClasses(
+          linksG,
+          prevLayout!.links,
+          nextSchemes,
+          lastViewState!,
+        );
+      }
       return { layout: prevLayout!, finished: Promise.resolve() };
     }
 

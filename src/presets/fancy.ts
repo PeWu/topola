@@ -1,19 +1,21 @@
-import type {
-  BoundingBox,
-  ChartConfig,
-  ClickInfo,
-  CoreTheme,
-  ExpanderClickInfo,
-  Layer,
-  LayerRenderContext,
-  LayoutNode,
-  NodePlugin,
-  StyleScheme,
-  TextMeasurer,
+import {
+  DARK_CORE_THEME,
+  type BoundingBox,
+  type ChartConfig,
+  type ClickInfo,
+  type CoreTheme,
+  type ExpanderClickInfo,
+  type Layer,
+  type LayerRenderContext,
+  type LayoutNode,
+  type NodePlugin,
+  type StyleScheme,
+  type TextMeasurer,
 } from '../core/index.js';
 import type { ModelDataInput, ModelGraph } from '../model/index.js';
 import { toModelGraph } from '../model/internal.js';
 import {
+  DARK_CIRCLE_THEME,
   DEFAULT_CIRCLE_THEME,
   createCircleNodePlugin,
   type CircleTheme,
@@ -47,6 +49,22 @@ export const DEFAULT_FANCY_THEME: Partial<FancyTheme> = {
   ...DEFAULT_CIRCLE_THEME,
   ...FANCY_LAYOUT_THEME,
   ...FANCY_COLORS,
+};
+
+const DARK_FANCY_COLORS: FancySpecificTheme = {
+  skyColor: '#0f172a',
+  grassColor: '#132a1e',
+  leafSolidColor: '#16422a',
+  leafGlowColor: '#22663c',
+  woodColor: '#5c3a24',
+};
+
+/** Dark-mode theme preset for the Fancy tree (nocturnal sky, canopy, bark, and slate circles). */
+export const DARK_FANCY_THEME: Partial<FancyTheme> = {
+  ...DARK_CORE_THEME,
+  ...DARK_CIRCLE_THEME,
+  ...FANCY_LAYOUT_THEME,
+  ...DARK_FANCY_COLORS,
 };
 
 function computeLeafRadius(node: LayoutNode, minGeneration: number): number {
@@ -377,6 +395,8 @@ export interface CreateFancyConfigOptions<
 > {
   model: ModelDataInput | ModelGraph;
   nodePlugin?: NodePlugin<TTheme> | undefined;
+  /** Fallback label shown when a person has neither a first name nor a surname (used by default circle plugin). */
+  unnamedLabel?: string | undefined;
   schemes?: readonly StyleScheme[] | undefined;
   theme?: Partial<FancyTheme & TTheme> | undefined;
   /**
@@ -424,7 +444,10 @@ export function createFancyConfig<TTheme extends CoreTheme = FancyTheme>(
 
   const nodePlugin: NodePlugin<FancyTheme & TTheme> =
     (options.nodePlugin as NodePlugin<FancyTheme & TTheme> | undefined) ??
-    createCircleNodePlugin<FancyTheme & TTheme>({ model: graph });
+    createCircleNodePlugin<FancyTheme & TTheme>({
+      model: graph,
+      unnamedLabel: options.unnamedLabel,
+    });
 
   return {
     graph,

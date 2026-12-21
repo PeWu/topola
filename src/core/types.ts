@@ -235,6 +235,8 @@ export interface NodePlugin<TTheme extends CoreTheme = CoreTheme> {
       helpers: DrawHelpers;
       /** The chart's scope id, e.g. to mint unique `<clipPath>` ids while detached. */
       instanceId?: string | undefined;
+      /** Text measurer of the chart, e.g. for fitting or truncating labels. */
+      measurer?: TextMeasurer | undefined;
     },
   ): void;
   /**
@@ -265,6 +267,7 @@ export interface NodePlugin<TTheme extends CoreTheme = CoreTheme> {
       theme: TTheme;
       animation: AnimationHelpers;
       instanceId?: string | undefined;
+      measurer?: TextMeasurer | undefined;
     },
   ): void;
 }
@@ -450,6 +453,8 @@ export interface CoreTheme {
   expanderStrokeWidth?: number | undefined;
 }
 
+export type ClickTrigger = 'click' | 'dblclick' | 'keyboard';
+
 export interface ClickInfo {
   id: string;
   nodeId: string;
@@ -461,6 +466,8 @@ export interface ClickInfo {
     metaKey: boolean;
   };
   event: MouseEvent;
+  /** How the activation occurred: single click, double click, or keyboard Enter/Space. */
+  trigger?: ClickTrigger | undefined;
 }
 
 /** What `ChartConfig.onExpanderClick` receives. */

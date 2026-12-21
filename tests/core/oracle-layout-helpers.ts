@@ -1,16 +1,40 @@
 import type { LayoutNode, NodePlugin } from '../../src/core/index.js';
 import type { ModelGraph } from '../../src/model/index.js';
-import { createSimpleNodePlugin } from '../../src/presets/index.js';
-import { SIMPLE_BOX_THEME, simpleContent } from '../../src/presets/simple.js';
+import { SIMPLE_BOX_THEME } from '../../src/presets/simple.js';
 import {
   createCoupleAssembler,
   createTextBox,
+  type BoxContent,
   type FamilyBoxContext,
   type PersonBoxContext,
   type TextBoxSpecificTheme,
   type TextBoxTheme,
+  type TextLine,
 } from '../../src/toolkit/index.js';
 import type { OracleSizingMode } from '../oracle/family-generator.js';
+
+/** Matches Topola v3's simple box text so oracle snapshots stay comparable. */
+function oracleSimpleContent(
+  graph: ModelGraph,
+  ctx: PersonBoxContext,
+): BoxContent {
+  const person = graph.getPerson(ctx.personId);
+  const name = [person?.firstName, person?.lastName]
+    .filter(Boolean)
+    .join(' ')
+    .trim();
+  const birthYear = person?.birth?.date?.year;
+  const deathYear = person?.death?.date?.year;
+  const hasBirth = typeof birthYear === 'number' && Number.isFinite(birthYear);
+  const hasDeath = typeof deathYear === 'number' && Number.isFinite(deathYear);
+  const years =
+    hasBirth || hasDeath
+      ? `${hasBirth ? birthYear : ''} \u2013 ${hasDeath ? deathYear : ''}`
+      : '';
+  const lines: TextLine[] = [{ role: 'name', text: name }];
+  if (years) lines.push({ role: 'details', text: years });
+  return { lines };
+}
 
 const ORACLE_MARRIAGE_BOX_THEME: TextBoxSpecificTheme = {
   boxFill: '#ffffff',
@@ -34,15 +58,14 @@ export function createOracleNodePlugin(
   graph: ModelGraph,
   mode: OracleSizingMode,
 ): NodePlugin<TextBoxTheme> {
-  if (mode === 'simple') {
-    return createSimpleNodePlugin({ model: graph });
-  }
   const personBox = createTextBox<PersonBoxContext, TextBoxTheme>({
     namespace: 'simple',
     defaultTheme: SIMPLE_BOX_THEME,
-    content: (ctx) =>
-      simpleContent({ ...ctx, person: graph.getPerson(ctx.personId) }),
+    content: (ctx) => oracleSimpleContent(graph, ctx),
   });
+  if (mode === 'simple') {
+    return createCoupleAssembler<TextBoxTheme>({ personBox });
+  }
   const familyBox = createTextBox<FamilyBoxContext, TextBoxTheme>({
     namespace: 'simple-fam',
     defaultTheme: ORACLE_MARRIAGE_BOX_THEME,

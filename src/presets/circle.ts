@@ -1,8 +1,11 @@
 import {
+  createFixedTextMeasurer,
   isHorizontalDirection,
+  truncateTextWithEllipsis,
   type CoreTheme,
   type Direction,
   type DrawHelpers,
+  type FontSpec,
   type LayoutNode,
   type MeasuredNode,
   type NodePlugin,
@@ -22,6 +25,7 @@ import { toModelGraph } from '../model/internal.js';
 import { paletteCss, type ColorTarget } from '../toolkit/index.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
+const FALLBACK_MEASURER = createFixedTextMeasurer();
 
 export interface CircleSpecificTheme {
   colorTarget?: ColorTarget | undefined;
@@ -46,6 +50,8 @@ export interface CircleNodePluginOptions {
   label?:
     | ((person: PersonRecord | undefined, personId: string) => string)
     | undefined;
+  /** Fallback label shown when a person has neither a first name nor a surname. */
+  unnamedLabel?: string | undefined;
   namespace?: string | undefined;
 }
 
@@ -61,12 +67,27 @@ export const DEFAULT_CIRCLE_THEME: CircleSpecificTheme = {
   underlayFill: '#ffffff',
 };
 
-/** The text of a person in a circle: the first word of the first name. */
+export const DARK_CIRCLE_THEME: CircleSpecificTheme = {
+  ...DEFAULT_CIRCLE_THEME,
+  circleFill: '#1e293b',
+  circleStroke: '#2e6f40',
+  circleTextColor: '#f1f5f9',
+  underlayFill: '#1e293b',
+};
+
+/**
+ * The text of a person in a circle: the first word of the first name,
+ * falling back to the surname or `unnamedLabel` if the first name is empty.
+ */
 export function defaultCircleLabel(
   person: ModelDataInput['indis'][number] | undefined,
+  unnamedLabel?: string,
 ): string {
   const first = person?.firstName?.trim() ?? '';
-  return first ? (first.split(/\s+/)[0] ?? '') : '';
+  if (first) return first.split(/\s+/)[0] ?? '';
+  const last = person?.lastName?.trim() ?? '';
+  if (last) return last;
+  return unnamedLabel ?? '';
 }
 
 function mergeCircleTheme(raw: Partial<CircleTheme> | undefined): CircleTheme {
@@ -107,7 +128,10 @@ export function createCircleNodePlugin<TTheme extends CoreTheme = CircleTheme>(
   options: CircleNodePluginOptions,
 ): NodePlugin<TTheme> {
   const graph = toModelGraph(options.model);
-  const labelFn = options.label ?? defaultCircleLabel;
+  const labelFn =
+    options.label ??
+    ((person: PersonRecord | undefined) =>
+      defaultCircleLabel(person, options.unnamedLabel));
   const namespace = options.namespace ?? 'circle';
 
   return {
@@ -127,6 +151,7 @@ export function createCircleNodePlugin<TTheme extends CoreTheme = CircleTheme>(
         `${scopeSelector} ${ns} .underlay { fill: ${underlayFill}; stroke: none; }`,
         `${scopeSelector} ${ns} .background { fill: ${t.circleFill}; stroke: none; }`,
         `${scopeSelector} ${ns} .frame { fill: none; stroke: ${t.circleStroke}; stroke-width: ${t.circleStrokeWidth}px; pointer-events: none; }`,
+        `${scopeSelector} ${ns} .selection-ring { fill: none; stroke: none; pointer-events: none; }`,
       ];
 
       rules.push(
@@ -262,7 +287,12 @@ export function createCircleNodePlugin<TTheme extends CoreTheme = CircleTheme>(
     drawNode(
       group: SVGGElement,
       node: LayoutNode,
-      ctx: { direction: Direction; theme: TTheme; helpers: DrawHelpers },
+      ctx: {
+        direction: Direction;
+        theme: TTheme;
+        helpers: DrawHelpers;
+        measurer?: TextMeasurer | undefined;
+      },
     ): void {
       const doc = group.ownerDocument;
       const t = mergeCircleTheme(ctx.theme);
@@ -271,7 +301,16 @@ export function createCircleNodePlugin<TTheme extends CoreTheme = CircleTheme>(
       const personCount = (hasIndi ? 1 : 0) + (hasSpouse ? 1 : 0);
       const diameter = personCount >= 2 ? t.coupleDiameter : t.singleDiameter;
       const radius = diameter / 2;
+      const innerRingRadius = Math.max(
+        1,
+        radius - t.circleStrokeWidth / 2 - 1.5,
+      );
       const maxLabelWidth = Math.max(20, diameter - 16);
+      const measurer = ctx.measurer ?? FALLBACK_MEASURER;
+      const labelFont: FontSpec = {
+        fontFamily: t.fontFamily,
+        fontSize: t.circleFontSize,
+      };
 
       const wrapper = doc.createElementNS(SVG_NS, 'g');
       wrapper.setAttribute('class', namespace);
@@ -290,32 +329,40 @@ export function createCircleNodePlugin<TTheme extends CoreTheme = CircleTheme>(
         personId: string,
         yOffset: number,
       ) => {
-        const text = labelFn(graph.getPerson(personId), personId);
+        const rawText = labelFn(graph.getPerson(personId), personId);
+        if (!rawText) return;
+        const text = truncateTextWithEllipsis(
+          rawText,
+          maxLabelWidth,
+          labelFont,
+          measurer,
+        );
         if (!text) return;
         const textEl = doc.createElementNS(SVG_NS, 'text');
         textEl.setAttribute('class', 'name');
         textEl.setAttribute('text-anchor', 'middle');
         textEl.setAttribute('transform', `translate(0, ${yOffset})`);
-        const approxW = text.length * t.circleFontSize * 0.62;
-        if (approxW > maxLabelWidth) {
-          textEl.setAttribute('textLength', String(maxLabelWidth));
-          textEl.setAttribute('lengthAdjust', 'spacingAndGlyphs');
-        }
         textEl.textContent = text;
         parent.appendChild(textEl);
+      };
+
+      const ringElement = (
+        cls: string,
+        tag: 'circle' | 'path',
+        attributes: Record<string, string | number>,
+      ): SVGElement => {
+        const el = doc.createElementNS(SVG_NS, tag);
+        el.setAttribute('class', cls);
+        for (const [name, value] of Object.entries(attributes)) {
+          el.setAttribute(name, String(value));
+        }
+        return el;
       };
 
       const frameElement = (
         tag: 'circle' | 'path',
         attributes: Record<string, string | number>,
-      ): SVGElement => {
-        const frame = doc.createElementNS(SVG_NS, tag);
-        frame.setAttribute('class', 'frame');
-        for (const [name, value] of Object.entries(attributes)) {
-          frame.setAttribute(name, String(value));
-        }
-        return frame;
-      };
+      ): SVGElement => ringElement('frame', tag, attributes);
 
       if (personCount >= 2 && node.indiId && node.spouseId) {
         // Top semicircle for indi
@@ -328,6 +375,11 @@ export function createCircleNodePlugin<TTheme extends CoreTheme = CircleTheme>(
         );
         topG.appendChild(topPath);
         appendFittedLabel(topG, node.indiId, -4);
+        topG.appendChild(
+          ringElement('selection-ring', 'path', {
+            d: `M ${-innerRingRadius} 0 A ${innerRingRadius} ${innerRingRadius} 0 0 1 ${innerRingRadius} 0`,
+          }),
+        );
         wrapper.appendChild(topG);
         ctx.helpers.markPerson(topG, node.indiId);
 
@@ -341,6 +393,11 @@ export function createCircleNodePlugin<TTheme extends CoreTheme = CircleTheme>(
         );
         botG.appendChild(botPath);
         appendFittedLabel(botG, node.spouseId, 14);
+        botG.appendChild(
+          ringElement('selection-ring', 'path', {
+            d: `M ${-innerRingRadius} 0 A ${innerRingRadius} ${innerRingRadius} 0 0 0 ${innerRingRadius} 0`,
+          }),
+        );
         wrapper.appendChild(botG);
         ctx.helpers.markPerson(botG, node.spouseId);
 
@@ -378,6 +435,13 @@ export function createCircleNodePlugin<TTheme extends CoreTheme = CircleTheme>(
           appendFittedLabel(pGroup, singleId, 4);
           ctx.helpers.markPerson(pGroup, singleId);
         }
+        pGroup.appendChild(
+          ringElement('selection-ring', 'circle', {
+            cx: 0,
+            cy: 0,
+            r: innerRingRadius,
+          }),
+        );
         // The border is part of the person, on top of everything else.
         pGroup.appendChild(frameElement('circle', { cx: 0, cy: 0, r: radius }));
         wrapper.appendChild(pGroup);

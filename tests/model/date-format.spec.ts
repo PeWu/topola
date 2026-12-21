@@ -422,7 +422,7 @@ describe('Date formatter (topola/model)', () => {
           },
           'cs',
         ),
-      ).toBe('3. 5. 2018 .. 9. 6. 2019');
+      ).toBe('3. 5. 2018 \u2013 9. 6. 2019');
     });
 
     it('formats open-ended dateRange across es, nl, uk, hu, pt, and fi', () => {

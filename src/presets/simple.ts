@@ -23,6 +23,8 @@ export interface SimplePersonContext extends PersonBoxContext {
 export interface SimpleNodePluginOptions {
   model: ModelDataInput | ModelGraph;
   content?: ContentFunction<SimplePersonContext> | undefined;
+  /** Fallback label shown when a person has neither a first name nor a surname. */
+  unnamedLabel?: string | undefined;
   namespace?: string | undefined;
 }
 
@@ -56,6 +58,14 @@ export const SIMPLE_BOX_THEME: TextBoxSpecificTheme = {
   },
 };
 
+export const DARK_SIMPLE_BOX_THEME: TextBoxSpecificTheme = {
+  ...SIMPLE_BOX_THEME,
+  boxFill: '#1e293b',
+  boxStroke: '#64748b',
+  underlayFill: '#1e293b',
+  textColor: '#f1f5f9',
+};
+
 /**
  * The content of a box of the Simple look: the first and last name and, if a
  * year of birth or death is known, a line with the years (`1900 – 1980`).
@@ -64,23 +74,32 @@ export function simpleContent(
   ctx: Omit<SimplePersonContext, 'person'> & {
     person: ModelDataInput['indis'][number] | undefined;
   },
+  options?: { unnamedLabel?: string | undefined },
 ): BoxContent {
   const { person } = ctx;
-  const name = [person?.firstName, person?.lastName]
+  const rawName = [person?.firstName, person?.lastName]
     .filter(Boolean)
     .join(' ')
     .trim();
+  const name = rawName || options?.unnamedLabel || '';
 
   const birthYear = person?.birth?.date?.year;
   const deathYear = person?.death?.date?.year;
   const hasBirth = typeof birthYear === 'number' && Number.isFinite(birthYear);
   const hasDeath = typeof deathYear === 'number' && Number.isFinite(deathYear);
   const years =
-    hasBirth || hasDeath
-      ? `${hasBirth ? birthYear : ''} \u2013 ${hasDeath ? deathYear : ''}`
-      : '';
+    hasBirth && hasDeath
+      ? `${birthYear} \u2013 ${deathYear}`
+      : hasBirth
+        ? `${birthYear}\u2013`
+        : hasDeath
+          ? `\u2013${deathYear}`
+          : '';
 
-  const lines: TextLine[] = [{ role: 'name', text: name }];
+  const lines: TextLine[] = [];
+  if (name) {
+    lines.push({ role: 'name', text: name });
+  }
   if (years) {
     lines.push({ role: 'details', text: years });
   }
@@ -99,7 +118,9 @@ export function createSimpleNodePlugin(
   options: SimpleNodePluginOptions,
 ): NodePlugin<TextBoxTheme> {
   const graph = toModelGraph(options.model);
-  const userContent = options.content ?? simpleContent;
+  const defaultOptions = { unnamedLabel: options.unnamedLabel };
+  const userContent =
+    options.content ?? ((ctx) => simpleContent(ctx, defaultOptions));
   const namespace = options.namespace ?? 'simple';
 
   const personBox = createTextBox<PersonBoxContext, TextBoxTheme>({

@@ -18,7 +18,16 @@ import type {
 } from './types.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
-const EXPANDER_SIZE = 12;
+export const EXPANDER_SIZE = 12;
+const EXPANDER_HIT_SIZE = 24;
+const EXPANDER_HIT_OFFSET = -(EXPANDER_HIT_SIZE - EXPANDER_SIZE) / 2;
+
+const keyboardClickEvents = new WeakSet<Event>();
+
+/** Returns whether `event` was synthesized by `clickFromKeyboard`. */
+export function isKeyboardClick(event: Event): boolean {
+  return keyboardClickEvents.has(event);
+}
 
 type ExpanderClickHandler = (info: ExpanderClickInfo) => void;
 
@@ -145,16 +154,16 @@ export function clickFromKeyboard(
   event: KeyboardEvent,
 ): void {
   const Click = element.ownerDocument.defaultView?.MouseEvent ?? MouseEvent;
-  element.dispatchEvent(
-    new Click('click', {
-      bubbles: true,
-      cancelable: true,
-      shiftKey: event.shiftKey,
-      ctrlKey: event.ctrlKey,
-      altKey: event.altKey,
-      metaKey: event.metaKey,
-    }),
-  );
+  const clickEvent = new Click('click', {
+    bubbles: true,
+    cancelable: true,
+    shiftKey: event.shiftKey,
+    ctrlKey: event.ctrlKey,
+    altKey: event.altKey,
+    metaKey: event.metaKey,
+  });
+  keyboardClickEvents.add(clickEvent);
+  element.dispatchEvent(clickEvent);
 }
 
 export interface ExpanderDescriptor {
@@ -300,6 +309,16 @@ export function renderExpanders(options: {
       g.setAttribute('data-slot', d.slot);
       g.setAttribute('transform', targetTransform);
       g.setAttribute('data-state', d.state);
+
+      const hitRect = doc.createElementNS(SVG_NS, 'rect');
+      hitRect.setAttribute('class', 'expander-hit');
+      hitRect.setAttribute('x', String(EXPANDER_HIT_OFFSET));
+      hitRect.setAttribute('y', String(EXPANDER_HIT_OFFSET));
+      hitRect.setAttribute('width', String(EXPANDER_HIT_SIZE));
+      hitRect.setAttribute('height', String(EXPANDER_HIT_SIZE));
+      hitRect.setAttribute('fill', 'transparent');
+      hitRect.setAttribute('stroke', 'none');
+      g.appendChild(hitRect);
 
       const rect = doc.createElementNS(SVG_NS, 'rect');
       rect.setAttribute('width', String(EXPANDER_SIZE));

@@ -717,7 +717,7 @@ describe('Toolkit and presets: edge cases', () => {
         generation: 0,
         isRoot: true,
       }).lines?.[1]?.text,
-    ).toBe('0 \u2013 ');
+    ).toBe('0\u2013');
     expect(
       simpleContent({
         person: { id: 'I1', firstName: 'Bad', birth: { date: { year: NaN } } },

@@ -51,6 +51,39 @@ export function createFixedTextMeasurer(charWidthFactor = 0.6): TextMeasurer {
   };
 }
 
+/**
+ * Truncates `text` with a trailing ellipsis (`…`) so its measured width in
+ * `font` does not exceed `maxWidth`. Returns `text` unchanged if it already
+ * fits, or `''` if `maxWidth <= 0`.
+ */
+export function truncateTextWithEllipsis(
+  text: string,
+  maxWidth: number,
+  font: FontSpec,
+  measurer: TextMeasurer,
+): string {
+  if (!text || !Number.isFinite(maxWidth)) return text;
+  if (maxWidth <= 0) return '';
+  if (measurer.measureWidth(text, font) <= maxWidth) return text;
+
+  const ellipsis = '\u2026';
+  if (measurer.measureWidth(ellipsis, font) > maxWidth) return '';
+
+  const chars = Array.from(text);
+  let lo = 0;
+  let hi = chars.length;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    const candidate = chars.slice(0, mid).join('').trimEnd() + ellipsis;
+    if (measurer.measureWidth(candidate, font) <= maxWidth) {
+      lo = mid;
+    } else {
+      hi = mid - 1;
+    }
+  }
+  return lo > 0 ? chars.slice(0, lo).join('').trimEnd() + ellipsis : ellipsis;
+}
+
 /** What a measurer without a canvas answers. */
 const fallbackMeasurer = createFixedTextMeasurer();
 

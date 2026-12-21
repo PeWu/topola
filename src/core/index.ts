@@ -13,6 +13,7 @@ export type {
   ChartUpdateOptions,
   ChartUpdateResult,
   ClickInfo,
+  ClickTrigger,
   CoreTheme,
   CreateChartOptions,
   Direction,
@@ -47,10 +48,21 @@ export { isHorizontalDirection } from './axes.js';
 export {
   createCanvasTextMeasurer,
   createFixedTextMeasurer,
+  truncateTextWithEllipsis,
 } from './text-measurer.js';
-export { computeLayout, normalizeMargin } from './layout.js';
+export {
+  DARK_CORE_THEME,
+  DEFAULT_CORE_THEME,
+  computeLayout,
+  normalizeMargin,
+} from './layout.js';
 export {
   createDefaultLinkLayer,
   createLinkRouter,
 } from './default-link-layer.js';
+export {
+  serializeStandaloneSvg,
+  toStandaloneSvg,
+  type StandaloneSvgOptions,
+} from './export.js';
 export { createChart } from './chart.js';
