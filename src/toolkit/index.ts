@@ -1,6 +1,7 @@
 export {
   createTextBox,
   drawBoxParts,
+  isSafeImageUrl,
   paletteCss,
   resizeBoxParts,
   type BoxPart,

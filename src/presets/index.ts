@@ -45,6 +45,26 @@ export {
 } from './fancy.js';
 
 export {
+  DARK_FANCY_V2_THEME,
+  DEFAULT_FANCY_V2_NODE_THEME,
+  DEFAULT_FANCY_V2_THEME,
+  createFancyV2BackgroundLayer,
+  createFancyV2BranchLayer,
+  createFancyV2Config,
+  createFancyV2LeavesLayer,
+  createFancyV2NodePlugin,
+  createFancyV2TitleLayer,
+  createFancyV2TrunkLayer,
+  formatFancyV2Years,
+  type CreateFancyV2ConfigOptions,
+  type FancyV2NodePluginOptions,
+  type FancyV2NodeSpecificTheme,
+  type FancyV2NodeTheme,
+  type FancyV2SpecificTheme,
+  type FancyV2Theme,
+} from './fancy-v2.js';
+
+export {
   DARK_GENERATION_PALETTE,
   DARK_SEX_PALETTE,
   DEFAULT_GENERATION_PALETTE,

@@ -40,6 +40,7 @@ src/
 │   ├── detailed.ts
 │   ├── circle.ts
 │   ├── fancy.ts
+│   ├── fancy-v2.ts
 │   └── schemes.ts
 └── gedcom/                       # topola/gedcom (imports ONLY ../model/index.js)
     ├── index.ts
