@@ -44,11 +44,13 @@ let clipCounter = 0;
 
 function nextClipId(instanceId: string | undefined): string {
   clipCounter += 1;
-  const scope = instanceId ? instanceId.replace(/[^a-zA-Z0-9_-]/g, '') : 'fv2';
-  return `topola-fv2-clip-${scope}-${clipCounter}`;
+  const scope = instanceId
+    ? instanceId.replace(/[^a-zA-Z0-9_-]/g, '')
+    : 'botanical';
+  return `topola-botanical-clip-${scope}-${clipCounter}`;
 }
 
-export interface FancyV2NodeSpecificTheme {
+export interface BotanicalNodeSpecificTheme {
   colorTarget?: ColorTarget | undefined;
   singleDiameter: number;
   coupleDiameter: number;
@@ -66,9 +68,9 @@ export interface FancyV2NodeSpecificTheme {
   underlayFill?: string | undefined;
 }
 
-export type FancyV2NodeTheme = CoreTheme & FancyV2NodeSpecificTheme;
+export type BotanicalNodeTheme = CoreTheme & BotanicalNodeSpecificTheme;
 
-export interface FancyV2SpecificTheme {
+export interface BotanicalSpecificTheme {
   backgroundColor: string;
   inkColor: string;
   barkHighlightColor: string;
@@ -81,9 +83,9 @@ export interface FancyV2SpecificTheme {
   maxBranchWidth: number;
 }
 
-export type FancyV2Theme = FancyV2NodeTheme & FancyV2SpecificTheme;
+export type BotanicalTheme = BotanicalNodeTheme & BotanicalSpecificTheme;
 
-export const DEFAULT_FANCY_V2_NODE_THEME: FancyV2NodeSpecificTheme = {
+export const DEFAULT_BOTANICAL_NODE_THEME: BotanicalNodeSpecificTheme = {
   colorTarget: 'frame',
   singleDiameter: 88,
   coupleDiameter: 114,
@@ -101,7 +103,7 @@ export const DEFAULT_FANCY_V2_NODE_THEME: FancyV2NodeSpecificTheme = {
   underlayFill: '#ffffff',
 };
 
-const FANCY_V2_SCENE_COLORS: FancyV2SpecificTheme = {
+const BOTANICAL_SCENE_COLORS: BotanicalSpecificTheme = {
   backgroundColor: '#ffffff',
   inkColor: '#1a1a1a',
   barkHighlightColor: '#7a7a7a',
@@ -114,26 +116,26 @@ const FANCY_V2_SCENE_COLORS: FancyV2SpecificTheme = {
   maxBranchWidth: 13.5,
 };
 
-const FANCY_V2_LAYOUT_THEME: Partial<FancyV2Theme> = {
+const BOTANICAL_LAYOUT_THEME: Partial<BotanicalTheme> = {
   fontFamily: "Georgia, 'Times New Roman', serif",
   generationSpacing: 124,
   siblingSpacing: 16,
   margin: 32,
 };
 
-/** Default light botanical-engraving theme for Fancy tree v2. */
-export const DEFAULT_FANCY_V2_THEME: Partial<FancyV2Theme> = {
-  ...DEFAULT_FANCY_V2_NODE_THEME,
-  ...FANCY_V2_LAYOUT_THEME,
-  ...FANCY_V2_SCENE_COLORS,
+/** Default light botanical-engraving theme for Botanical tree. */
+export const DEFAULT_BOTANICAL_THEME: Partial<BotanicalTheme> = {
+  ...DEFAULT_BOTANICAL_NODE_THEME,
+  ...BOTANICAL_LAYOUT_THEME,
+  ...BOTANICAL_SCENE_COLORS,
 };
 
-/** Dark-mode theme preset for Fancy tree v2 (chalk-ink engraving on charcoal). */
-export const DARK_FANCY_V2_THEME: Partial<FancyV2Theme> = {
+/** Dark-mode theme preset for Botanical tree (chalk-ink engraving on charcoal). */
+export const DARK_BOTANICAL_THEME: Partial<BotanicalTheme> = {
   ...DARK_CORE_THEME,
-  ...DEFAULT_FANCY_V2_NODE_THEME,
-  ...FANCY_V2_LAYOUT_THEME,
-  ...FANCY_V2_SCENE_COLORS,
+  ...DEFAULT_BOTANICAL_NODE_THEME,
+  ...BOTANICAL_LAYOUT_THEME,
+  ...BOTANICAL_SCENE_COLORS,
   backgroundColor: '#141413',
   inkColor: '#d6d3d1',
   barkHighlightColor: '#57534e',
@@ -164,14 +166,14 @@ function mergeTheme<T extends object>(
 }
 
 function mergeNodeTheme(
-  raw: Partial<FancyV2NodeTheme> | undefined,
-): FancyV2NodeTheme {
+  raw: Partial<BotanicalNodeTheme> | undefined,
+): BotanicalNodeTheme {
   const merged = mergeTheme(
     {
       ...DEFAULT_CORE_THEME,
-      ...FANCY_V2_LAYOUT_THEME,
-      ...DEFAULT_FANCY_V2_NODE_THEME,
-    } as FancyV2NodeTheme,
+      ...BOTANICAL_LAYOUT_THEME,
+      ...DEFAULT_BOTANICAL_NODE_THEME,
+    } as BotanicalNodeTheme,
     raw,
   );
   for (const key of [
@@ -181,7 +183,7 @@ function mergeNodeTheme(
     'medallionDateFontSize',
   ] as const) {
     if (!Number.isFinite(merged[key]) || merged[key] <= 0) {
-      merged[key] = DEFAULT_FANCY_V2_NODE_THEME[key];
+      merged[key] = DEFAULT_BOTANICAL_NODE_THEME[key];
     }
   }
   for (const key of [
@@ -190,27 +192,29 @@ function mergeNodeTheme(
     'medallionRingGap',
   ] as const) {
     if (!Number.isFinite(merged[key]) || merged[key] < 0) {
-      merged[key] = DEFAULT_FANCY_V2_NODE_THEME[key];
+      merged[key] = DEFAULT_BOTANICAL_NODE_THEME[key];
     }
   }
   return merged;
 }
 
-function mergeFullTheme(raw: Partial<FancyV2Theme> | undefined): FancyV2Theme {
+function mergeFullTheme(
+  raw: Partial<BotanicalTheme> | undefined,
+): BotanicalTheme {
   const node = mergeNodeTheme(raw);
-  const scene = mergeTheme(FANCY_V2_SCENE_COLORS, raw);
+  const scene = mergeTheme(BOTANICAL_SCENE_COLORS, raw);
   const minW =
     Number.isFinite(scene.minBranchWidth) && scene.minBranchWidth > 0
       ? scene.minBranchWidth
-      : FANCY_V2_SCENE_COLORS.minBranchWidth;
+      : BOTANICAL_SCENE_COLORS.minBranchWidth;
   const maxW =
     Number.isFinite(scene.maxBranchWidth) && scene.maxBranchWidth >= minW
       ? scene.maxBranchWidth
-      : Math.max(minW, FANCY_V2_SCENE_COLORS.maxBranchWidth);
+      : Math.max(minW, BOTANICAL_SCENE_COLORS.maxBranchWidth);
   const trunkW =
     Number.isFinite(scene.trunkWidth) && scene.trunkWidth > 0
       ? scene.trunkWidth
-      : FANCY_V2_SCENE_COLORS.trunkWidth;
+      : BOTANICAL_SCENE_COLORS.trunkWidth;
   return {
     ...node,
     ...scene,
@@ -221,7 +225,7 @@ function mergeFullTheme(raw: Partial<FancyV2Theme> | undefined): FancyV2Theme {
     titleFontSize:
       Number.isFinite(scene.titleFontSize) && scene.titleFontSize > 0
         ? scene.titleFontSize
-        : FANCY_V2_SCENE_COLORS.titleFontSize,
+        : BOTANICAL_SCENE_COLORS.titleFontSize,
   };
 }
 
@@ -262,7 +266,7 @@ function extractYear(event: DateOrRange | undefined): number | undefined {
 }
 
 /** Compact bracketed lifespan matching the classic engraved tree style, e.g. `[1854–1934]`. */
-export function formatFancyV2Years(person: PersonRecord | undefined): string {
+export function formatBotanicalYears(person: PersonRecord | undefined): string {
   if (!person) return '';
   const b = extractYear(person.birth);
   const d = extractYear(person.death);
@@ -322,7 +326,7 @@ function layoutPersonTextLines(
   includeYears: boolean,
 ): TextSlot[] {
   const { first, last } = buildPersonNameParts(person, unnamedLabel);
-  const years = includeYears ? formatFancyV2Years(person) : '';
+  const years = includeYears ? formatBotanicalYears(person) : '';
   const fullName = first && last ? `${first} ${last}` : first || last;
   if (!fullName && !years) return [];
 
@@ -398,7 +402,7 @@ function layoutPersonTextLines(
   return out;
 }
 
-export interface FancyV2NodePluginOptions {
+export interface BotanicalNodePluginOptions {
   model: ModelDataInput | ModelGraph;
   /** Fallback label when a person has neither a first name nor a surname. */
   unnamedLabel?: string | undefined;
@@ -413,19 +417,19 @@ export interface FancyV2NodePluginOptions {
 }
 
 /**
- * Node plug-in for Fancy tree v2: double-ringed circular medallions with italic
+ * Node plug-in for Botanical tree: double-ringed circular medallions with italic
  * serif names, optional lifespan years, and optional framed portrait photos.
  */
-export function createFancyV2NodePlugin<
-  TTheme extends CoreTheme = FancyV2Theme,
->(options: FancyV2NodePluginOptions): NodePlugin<TTheme> {
+export function createBotanicalNodePlugin<
+  TTheme extends CoreTheme = BotanicalTheme,
+>(options: BotanicalNodePluginOptions): NodePlugin<TTheme> {
   const graph = toModelGraph(options.model);
-  const namespace = options.namespace ?? 'fancy-v2-node';
+  const namespace = options.namespace ?? 'botanical-node';
   const showYears = options.showYears !== false;
 
   return {
     defaultTheme:
-      DEFAULT_FANCY_V2_NODE_THEME as Partial<CoreTheme> as Partial<TTheme>,
+      DEFAULT_BOTANICAL_NODE_THEME as Partial<CoreTheme> as Partial<TTheme>,
 
     getCss(
       scopeSelector: string,
@@ -909,7 +913,7 @@ function compactInlineLabel(
   const name =
     first && last ? `${first.split(/\s+/)[0]} ${last}` : first || last;
   if (!showYears) return name;
-  const years = formatFancyV2Years(person);
+  const years = formatBotanicalYears(person);
   if (name && years) return `${name} ${years}`;
   return name || years;
 }
@@ -992,7 +996,7 @@ function computeSubtreeWeights(
 function computeBranches(
   nodes: readonly LayoutNode[],
   links: readonly LayoutLink[],
-  theme: FancyV2Theme,
+  theme: BotanicalTheme,
 ): ComputedBranch[] {
   const nodeMap = new Map<string, LayoutNode>();
   for (const n of nodes) nodeMap.set(n.id, n);
@@ -1302,20 +1306,20 @@ function buildOffsetSpinePath(
 /**
  * Creates the clean archival paper / canvas background layer (`backgroundColor`).
  */
-export function createFancyV2BackgroundLayer<
-  TTheme extends CoreTheme = FancyV2Theme,
+export function createBotanicalBackgroundLayer<
+  TTheme extends CoreTheme = BotanicalTheme,
 >(): Layer<TTheme> {
   return {
-    id: 'fancy-v2-background',
+    id: 'botanical-background',
     slot: 'back',
     defaultTheme: {
-      backgroundColor: FANCY_V2_SCENE_COLORS.backgroundColor,
-    } as Partial<FancyV2Theme> as Partial<TTheme>,
+      backgroundColor: BOTANICAL_SCENE_COLORS.backgroundColor,
+    } as Partial<BotanicalTheme> as Partial<TTheme>,
     getCss(scopeSelector: string, theme: TTheme): string {
       const bg =
-        (theme as Partial<FancyV2Theme>).backgroundColor ??
-        FANCY_V2_SCENE_COLORS.backgroundColor;
-      return `${scopeSelector} .fancy-v2-bg { fill: ${bg}; }`;
+        (theme as Partial<BotanicalTheme>).backgroundColor ??
+        BOTANICAL_SCENE_COLORS.backgroundColor;
+      return `${scopeSelector} .botanical-bg { fill: ${bg}; }`;
     },
     render(ctx: LayerRenderContext<TTheme>): void {
       const { group, layout } = ctx;
@@ -1325,7 +1329,7 @@ export function createFancyV2BackgroundLayer<
       const [originX, originY] = layout.origin;
       if (width <= 0 || height <= 0) return;
       const rect = doc.createElementNS(SVG_NS, 'rect');
-      rect.setAttribute('class', 'fancy-v2-bg');
+      rect.setAttribute('class', 'botanical-bg');
       rect.setAttribute('x', fmt(-originX));
       rect.setAttribute('y', fmt(-originY));
       rect.setAttribute('width', fmt(width));
@@ -1340,29 +1344,29 @@ export function createFancyV2BackgroundLayer<
  * hatching beneath the root medallion (`inkColor`, `barkHighlightColor`,
  * `trunkWidth`).
  */
-export function createFancyV2TrunkLayer<
-  TTheme extends CoreTheme = FancyV2Theme,
+export function createBotanicalTrunkLayer<
+  TTheme extends CoreTheme = BotanicalTheme,
 >(): Layer<TTheme> {
   return {
-    id: 'fancy-v2-trunk',
+    id: 'botanical-trunk',
     slot: 'back',
     defaultTheme: {
-      inkColor: FANCY_V2_SCENE_COLORS.inkColor,
-      barkHighlightColor: FANCY_V2_SCENE_COLORS.barkHighlightColor,
-      trunkWidth: FANCY_V2_SCENE_COLORS.trunkWidth,
-    } as Partial<FancyV2Theme> as Partial<TTheme>,
+      inkColor: BOTANICAL_SCENE_COLORS.inkColor,
+      barkHighlightColor: BOTANICAL_SCENE_COLORS.barkHighlightColor,
+      trunkWidth: BOTANICAL_SCENE_COLORS.trunkWidth,
+    } as Partial<BotanicalTheme> as Partial<TTheme>,
     getCss(scopeSelector: string, theme: TTheme): string {
-      const t = mergeFullTheme(theme as Partial<FancyV2Theme>);
+      const t = mergeFullTheme(theme as Partial<BotanicalTheme>);
       return [
-        `${scopeSelector} .fancy-v2-trunk { fill: ${t.inkColor}; stroke: ${t.inkColor}; stroke-width: 0.5px; }`,
-        `${scopeSelector} .fancy-v2-trunk-bark { fill: none; stroke: ${t.barkHighlightColor}; stroke-linecap: round; opacity: 0.65; }`,
-        `${scopeSelector} .fancy-v2-ground { fill: none; stroke: ${t.inkColor}; stroke-linecap: round; }`,
+        `${scopeSelector} .botanical-trunk { fill: ${t.inkColor}; stroke: ${t.inkColor}; stroke-width: 0.5px; }`,
+        `${scopeSelector} .botanical-trunk-bark { fill: none; stroke: ${t.barkHighlightColor}; stroke-linecap: round; opacity: 0.65; }`,
+        `${scopeSelector} .botanical-ground { fill: none; stroke: ${t.inkColor}; stroke-linecap: round; }`,
       ].join('\n');
     },
     getBounds({ nodes }, { theme }): BoundingBox | null {
       const roots = nodes.filter((n) => n.isRoot);
       if (roots.length === 0) return null;
-      const t = mergeFullTheme(theme as Partial<FancyV2Theme>);
+      const t = mergeFullTheme(theme as Partial<BotanicalTheme>);
       const halfSpan = Math.max(76, t.trunkWidth * 4.2);
       let minX = Infinity;
       let minY = Infinity;
@@ -1381,7 +1385,7 @@ export function createFancyV2TrunkLayer<
       const { group, layout, theme } = ctx;
       const doc = group.ownerDocument;
       while (group.firstChild) group.removeChild(group.firstChild);
-      const t = mergeFullTheme(theme as Partial<FancyV2Theme>);
+      const t = mergeFullTheme(theme as Partial<BotanicalTheme>);
 
       for (const r of layout.nodes) {
         if (!r.isRoot) continue;
@@ -1398,7 +1402,7 @@ export function createFancyV2TrunkLayer<
 
         // Main flared trunk silhouette with subtle organic contour and buttress roots.
         const trunkPath = doc.createElementNS(SVG_NS, 'path');
-        trunkPath.setAttribute('class', 'fancy-v2-trunk');
+        trunkPath.setAttribute('class', 'botanical-trunk');
         trunkPath.setAttribute(
           'd',
           [
@@ -1424,7 +1428,7 @@ export function createFancyV2TrunkLayer<
           const xMid = off * hw * 0.82 + (rng() - 0.5) * 1.6;
           const xBot = off * rootFlare * 0.52;
           const bark = doc.createElementNS(SVG_NS, 'path');
-          bark.setAttribute('class', 'fancy-v2-trunk-bark');
+          bark.setAttribute('class', 'botanical-trunk-bark');
           bark.setAttribute('stroke-width', fmt(0.65 + rng() * 0.45));
           bark.setAttribute(
             'stroke-dasharray',
@@ -1455,7 +1459,7 @@ export function createFancyV2TrunkLayer<
             const x2 = x1 + segW * (0.68 + rng() * 0.28);
             if (x2 <= x1 + 3) continue;
             const line = doc.createElementNS(SVG_NS, 'path');
-            line.setAttribute('class', 'fancy-v2-ground');
+            line.setAttribute('class', 'botanical-ground');
             line.setAttribute('stroke-width', fmt(row.w));
             line.setAttribute('opacity', fmt(0.65 + rng() * 0.3));
             const y = baseY + row.dy + (rng() - 0.5) * 0.7;
@@ -1476,7 +1480,7 @@ export function createFancyV2TrunkLayer<
             const gh = 4 + rng() * 4.5;
             const lean = side * (1.8 + rng() * 3.2);
             const blade = doc.createElementNS(SVG_NS, 'path');
-            blade.setAttribute('class', 'fancy-v2-ground');
+            blade.setAttribute('class', 'botanical-ground');
             blade.setAttribute('stroke-width', '0.65');
             blade.setAttribute(
               'd',
@@ -1639,25 +1643,25 @@ const SPRIG_TEMPLATES = [
  * Creates the botanical leaf-sprig layer: delicate ink-drawn compound twigs
  * sprouting along the organic branches (`leafColor`, `showLeaves`).
  */
-export function createFancyV2LeavesLayer<
-  TTheme extends CoreTheme = FancyV2Theme,
+export function createBotanicalLeavesLayer<
+  TTheme extends CoreTheme = BotanicalTheme,
 >(): Layer<TTheme> {
   return {
-    id: 'fancy-v2-leaves',
+    id: 'botanical-leaves',
     slot: 'back',
     defaultTheme: {
-      leafColor: FANCY_V2_SCENE_COLORS.leafColor,
-      showLeaves: FANCY_V2_SCENE_COLORS.showLeaves,
-    } as Partial<FancyV2Theme> as Partial<TTheme>,
+      leafColor: BOTANICAL_SCENE_COLORS.leafColor,
+      showLeaves: BOTANICAL_SCENE_COLORS.showLeaves,
+    } as Partial<BotanicalTheme> as Partial<TTheme>,
     getCss(scopeSelector: string, theme: TTheme): string {
-      const t = mergeFullTheme(theme as Partial<FancyV2Theme>);
+      const t = mergeFullTheme(theme as Partial<BotanicalTheme>);
       return [
-        `${scopeSelector} .fancy-v2-leaf { fill: ${t.leafColor}; stroke: none; }`,
-        `${scopeSelector} .fancy-v2-twig { fill: none; stroke: ${t.leafColor}; stroke-width: 0.9px; stroke-linecap: round; }`,
+        `${scopeSelector} .botanical-leaf { fill: ${t.leafColor}; stroke: none; }`,
+        `${scopeSelector} .botanical-twig { fill: none; stroke: ${t.leafColor}; stroke-width: 0.9px; stroke-linecap: round; }`,
       ].join('\n');
     },
     getBounds({ nodes, links }, { theme }): BoundingBox | null {
-      const t = mergeFullTheme(theme as Partial<FancyV2Theme>);
+      const t = mergeFullTheme(theme as Partial<BotanicalTheme>);
       if (!t.showLeaves || links.length === 0) return null;
       const branches = computeBranches(nodes, links, t);
       const sprigs = computeLeafSprigs(nodes, branches);
@@ -1679,7 +1683,7 @@ export function createFancyV2LeavesLayer<
       const { group, layout, theme } = ctx;
       const doc = group.ownerDocument;
       while (group.firstChild) group.removeChild(group.firstChild);
-      const t = mergeFullTheme(theme as Partial<FancyV2Theme>);
+      const t = mergeFullTheme(theme as Partial<BotanicalTheme>);
       if (!t.showLeaves) return;
 
       const branches = computeBranches(layout.nodes, layout.links, t);
@@ -1687,18 +1691,18 @@ export function createFancyV2LeavesLayer<
       for (const sp of sprigs) {
         const tpl = SPRIG_TEMPLATES[sp.variant] ?? SPRIG_TEMPLATES[0];
         const g = doc.createElementNS(SVG_NS, 'g');
-        g.setAttribute('class', 'fancy-v2-sprig');
+        g.setAttribute('class', 'botanical-sprig');
         g.setAttribute(
           'transform',
           `translate(${fmt(sp.x)}, ${fmt(sp.y)}) rotate(${fmt(sp.angleDeg)}) scale(${fmt(sp.scale)})`,
         );
         const stem = doc.createElementNS(SVG_NS, 'path');
-        stem.setAttribute('class', 'fancy-v2-twig');
+        stem.setAttribute('class', 'botanical-twig');
         stem.setAttribute('d', tpl.stem);
         g.appendChild(stem);
 
         const leaves = doc.createElementNS(SVG_NS, 'path');
-        leaves.setAttribute('class', 'fancy-v2-leaf');
+        leaves.setAttribute('class', 'botanical-leaf');
         leaves.setAttribute('d', tpl.leaves);
         g.appendChild(leaves);
         group.appendChild(g);
@@ -1712,31 +1716,31 @@ export function createFancyV2LeavesLayer<
  * (`inkColor`, `barkHighlightColor`, `minBranchWidth`, `maxBranchWidth`).
  * Occupies the `links` slot, replacing the default link layer.
  */
-export function createFancyV2BranchLayer<
-  TTheme extends CoreTheme = FancyV2Theme,
+export function createBotanicalBranchLayer<
+  TTheme extends CoreTheme = BotanicalTheme,
 >(): Layer<TTheme> {
   return {
-    id: 'fancy-v2-branches',
+    id: 'botanical-branches',
     slot: 'links',
     defaultTheme: {
-      inkColor: FANCY_V2_SCENE_COLORS.inkColor,
-      barkHighlightColor: FANCY_V2_SCENE_COLORS.barkHighlightColor,
-      minBranchWidth: FANCY_V2_SCENE_COLORS.minBranchWidth,
-      maxBranchWidth: FANCY_V2_SCENE_COLORS.maxBranchWidth,
-      ...FANCY_V2_LAYOUT_THEME,
-    } as Partial<FancyV2Theme> as Partial<TTheme>,
+      inkColor: BOTANICAL_SCENE_COLORS.inkColor,
+      barkHighlightColor: BOTANICAL_SCENE_COLORS.barkHighlightColor,
+      minBranchWidth: BOTANICAL_SCENE_COLORS.minBranchWidth,
+      maxBranchWidth: BOTANICAL_SCENE_COLORS.maxBranchWidth,
+      ...BOTANICAL_LAYOUT_THEME,
+    } as Partial<BotanicalTheme> as Partial<TTheme>,
     getCss(scopeSelector: string, theme: TTheme): string {
-      const t = mergeFullTheme(theme as Partial<FancyV2Theme>);
+      const t = mergeFullTheme(theme as Partial<BotanicalTheme>);
       return [
-        `${scopeSelector} .fancy-v2-branch { fill: ${t.inkColor}; stroke: ${t.inkColor}; stroke-width: 0.35px; stroke-linejoin: round; }`,
-        `${scopeSelector} .fancy-v2-bark { fill: none; stroke: ${t.barkHighlightColor}; stroke-width: 0.65px; stroke-linecap: round; opacity: 0.55; }`,
+        `${scopeSelector} .botanical-branch { fill: ${t.inkColor}; stroke: ${t.inkColor}; stroke-width: 0.35px; stroke-linejoin: round; }`,
+        `${scopeSelector} .botanical-bark { fill: none; stroke: ${t.barkHighlightColor}; stroke-width: 0.65px; stroke-linecap: round; opacity: 0.55; }`,
       ].join('\n');
     },
     render(ctx: LayerRenderContext<TTheme>): void {
       const { group, layout, theme } = ctx;
       const doc = group.ownerDocument;
       while (group.firstChild) group.removeChild(group.firstChild);
-      const t = mergeFullTheme(theme as Partial<FancyV2Theme>);
+      const t = mergeFullTheme(theme as Partial<BotanicalTheme>);
 
       const branches = computeBranches(layout.nodes, layout.links, t);
       for (const branch of branches) {
@@ -1746,8 +1750,8 @@ export function createFancyV2BranchLayer<
         path.setAttribute(
           'class',
           branch.isAdditionalMarriage
-            ? 'fancy-v2-branch additional-marriage'
-            : 'fancy-v2-branch',
+            ? 'botanical-branch additional-marriage'
+            : 'botanical-branch',
         );
         path.setAttribute('d', d);
         group.appendChild(path);
@@ -1767,7 +1771,7 @@ export function createFancyV2BranchLayer<
             );
             if (!barkD) continue;
             const bark = doc.createElementNS(SVG_NS, 'path');
-            bark.setAttribute('class', 'fancy-v2-bark');
+            bark.setAttribute('class', 'botanical-bark');
             bark.setAttribute(
               'stroke-dasharray',
               `${fmt(5 + rng() * 10)} ${fmt(3 + rng() * 5)}`,
@@ -1793,25 +1797,25 @@ function normalizeTitleLines(
  * Optional centered bold-italic serif title banner above the tree, matching the
  * classic engraved poster header (`titleColor`, `titleFontSize`).
  */
-export function createFancyV2TitleLayer<
-  TTheme extends CoreTheme = FancyV2Theme,
+export function createBotanicalTitleLayer<
+  TTheme extends CoreTheme = BotanicalTheme,
 >(title: string | readonly string[]): Layer<TTheme> {
   const lines = normalizeTitleLines(title);
   const gapBelow = 30;
   return {
-    id: 'fancy-v2-title',
+    id: 'botanical-title',
     slot: 'back',
     defaultTheme: {
-      titleColor: FANCY_V2_SCENE_COLORS.titleColor,
-      titleFontSize: FANCY_V2_SCENE_COLORS.titleFontSize,
-    } as Partial<FancyV2Theme> as Partial<TTheme>,
+      titleColor: BOTANICAL_SCENE_COLORS.titleColor,
+      titleFontSize: BOTANICAL_SCENE_COLORS.titleFontSize,
+    } as Partial<BotanicalTheme> as Partial<TTheme>,
     getCss(scopeSelector: string, theme: TTheme): string {
-      const t = mergeFullTheme(theme as Partial<FancyV2Theme>);
-      return `${scopeSelector} .fancy-v2-title { font-family: ${t.fontFamily}; font-style: italic; font-weight: bold; font-size: ${t.titleFontSize}px; fill: ${t.titleColor}; text-anchor: middle; }`;
+      const t = mergeFullTheme(theme as Partial<BotanicalTheme>);
+      return `${scopeSelector} .botanical-title { font-family: ${t.fontFamily}; font-style: italic; font-weight: bold; font-size: ${t.titleFontSize}px; fill: ${t.titleColor}; text-anchor: middle; }`;
     },
     getBounds({ nodes }, { theme, measurer }): BoundingBox | null {
       if (lines.length === 0 || nodes.length === 0) return null;
-      const t = mergeFullTheme(theme as Partial<FancyV2Theme>);
+      const t = mergeFullTheme(theme as Partial<BotanicalTheme>);
       const lineH = t.titleFontSize * 1.32;
       const totalH = lines.length * lineH;
       const font: FontSpec = {
@@ -1849,7 +1853,7 @@ export function createFancyV2TitleLayer<
       const doc = group.ownerDocument;
       while (group.firstChild) group.removeChild(group.firstChild);
       if (lines.length === 0 || layout.nodes.length === 0) return;
-      const t = mergeFullTheme(theme as Partial<FancyV2Theme>);
+      const t = mergeFullTheme(theme as Partial<BotanicalTheme>);
       const lineH = t.titleFontSize * 1.32;
       const totalH = lines.length * lineH;
       let minX = Infinity;
@@ -1866,7 +1870,7 @@ export function createFancyV2TitleLayer<
       let y = minY - gapBelow - totalH + t.titleFontSize;
       for (const line of lines) {
         const el = doc.createElementNS(SVG_NS, 'text');
-        el.setAttribute('class', 'fancy-v2-title');
+        el.setAttribute('class', 'botanical-title');
         el.setAttribute('x', fmt(cx));
         el.setAttribute('y', fmt(y));
         el.textContent = line;
@@ -1877,8 +1881,8 @@ export function createFancyV2TitleLayer<
   };
 }
 
-export interface CreateFancyV2ConfigOptions<
-  TTheme extends CoreTheme = FancyV2Theme,
+export interface CreateBotanicalConfigOptions<
+  TTheme extends CoreTheme = BotanicalTheme,
 > {
   model: ModelDataInput | ModelGraph;
   nodePlugin?: NodePlugin<TTheme> | undefined;
@@ -1891,7 +1895,7 @@ export interface CreateFancyV2ConfigOptions<
   /** Optional policy applied after `isSafeImageUrl()` for portrait images. */
   imageUrlPolicy?: ((url: string) => string | undefined) | undefined;
   schemes?: readonly StyleScheme[] | undefined;
-  theme?: Partial<FancyV2Theme & TTheme> | undefined;
+  theme?: Partial<BotanicalTheme & TTheme> | undefined;
   /** Off by default, matching `createFancyConfig`. */
   animate?: boolean | undefined;
   expanders?: boolean | undefined;
@@ -1901,44 +1905,48 @@ export interface CreateFancyV2ConfigOptions<
   overrideCss?: string | undefined;
   textMeasurer?: TextMeasurer | undefined;
   keyboard?: boolean | undefined;
-  expanderLabel?: ChartConfig<FancyV2Theme & TTheme>['expanderLabel'];
-  personLabel?: ChartConfig<FancyV2Theme & TTheme>['personLabel'];
-  familyLabel?: ChartConfig<FancyV2Theme & TTheme>['familyLabel'];
+  expanderLabel?: ChartConfig<BotanicalTheme & TTheme>['expanderLabel'];
+  personLabel?: ChartConfig<BotanicalTheme & TTheme>['personLabel'];
+  familyLabel?: ChartConfig<BotanicalTheme & TTheme>['familyLabel'];
   onPersonClick?: ((info: ClickInfo) => void) | undefined;
   onFamilyClick?: ((info: ClickInfo) => void) | undefined;
   onExpanderClick?: ((info: ExpanderClickInfo) => void) | undefined;
-  onLayout?: ChartConfig<FancyV2Theme & TTheme>['onLayout'];
+  onLayout?: ChartConfig<BotanicalTheme & TTheme>['onLayout'];
 }
 
 /**
- * Creates the config of Fancy tree v2: an upward-growing descendant tree styled
+ * Creates the config of Botanical tree: an upward-growing descendant tree styled
  * like a classic engraved botanical family tree (clean archival background,
  * flared bark-etched trunk with ground hatching, subtree-tapered gnarled
  * branches, delicate ink-drawn leaf sprigs, and double-ringed serif medallions
  * with optional portraits and lifespan years).
  */
-export function createFancyV2Config<TTheme extends CoreTheme = FancyV2Theme>(
-  options: CreateFancyV2ConfigOptions<TTheme>,
-): ChartConfig<FancyV2Theme & TTheme> {
+export function createBotanicalConfig<
+  TTheme extends CoreTheme = BotanicalTheme,
+>(
+  options: CreateBotanicalConfigOptions<TTheme>,
+): ChartConfig<BotanicalTheme & TTheme> {
   const graph = toModelGraph(options.model);
-  const nodePlugin: NodePlugin<FancyV2Theme & TTheme> =
-    (options.nodePlugin as NodePlugin<FancyV2Theme & TTheme> | undefined) ??
-    createFancyV2NodePlugin<FancyV2Theme & TTheme>({
+  const nodePlugin: NodePlugin<BotanicalTheme & TTheme> =
+    (options.nodePlugin as NodePlugin<BotanicalTheme & TTheme> | undefined) ??
+    createBotanicalNodePlugin<BotanicalTheme & TTheme>({
       model: graph,
       unnamedLabel: options.unnamedLabel,
       showYears: options.showYears,
       imageUrlPolicy: options.imageUrlPolicy,
     });
 
-  const layers: Layer<FancyV2Theme & TTheme>[] = [
-    createFancyV2BackgroundLayer<FancyV2Theme & TTheme>(),
-    createFancyV2LeavesLayer<FancyV2Theme & TTheme>(),
-    createFancyV2TrunkLayer<FancyV2Theme & TTheme>(),
+  const layers: Layer<BotanicalTheme & TTheme>[] = [
+    createBotanicalBackgroundLayer<BotanicalTheme & TTheme>(),
+    createBotanicalLeavesLayer<BotanicalTheme & TTheme>(),
+    createBotanicalTrunkLayer<BotanicalTheme & TTheme>(),
   ];
   if (normalizeTitleLines(options.title).length > 0) {
-    layers.push(createFancyV2TitleLayer<FancyV2Theme & TTheme>(options.title!));
+    layers.push(
+      createBotanicalTitleLayer<BotanicalTheme & TTheme>(options.title!),
+    );
   }
-  layers.push(createFancyV2BranchLayer<FancyV2Theme & TTheme>());
+  layers.push(createBotanicalBranchLayer<BotanicalTheme & TTheme>());
 
   return {
     graph,
@@ -1953,7 +1961,7 @@ export function createFancyV2Config<TTheme extends CoreTheme = FancyV2Theme>(
     nodePlugin,
     layers,
     schemes: options.schemes,
-    theme: { ...(options.theme ?? {}) } as Partial<FancyV2Theme & TTheme>,
+    theme: { ...(options.theme ?? {}) } as Partial<BotanicalTheme & TTheme>,
     overrideCss: options.overrideCss,
     textMeasurer: options.textMeasurer,
     keyboard: options.keyboard,

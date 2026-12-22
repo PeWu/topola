@@ -8,11 +8,11 @@ import {
 } from '../../src/core/index.js';
 import { createModelGraph, type ModelData } from '../../src/model/index.js';
 import {
-  DARK_FANCY_V2_THEME,
-  DEFAULT_FANCY_V2_THEME,
-  createFancyV2Config,
-  createFancyV2NodePlugin,
-  formatFancyV2Years,
+  DARK_BOTANICAL_THEME,
+  DEFAULT_BOTANICAL_THEME,
+  createBotanicalConfig,
+  createBotanicalNodePlugin,
+  formatBotanicalYears,
   sexScheme,
 } from '../../src/presets/index.js';
 
@@ -88,29 +88,29 @@ const SAMPLE_DATA: ModelData = {
   ],
 };
 
-describe('Fancy tree v2 preset', () => {
+describe('Botanical tree preset', () => {
   it('formats compact bracketed lifespan years', () => {
-    expect(formatFancyV2Years(undefined)).toBe('');
-    expect(formatFancyV2Years({ id: 'a' })).toBe('');
+    expect(formatBotanicalYears(undefined)).toBe('');
+    expect(formatBotanicalYears({ id: 'a' })).toBe('');
     expect(
-      formatFancyV2Years({
+      formatBotanicalYears({
         id: 'a',
         birth: { date: { year: 1854 } },
         death: { date: { year: 1934 } },
       }),
     ).toBe('[1854–1934]');
     expect(
-      formatFancyV2Years({ id: 'a', birth: { date: { year: 1983 } } }),
+      formatBotanicalYears({ id: 'a', birth: { date: { year: 1983 } } }),
     ).toBe('[1983]');
     expect(
-      formatFancyV2Years({
+      formatBotanicalYears({
         id: 'a',
         birth: { date: { year: 1854 } },
         death: { confirmed: true },
       }),
     ).toBe('[1854–†]');
     expect(
-      formatFancyV2Years({
+      formatBotanicalYears({
         id: 'a',
         death: { dateRange: { from: { year: 1901 } } },
       }),
@@ -119,37 +119,37 @@ describe('Fancy tree v2 preset', () => {
 
   it('builds upward descendant config with optional title layer', () => {
     const graph = createModelGraph(SAMPLE_DATA);
-    const base = createFancyV2Config({ model: graph });
+    const base = createBotanicalConfig({ model: graph });
     expect(base.chart).toBe('hourglass');
     expect(base.direction).toBe('up');
     expect(base.maxAncestorGenerations).toBe(0);
     expect(base.animate).toBe(false);
     expect(base.layers?.map((l) => l.id)).toEqual([
-      'fancy-v2-background',
-      'fancy-v2-leaves',
-      'fancy-v2-trunk',
-      'fancy-v2-branches',
+      'botanical-background',
+      'botanical-leaves',
+      'botanical-trunk',
+      'botanical-branches',
     ]);
 
-    const titled = createFancyV2Config({
+    const titled = createBotanicalConfig({
       model: graph,
       title: 'Family Tree\n1812–1910',
     });
-    expect(titled.layers?.map((l) => l.id)).toContain('fancy-v2-title');
+    expect(titled.layers?.map((l) => l.id)).toContain('botanical-title');
 
-    const blankTitle = createFancyV2Config({ model: graph, title: '   \n  ' });
-    expect(blankTitle.layers?.map((l) => l.id)).not.toContain('fancy-v2-title');
+    const blankTitle = createBotanicalConfig({ model: graph, title: '   \n  ' });
+    expect(blankTitle.layers?.map((l) => l.id)).not.toContain('botanical-title');
   });
 
   it('computes layout bounds including trunk, leaves, and title', () => {
     const measurer = createFixedTextMeasurer();
     const untitled = computeLayout(
       { startIndi: 'I1' },
-      createFancyV2Config({ model: SAMPLE_DATA, textMeasurer: measurer }),
+      createBotanicalConfig({ model: SAMPLE_DATA, textMeasurer: measurer }),
     );
     const titled = computeLayout(
       { startIndi: 'I1' },
-      createFancyV2Config({
+      createBotanicalConfig({
         model: SAMPLE_DATA,
         title: 'Descendants of Piotr Sasin',
         textMeasurer: measurer,
@@ -161,7 +161,7 @@ describe('Fancy tree v2 preset', () => {
 
     const rootOnly = computeLayout(
       { startIndi: 'I1' },
-      createFancyV2Config({
+      createBotanicalConfig({
         model: SAMPLE_DATA,
         maxDescendantGenerations: 0,
         textMeasurer: measurer,
@@ -169,7 +169,7 @@ describe('Fancy tree v2 preset', () => {
     );
     expect(rootOnly.nodes.length).toBe(1);
     expect(rootOnly.size[1]).toBeGreaterThan(
-      DEFAULT_FANCY_V2_THEME.coupleDiameter ?? 0,
+      DEFAULT_BOTANICAL_THEME.coupleDiameter ?? 0,
     );
   });
 
@@ -177,7 +177,7 @@ describe('Fancy tree v2 preset', () => {
     document.body.innerHTML = '<svg id="c1"></svg><svg id="c2"></svg>';
     const measurer = createFixedTextMeasurer();
     const makeCfg = () =>
-      createFancyV2Config({
+      createBotanicalConfig({
         model: SAMPLE_DATA,
         title: 'Descendants',
         schemes: [sexScheme(SAMPLE_DATA)],
@@ -190,15 +190,15 @@ describe('Fancy tree v2 preset', () => {
     const svg1 = document.querySelector('#c1') as SVGSVGElement;
     const svg2 = document.querySelector('#c2') as SVGSVGElement;
 
-    expect(svg1.querySelectorAll('.fancy-v2-bg').length).toBe(1);
-    expect(svg1.querySelectorAll('.fancy-v2-trunk').length).toBe(1);
-    expect(svg1.querySelectorAll('.fancy-v2-ground').length).toBeGreaterThan(0);
-    expect(svg1.querySelectorAll('.fancy-v2-branch').length).toBeGreaterThan(0);
+    expect(svg1.querySelectorAll('.botanical-bg').length).toBe(1);
+    expect(svg1.querySelectorAll('.botanical-trunk').length).toBe(1);
+    expect(svg1.querySelectorAll('.botanical-ground').length).toBeGreaterThan(0);
+    expect(svg1.querySelectorAll('.botanical-branch').length).toBeGreaterThan(0);
     expect(
-      svg1.querySelectorAll('.fancy-v2-branch.additional-marriage').length,
+      svg1.querySelectorAll('.botanical-branch.additional-marriage').length,
     ).toBe(1);
-    expect(svg1.querySelectorAll('.fancy-v2-sprig').length).toBeGreaterThan(0);
-    expect(svg1.querySelectorAll('.fancy-v2-title').length).toBe(1);
+    expect(svg1.querySelectorAll('.botanical-sprig').length).toBeGreaterThan(0);
+    expect(svg1.querySelectorAll('.botanical-title').length).toBe(1);
     expect(svg1.querySelectorAll('.frame').length).toBeGreaterThan(0);
     expect(svg1.querySelectorAll('.frame-inner').length).toBeGreaterThan(0);
 
@@ -220,18 +220,18 @@ describe('Fancy tree v2 preset', () => {
     );
 
     // Deterministic branch & sprig geometry across renders.
-    const branchDs1 = Array.from(svg1.querySelectorAll('.fancy-v2-branch')).map(
+    const branchDs1 = Array.from(svg1.querySelectorAll('.botanical-branch')).map(
       (p) => p.getAttribute('d'),
     );
-    const branchDs2 = Array.from(svg2.querySelectorAll('.fancy-v2-branch')).map(
+    const branchDs2 = Array.from(svg2.querySelectorAll('.botanical-branch')).map(
       (p) => p.getAttribute('d'),
     );
     expect(branchDs1).toEqual(branchDs2);
 
-    const sprigs1 = Array.from(svg1.querySelectorAll('.fancy-v2-sprig')).map(
+    const sprigs1 = Array.from(svg1.querySelectorAll('.botanical-sprig')).map(
       (g) => g.getAttribute('transform'),
     );
-    const sprigs2 = Array.from(svg2.querySelectorAll('.fancy-v2-sprig')).map(
+    const sprigs2 = Array.from(svg2.querySelectorAll('.botanical-sprig')).map(
       (g) => g.getAttribute('transform'),
     );
     expect(sprigs1).toEqual(sprigs2);
@@ -242,36 +242,36 @@ describe('Fancy tree v2 preset', () => {
     expect(css).toContain('.frame-inner { stroke:');
     const serialized = serializeStandaloneSvg(svg1);
     expect(serialized).toContain('xmlns="http://www.w3.org/2000/svg"');
-    expect(serialized).toContain('fancy-v2-branch');
+    expect(serialized).toContain('botanical-branch');
   });
 
-  it('respects showLeaves: false, imageUrlPolicy, and DARK_FANCY_V2_THEME', () => {
+  it('respects showLeaves: false, imageUrlPolicy, and DARK_BOTANICAL_THEME', () => {
     document.body.innerHTML = '<svg id="dark"></svg>';
     const measurer = createFixedTextMeasurer();
     createChart({
       svg: '#dark',
-      config: createFancyV2Config({
+      config: createBotanicalConfig({
         model: SAMPLE_DATA,
-        nodePlugin: createFancyV2NodePlugin({
+        nodePlugin: createBotanicalNodePlugin({
           model: SAMPLE_DATA,
           imageUrlPolicy: () => undefined,
           showYears: false,
         }),
-        theme: { ...DARK_FANCY_V2_THEME, showLeaves: false },
+        theme: { ...DARK_BOTANICAL_THEME, showLeaves: false },
         textMeasurer: measurer,
       }),
     }).update({ startIndi: 'I1' });
 
     const svg = document.querySelector('#dark') as SVGSVGElement;
-    expect(svg.querySelectorAll('.fancy-v2-sprig').length).toBe(0);
+    expect(svg.querySelectorAll('.botanical-sprig').length).toBe(0);
     expect(svg.querySelectorAll('image').length).toBe(0);
     expect(svg.querySelectorAll('text.dates').length).toBe(0);
     const css = svg.querySelector('style')?.textContent ?? '';
     expect(css).toContain(
-      `.fancy-v2-bg { fill: ${DARK_FANCY_V2_THEME.backgroundColor}; }`,
+      `.botanical-bg { fill: ${DARK_BOTANICAL_THEME.backgroundColor}; }`,
     );
     expect(css).toContain(
-      `.fancy-v2-branch { fill: ${DARK_FANCY_V2_THEME.inkColor};`,
+      `.botanical-branch { fill: ${DARK_BOTANICAL_THEME.inkColor};`,
     );
   });
 });

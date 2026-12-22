@@ -86,8 +86,8 @@
         }).update({ startIndi: 'I9555' });
 
         topola.createChart({
-          svg: '#fancyV2',
-          config: topola.createFancyV2Config({
+          svg: '#botanical',
+          config: topola.createBotanicalConfig({
             model: graph,
             title: 'Descendants of Piotr Sasin',
           }),
@@ -154,7 +154,7 @@
       <li><a href="#tudorTitle">Tree with images</a></li>
       <li><a href="#descendantsTitle">Descendants – simple boxes</a></li>
       <li><a href="#fancyTitle">Fancy tree</a></li>
-      <li><a href="#fancyV2Title">Fancy tree v2</a></li>
+      <li><a href="#botanicalTitle">Botanical tree</a></li>
     </ul>
 
     <h1 id="relativesTitle">Relatives chart</h1>
@@ -207,12 +207,12 @@
     </div>
     <svg class="graph" id="fancy"></svg>
 
-    <h1 id="fancyV2Title">Fancy tree v2</h1>
+    <h1 id="botanicalTitle">Botanical tree</h1>
     <p>Botanical-engraving style inspired by <a href="https://imgur.com/a/T02Kc7X">https://imgur.com/a/T02Kc7X</a></p>
     <div>
-      <button onclick="download('fancyV2')">Download SVG</button>
-      <button onclick="printChart('fancyV2')">Print</button>
+      <button onclick="download('botanical')">Download SVG</button>
+      <button onclick="printChart('botanical')">Print</button>
     </div>
-    <svg class="graph" id="fancyV2"></svg>
+    <svg class="graph" id="botanical"></svg>
   </body>
 </html>
