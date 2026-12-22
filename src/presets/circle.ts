@@ -134,6 +134,43 @@ export function createCircleNodePlugin<TTheme extends CoreTheme = CircleTheme>(
       defaultCircleLabel(person, options.unnamedLabel));
   const namespace = options.namespace ?? 'circle';
 
+  // The chart interpolates regions by person ID, including interrupted swaps.
+  // Keep a constant path command sequence: a zero-height arc is a diameter.
+  function positionHalves(
+    group: SVGGElement,
+    node: LayoutNode,
+    theme: TTheme,
+    set: (el: SVGElement, attrs: Record<string, string>) => void,
+  ) {
+    if (!node.indiId || !node.spouseId) return;
+    const t = mergeCircleTheme(theme);
+    const r = t.coupleDiameter / 2;
+    const inner = Math.max(1, r - t.circleStrokeWidth / 2 - 1.5);
+    for (const [index, half] of group
+      .querySelectorAll<SVGGElement>('g.half')
+      .entries()) {
+      const region = node.regions[index]!;
+      const bottom = Math.max(0, Math.min(1, 1 + region.y / r));
+      set(half.querySelector<SVGPathElement>('.background')!, {
+        d: `M ${-r} 0 A ${r} ${r * (1 - bottom)} 0 0 1 ${r} 0 A ${r} ${r * bottom} 0 0 1 ${-r} 0 Z`,
+      });
+      const label = half.querySelector('text');
+      if (label) set(label, { transform: `translate(0, ${-4 + 18 * bottom})` });
+      // Two quarter-circle cubics let the open strokes invert continuously
+      // without interpolating SVG sweep flags (which must be 0 or 1).
+      for (const arc of half.querySelectorAll<SVGPathElement>(
+        '.frame, .selection-ring',
+      )) {
+        const x = arc.classList.contains('frame') ? r : inner;
+        const y = x * (2 * bottom - 1);
+        const k = (4 * (Math.SQRT2 - 1)) / 3;
+        set(arc, {
+          d: `M ${-x} 0 C ${-x} ${k * y} ${-k * x} ${y} 0 ${y} S ${x} ${k * y} ${x} 0`,
+        });
+      }
+    }
+  }
+
   return {
     defaultTheme: DEFAULT_CIRCLE_THEME as Partial<CoreTheme> as Partial<TTheme>,
 
@@ -284,6 +321,10 @@ export function createCircleNodePlugin<TTheme extends CoreTheme = CircleTheme>(
       return map;
     },
 
+    resizeNode(group, node, ctx) {
+      positionHalves(group, node, ctx.theme, ctx.animation.move);
+    },
+
     drawNode(
       group: SVGGElement,
       node: LayoutNode,
@@ -365,56 +406,22 @@ export function createCircleNodePlugin<TTheme extends CoreTheme = CircleTheme>(
       ): SVGElement => ringElement('frame', tag, attributes);
 
       if (personCount >= 2 && node.indiId && node.spouseId) {
-        // Top semicircle for indi
-        const topG = doc.createElementNS(SVG_NS, 'g');
-        const topPath = doc.createElementNS(SVG_NS, 'path');
-        topPath.setAttribute('class', 'background');
-        topPath.setAttribute(
-          'd',
-          `M ${-radius} 0 A ${radius} ${radius} 0 0 1 ${radius} 0 Z`,
-        );
-        topG.appendChild(topPath);
-        appendFittedLabel(topG, node.indiId, -4);
-        topG.appendChild(
-          ringElement('selection-ring', 'path', {
-            d: `M ${-innerRingRadius} 0 A ${innerRingRadius} ${innerRingRadius} 0 0 1 ${innerRingRadius} 0`,
-          }),
-        );
-        wrapper.appendChild(topG);
-        ctx.helpers.markPerson(topG, node.indiId);
-
-        // Bottom semicircle for spouse
-        const botG = doc.createElementNS(SVG_NS, 'g');
-        const botPath = doc.createElementNS(SVG_NS, 'path');
-        botPath.setAttribute('class', 'background');
-        botPath.setAttribute(
-          'd',
-          `M ${-radius} 0 A ${radius} ${radius} 0 0 0 ${radius} 0 Z`,
-        );
-        botG.appendChild(botPath);
-        appendFittedLabel(botG, node.spouseId, 14);
-        botG.appendChild(
-          ringElement('selection-ring', 'path', {
-            d: `M ${-innerRingRadius} 0 A ${innerRingRadius} ${innerRingRadius} 0 0 0 ${innerRingRadius} 0`,
-          }),
-        );
-        wrapper.appendChild(botG);
-        ctx.helpers.markPerson(botG, node.spouseId);
-
-        if (t.colorTarget === 'frame') {
-          // Style schemes colour the border: each person has a half of it,
-          // inside the group that carries the classes of the person.
-          topG.appendChild(
-            frameElement('path', {
-              d: `M ${-radius} 0 A ${radius} ${radius} 0 0 1 ${radius} 0`,
-            }),
-          );
-          botG.appendChild(
-            frameElement('path', {
-              d: `M ${-radius} 0 A ${radius} ${radius} 0 0 0 ${radius} 0`,
-            }),
-          );
-        } else {
+        for (const id of [node.indiId, node.spouseId]) {
+          const half = doc.createElementNS(SVG_NS, 'g');
+          half.setAttribute('class', 'half');
+          half.appendChild(ringElement('background', 'path', {}));
+          appendFittedLabel(half, id, 0);
+          half.appendChild(ringElement('selection-ring', 'path', {}));
+          if (t.colorTarget === 'frame')
+            half.appendChild(frameElement('path', {}));
+          wrapper.appendChild(half);
+          ctx.helpers.markPerson(half, id);
+        }
+        positionHalves(group, node, ctx.theme, (el, attrs) => {
+          for (const [name, value] of Object.entries(attrs))
+            el.setAttribute(name, value);
+        });
+        if (t.colorTarget !== 'frame') {
           // One border for the couple, on top of both halves. Rules of
           // style schemes for `.frame` (the dashes of `quayScheme`) do not
           // reach it; they need the colour target `frame`.

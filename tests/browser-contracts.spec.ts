@@ -249,7 +249,7 @@ test.describe('Browser contracts (Stage 2 getBBox containment & standalone SVG f
             }
 
             const svgEl = document.getElementById('chart')!;
-            const serializedSvg = new XMLSerializer().serializeToString(svgEl);
+            const serializedSvg = t4.serializeStandaloneSvg(svgEl, { stripExpanders: false });
             return { violations, serializedSvg };
           },
           {
@@ -413,4 +413,47 @@ test.describe('Browser contracts (Stage 2 getBBox containment & standalone SVG f
       expect(standalonePng.equals(livePng)).toBe(true);
     }
   });
+});
+
+test('standalone helpers preserve translated viewport, namespaces and edge pixels', async ({ page }) => {
+  await page.setContent(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"></svg>`);
+  await page.addScriptTag({ content: await getTopola4Bundle() });
+  const samples = await page.evaluate(async (url) => {
+    const t = (window as unknown as { topola4: typeof import('../src/index.js') }).topola4;
+    const ns = 'http://www.w3.org/2000/svg';
+    const xlink = 'http://www.w3.org/1999/xlink';
+    const results = [];
+    for (const svg of [document.querySelector('svg')!, document.createElementNS(ns, 'svg')]) {
+      svg.setAttribute('width', '100%');
+      svg.setAttribute('height', '10cm');
+      svg.setAttribute('viewBox', '-10 20 80 60');
+      for (const legacy of [false, true]) {
+        const image = document.createElementNS(ns, 'image');
+        image.setAttributeNS(legacy ? xlink : null, legacy ? 'xlink:href' : 'href', url);
+        image.setAttribute('width', '1');
+        image.setAttribute('height', '1');
+        image.setAttribute('y', '30');
+        svg.append(image);
+      }
+      const mark = document.createElementNS(ns, 'rect');
+      for (const [key, value] of Object.entries({ x: '65', y: '75', width: '5', height: '5', fill: 'red' })) mark.setAttribute(key, value);
+      svg.append(mark);
+      const options = { width: 160, height: 120, backgroundColor: 'blue' };
+      for (const xml of [t.toStandaloneSvg(svg, options).outerHTML, t.serializeStandaloneSvg(svg, options)]) {
+        const doc = new DOMParser().parseFromString(xml, 'image/svg+xml');
+        if (doc.querySelector('parsererror') || doc.documentElement.namespaceURI !== ns ||
+            doc.querySelector('image')?.getAttribute('href') !== url ||
+            doc.querySelectorAll('image')[1]?.getAttributeNS(xlink, 'href') !== url) throw new Error(xml);
+        const img = new Image();
+        img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml);
+        await img.decode();
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d')!;
+        ctx.drawImage(img, 0, 0);
+        results.push([...ctx.getImageData(0, 0, 1, 1).data, ...ctx.getImageData(159, 119, 1, 1).data]);
+      }
+    }
+    return results;
+  }, SAMPLE_PORTRAIT_DATA_URL);
+  expect(samples).toEqual(Array(4).fill([0, 0, 255, 255, 255, 0, 0, 255]));
 });

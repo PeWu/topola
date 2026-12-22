@@ -33,21 +33,6 @@ import type {
   ViewState,
 } from './types.js';
 
-function createFilteredChildGraph(
-  base: FamilyGraph,
-  hiddenChildId: string,
-): FamilyGraph {
-  return {
-    hasPerson: (id) => base.hasPerson(id),
-    hasFamily: (id) => base.hasFamily(id),
-    getPersonParentFamily: (pid) => base.getPersonParentFamily(pid),
-    getPersonSpouseFamilies: (pid) => base.getPersonSpouseFamilies(pid),
-    getFamilyPartners: (fid) => base.getFamilyPartners(fid),
-    getFamilyChildren: (fid) =>
-      base.getFamilyChildren(fid).filter((cid) => cid !== hiddenChildId),
-  };
-}
-
 /**
  * The block of an ancestor couple: the couple (the primary root), its other
  * marriages and all descendants except the line to the start person. The
@@ -90,115 +75,66 @@ function buildAncestorBlockSeeds(
   husbId: string | undefined,
   wifeId: string | undefined,
   outerIsLeft: boolean,
+  candidateLimit: number,
   problems: Problem[],
 ): {
   seeds: AncestorMarriageSeed[];
-  owners: Array<{ ownerId: string; ownerSide: 'indi' | 'spouse' } | null>;
+  owners: Map<string, { ownerId: string; ownerSide: 'indi' | 'spouse' }>;
 } {
-  const seenFamIds = new Set<string>([primaryFamId]);
-
-  const husbExtras: Array<{
-    seed: AncestorMarriageSeed;
-    ownerId: string;
-    ownerSide: 'indi' | 'spouse';
-  }> = [];
-  const wifeExtras: Array<{
-    seed: AncestorMarriageSeed;
-    ownerId: string;
-    ownerSide: 'indi' | 'spouse';
-  }> = [];
-
-  if (husbId && graph.hasPerson(husbId)) {
-    for (const fid of getValidSpouseFamilies(graph, husbId, problems)) {
-      if (seenFamIds.has(fid)) continue;
-      seenFamIds.add(fid);
-      const other = getSpouseOfPerson(graph, husbId, fid, problems);
-      if (outerIsLeft && other !== undefined) {
-        // Place other partner on outer left and husbId on inner right facing [H | W]!
-        husbExtras.push({
-          seed: { familyId: fid, indiId: other, spouseId: husbId },
-          ownerId: husbId,
-          ownerSide: 'spouse',
-        });
-      } else {
-        husbExtras.push({
-          seed: { familyId: fid, indiId: husbId, spouseId: other },
-          ownerId: husbId,
-          ownerSide: 'indi',
-        });
-      }
-    }
-  }
-
-  if (wifeId && graph.hasPerson(wifeId)) {
-    for (const fid of getValidSpouseFamilies(graph, wifeId, problems)) {
-      if (seenFamIds.has(fid)) continue;
-      seenFamIds.add(fid);
-      const other = getSpouseOfPerson(graph, wifeId, fid, problems);
-      if (!outerIsLeft && other !== undefined) {
-        // Place wifeId on inner left facing [H | W] and other partner on outer right!
-        wifeExtras.push({
-          seed: { familyId: fid, indiId: wifeId, spouseId: other },
-          ownerId: wifeId,
-          ownerSide: 'indi',
-        });
-      } else if (other !== undefined) {
-        wifeExtras.push({
-          seed: { familyId: fid, indiId: other, spouseId: wifeId },
-          ownerId: wifeId,
-          ownerSide: 'spouse',
-        });
-      } else {
-        wifeExtras.push({
-          seed: { familyId: fid, indiId: wifeId },
-          ownerId: wifeId,
-          ownerSide: 'indi',
-        });
-      }
-    }
-  }
-
-  const primarySeed: AncestorMarriageSeed = {
+  const primary: AncestorMarriageSeed = {
     familyId: primaryFamId,
     indiId: husbId,
     spouseId: wifeId,
     isPrimary: true,
     nodeId: primaryNodeId,
   };
-
-  if (husbExtras.length === 0 && wifeExtras.length === 0) {
-    return { seeds: [primarySeed], owners: [null] };
-  }
-
-  if (outerIsLeft) {
-    // Extra marriages on LEFT, [H | W] rightmost (innermost):
-    // [...wifeExtras, ...husbExtras.reverse(), primarySeed] puts husbExtras immediately left of H!
-    const orderedExtras = [...wifeExtras, ...husbExtras.reverse()];
-    return {
-      seeds: [...orderedExtras.map((e) => e.seed), primarySeed],
-      owners: [
-        ...orderedExtras.map((e) => ({
-          ownerId: e.ownerId,
-          ownerSide: e.ownerSide,
-        })),
-        null,
-      ],
-    };
-  }
-
-  // Extra marriages on RIGHT, [H | W] leftmost (innermost):
-  // [primarySeed, ...wifeExtras, ...husbExtras] puts wifeExtras immediately right of W!
-  const orderedExtras = [...wifeExtras, ...husbExtras];
-  return {
-    seeds: [primarySeed, ...orderedExtras.map((e) => e.seed)],
-    owners: [
-      null,
-      ...orderedExtras.map((e) => ({
-        ownerId: e.ownerId,
-        ownerSide: e.ownerSide,
-      })),
-    ],
+  const owners = new Map<
+    string,
+    { ownerId: string; ownerSide: 'indi' | 'spouse' }
+  >();
+  const seeds: AncestorMarriageSeed[] = [];
+  // Admission can skip extras before the already-counted primary. Family
+  // IDs are unique within this block; compacted row indices are not stable.
+  const add = (familyId: string, ownerId: string, ownerOnRight: boolean) => {
+    const other = getSpouseOfPerson(graph, ownerId, familyId, problems);
+    const swap = ownerOnRight && other !== undefined;
+    seeds.push({
+      familyId,
+      indiId: swap ? other : ownerId,
+      spouseId: swap ? ownerId : other,
+    });
+    owners.set(familyId, { ownerId, ownerSide: swap ? 'spouse' : 'indi' });
   };
+
+  // Husband takes precedence for shared extras, but wife's extras come first
+  // in the row. Only keep IDs for the reverse-order pass, not whole nodes.
+  if (candidateLimit > 0) {
+    const husbandFamilies = new Set(
+      husbId && graph.hasPerson(husbId)
+        ? getValidSpouseFamilies(graph, husbId, problems)
+        : [],
+    );
+    husbandFamilies.delete(primaryFamId);
+    if (wifeId && graph.hasPerson(wifeId)) {
+      for (const id of getValidSpouseFamilies(graph, wifeId, problems)) {
+        if (id === primaryFamId || husbandFamilies.has(id)) continue;
+        add(id, wifeId, outerIsLeft);
+        if (seeds.length >= candidateLimit) break;
+      }
+    }
+    if (husbId && seeds.length < candidateLimit) {
+      const ordered = outerIsLeft
+        ? [...husbandFamilies].reverse()
+        : husbandFamilies;
+      for (const id of ordered) {
+        add(id, husbId, outerIsLeft);
+        if (seeds.length >= candidateLimit) break;
+      }
+    }
+  }
+  if (outerIsLeft) seeds.push(primary);
+  else seeds.unshift(primary);
+  return { seeds, owners };
 }
 
 /**
@@ -278,8 +214,11 @@ export function buildRelativesStage1(
   // Its nodes are the primary couples of the ancestor blocks. They take their
   // ids here, before the blocks are filled, so that every couple is drawn
   // with the id its expanders were looked up with (ViewState.collapsed).
-  const validSpouseFamilies = getValidSpouseFamilies(graph, startIndi, []);
-  const firstFamId = validSpouseFamilies[0];
+  const [firstFamId, secondFamId] = getValidSpouseFamilies(
+    graph,
+    startIndi,
+    [],
+  );
   const [firstPartner, secondPartner] =
     firstFamId !== undefined
       ? graph.getFamilyPartners(firstFamId)
@@ -294,7 +233,7 @@ export function buildRelativesStage1(
             familyId: firstFamId,
             swapPartners:
               firstPartner !== startIndi && secondPartner === startIndi,
-            omitSpouseAncestors: validSpouseFamilies.length > 1,
+            omitSpouseAncestors: secondFamId !== undefined,
           }
         : { kind: 'person', personId: startIndi },
     baseGeneration,
@@ -331,8 +270,8 @@ export function buildRelativesStage1(
       ancSkeleton.root.expanders.spouseParents;
   }
 
-  // Map skeleton parent->child slot ('indiParents' vs 'spouseParents') from ancSkeleton.links
-  const slotBySkeletonEdge = new Map<string, 'indiParents' | 'spouseParents'>();
+  // Each ancestor occurrence has exactly one edge towards the focus.
+  const slotByAncestorId = new Map<string, 'indiParents' | 'spouseParents'>();
   const indiChildBySkeletonId = new Map<string, string>();
   const spouseChildBySkeletonId = new Map<string, string>();
   for (const l of ancSkeleton.links) {
@@ -340,7 +279,7 @@ export function buildRelativesStage1(
       l.kind === 'parentChild' &&
       (l.toSlot === 'indiParents' || l.toSlot === 'spouseParents')
     ) {
-      slotBySkeletonEdge.set(`${l.toNodeId}->${l.fromNodeId}`, l.toSlot);
+      slotByAncestorId.set(l.fromNodeId, l.toSlot);
       if (l.toSlot === 'indiParents') {
         indiChildBySkeletonId.set(l.toNodeId, l.fromNodeId);
       } else {
@@ -370,8 +309,7 @@ export function buildRelativesStage1(
   while (topDownTodo.length > 0) {
     const { sNode, parent, depth } = topDownTodo.pop()!;
     if (parent) {
-      const slot =
-        slotBySkeletonEdge.get(`${parent.id}->${sNode.id}`) ?? 'indiParents';
+      const slot = slotByAncestorId.get(sNode.id) ?? 'indiParents';
       const parentMeta = metaMap.get(parent.id);
       const left =
         parentMeta && !parentMeta.middle
@@ -412,7 +350,6 @@ export function buildRelativesStage1(
       meta.parentSlot === 'spouseParents'
         ? meta.parent.spouseId!
         : meta.parent.indiId!;
-    const filteredGraph = createFilteredChildGraph(graph, directChildId);
 
     const outerIsLeft = meta.left;
     const { seeds, owners } = buildAncestorBlockSeeds(
@@ -422,13 +359,16 @@ export function buildRelativesStage1(
       sNode.indiId,
       sNode.spouseId,
       outerIsLeft,
+      // Keep one refused candidate to trigger NODE_LIMIT_REACHED exactly once.
+      !budget ? Infinity : budget.reached ? 0 : budget.limit - budget.count + 1,
       problems,
     );
 
     const blockGen = baseGeneration - meta.depth;
     const blockPrefix = `rel:b${blockCounter++}`;
     const descBlock = buildDescendantTree({
-      graph: filteredGraph,
+      graph,
+      hiddenChildId: directChildId,
       rootSpec: { kind: 'customRoots', roots: seeds },
       baseGeneration: blockGen,
       // This subtree starts meta.depth generations above the selected root.
@@ -478,7 +418,7 @@ export function buildRelativesStage1(
       >();
 
       for (let idx = 0; idx < rootRowNodes.length; idx++) {
-        const info = owners[idx];
+        const info = owners.get(rootRowNodes[idx]!.familyId!);
         if (!info) continue;
         const list = indicesByOwner.get(info.ownerId) ?? [];
         const slot: Slot =

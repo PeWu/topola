@@ -139,8 +139,11 @@ export function buildHourglassStage1(
   const descRoot = descResult.primaryRootNode;
 
   // Root-spouse promotion when startIndi has at least one valid spouse family.
-  const validSpouseFamilies = getValidSpouseFamilies(graph, startIndi, []);
-  const firstFamId = validSpouseFamilies[0];
+  const [firstFamId, secondFamId] = getValidSpouseFamilies(
+    graph,
+    startIndi,
+    [],
+  );
   const [firstPartner, secondPartner] =
     firstFamId !== undefined
       ? graph.getFamilyPartners(firstFamId)
@@ -154,7 +157,7 @@ export function buildHourglassStage1(
             familyId: firstFamId,
             swapPartners:
               firstPartner !== startIndi && secondPartner === startIndi,
-            omitSpouseAncestors: validSpouseFamilies.length > 1,
+            omitSpouseAncestors: secondFamId !== undefined,
           }
         : { kind: 'person', personId: startIndi },
     baseGeneration,

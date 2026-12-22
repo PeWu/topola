@@ -73,6 +73,9 @@ const chart = createChart({
   config: {
     graph,
     chart: 'hourglass',
+    maxAncestorGenerations: 5,
+    maxDescendantGenerations: 3,
+    maxNodes: 2000,
     animate: true,
     expanders: true,
     nodePlugin: createDetailedNodePlugin({ model: graph }),
@@ -93,6 +96,13 @@ const chart = createChart({
 
 chart.update({ startIndi, baseGeneration, collapsed });
 ```
+
+For large graphs, set both generation limits and a node budget. Check the returned
+layout's `problems` for `NODE_LIMIT_REACHED` before displaying or exporting a
+partial chart. The budget bounds output, not time: collapsed rows still check
+cycles, and ordering an ancestor's remarriages can require all their families.
+Descendant diagnostics follow traversal order and omit edges beyond the generation
+boundary or after truncation. They are not a complete graph validation report.
 
 You can also compute layouts without a browser DOM using `computeLayout()` (for example with `createFixedTextMeasurer()`).
 

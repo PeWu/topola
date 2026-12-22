@@ -908,6 +908,7 @@ export function createChart<TTheme extends CoreTheme = CoreTheme>(
       const start = settled ? geometry : mixGeometry(shown, geometry, 0);
       const geometryChanged = !settled && !sameGeometry(start, geometry);
       const resizes = nodePlugin.resizeNode !== undefined;
+      let restoreFocus: MarkedElementRecord | undefined;
 
       // A resize that was interrupted may have left the drawing anywhere
       // between two geometries; the plug-in brings it to the new one.
@@ -950,6 +951,11 @@ export function createChart<TTheme extends CoreTheme = CoreTheme>(
           }
         }
 
+        if (currentConfig.keyboard && state.group.contains(doc.activeElement)) {
+          restoreFocus = state.marked.find(
+            (item) => item.element === doc.activeElement,
+          );
+        }
         while (state.group.firstChild) {
           state.group.removeChild(state.group.firstChild);
         }
@@ -1022,6 +1028,17 @@ export function createChart<TTheme extends CoreTheme = CoreTheme>(
 
       // Refresh StyleScheme classes across all surviving & entered marked elements
       refreshMarkedElements(node.id, state, schemes, viewState);
+      if (restoreFocus) {
+        const focused = restoreFocus;
+        state.marked
+          .find(
+            (item) =>
+              item.keyboard &&
+              item.kind === focused.kind &&
+              item.entityId === focused.entityId,
+          )
+          ?.element.focus({ preventScroll: true });
+      }
 
       if (isEnter) {
         if (shouldAnimate) {

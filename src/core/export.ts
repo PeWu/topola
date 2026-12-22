@@ -20,48 +20,43 @@ export interface StandaloneSvgOptions {
   height?: number | undefined;
 }
 
+function pixels(value: string | null): number | undefined {
+  const match = value
+    ?.trim()
+    .match(/^([+]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)(?:px)?$/i);
+  const n = Number(match?.[1]);
+  return Number.isFinite(n) && n > 0 ? n : undefined;
+}
+
 function resolveSvgDimensions(
-  svgEl: SVGSVGElement,
+  svg: SVGSVGElement,
   options?: StandaloneSvgOptions,
-): { width: number | undefined; height: number | undefined } {
-  let width =
-    typeof options?.width === 'number' &&
-    Number.isFinite(options.width) &&
-    options.width > 0
-      ? options.width
+) {
+  const values = svg
+    .getAttribute('viewBox')
+    ?.trim()
+    .split(/[\s,]+/)
+    .map(Number);
+  const box =
+    values?.length === 4 &&
+    values.every(Number.isFinite) &&
+    values[2]! > 0 &&
+    values[3]! > 0
+      ? values
       : undefined;
-  let height =
-    typeof options?.height === 'number' &&
-    Number.isFinite(options.height) &&
-    options.height > 0
-      ? options.height
-      : undefined;
-
-  if (width === undefined) {
-    const attrW = parseFloat(svgEl.getAttribute('width') ?? '');
-    if (Number.isFinite(attrW) && attrW > 0) width = attrW;
-  }
-  if (height === undefined) {
-    const attrH = parseFloat(svgEl.getAttribute('height') ?? '');
-    if (Number.isFinite(attrH) && attrH > 0) height = attrH;
-  }
-
-  if (width === undefined || height === undefined) {
-    const vb = (svgEl.getAttribute('viewBox') ?? '')
-      .trim()
-      .split(/[\s,]+/)
-      .map(Number);
-    if (vb.length === 4) {
-      if (width === undefined && Number.isFinite(vb[2]) && vb[2]! > 0) {
-        width = vb[2];
-      }
-      if (height === undefined && Number.isFinite(vb[3]) && vb[3]! > 0) {
-        height = vb[3];
-      }
-    }
-  }
-
-  return { width, height };
+  const sourceWidth = pixels(svg.getAttribute('width')) ?? box?.[2];
+  const sourceHeight = pixels(svg.getAttribute('height')) ?? box?.[3];
+  const width = pixels(String(options?.width)) ?? sourceWidth;
+  const height = pixels(String(options?.height)) ?? sourceHeight;
+  // Overrides scale the output viewport, never the source coordinate system.
+  return {
+    width,
+    height,
+    x: box?.[0] ?? 0,
+    y: box?.[1] ?? 0,
+    userWidth: box?.[2] ?? sourceWidth ?? width,
+    userHeight: box?.[3] ?? sourceHeight ?? height,
+  };
 }
 
 /**
@@ -78,8 +73,13 @@ export function toStandaloneSvg(
   const clone = svgEl.cloneNode(true) as SVGSVGElement;
   const doc = clone.ownerDocument;
 
-  clone.setAttribute('xmlns', SVG_NS);
-  clone.setAttribute('xmlns:xlink', XLINK_NS);
+  // Plain setAttribute declarations have no namespace and can be duplicated
+  // by XMLSerializer when it supplies its own binding.
+  const xmlns = 'http://www.w3.org/2000/xmlns/';
+  clone.removeAttribute('xmlns');
+  clone.removeAttribute('xmlns:xlink');
+  clone.setAttributeNS(xmlns, 'xmlns', SVG_NS);
+  clone.setAttributeNS(xmlns, 'xmlns:xlink', XLINK_NS);
 
   // Clean interactive pan/zoom/transition inline styles on the root SVG.
   for (const prop of [
@@ -95,11 +95,14 @@ export function toStandaloneSvg(
     clone.removeAttribute('style');
   }
 
-  const { width, height } = resolveSvgDimensions(clone, options);
+  const { width, height, x, y, userWidth, userHeight } = resolveSvgDimensions(
+    clone,
+    options,
+  );
   if (width !== undefined && height !== undefined) {
     clone.setAttribute('width', String(width));
     clone.setAttribute('height', String(height));
-    clone.setAttribute('viewBox', `0 0 ${width} ${height}`);
+    clone.setAttribute('viewBox', `${x} ${y} ${userWidth} ${userHeight}`);
   }
 
   if (options?.stripExpanders ?? true) {
@@ -130,10 +133,10 @@ export function toStandaloneSvg(
   if (options?.backgroundColor && width !== undefined && height !== undefined) {
     const bgRect = doc.createElementNS(SVG_NS, 'rect');
     bgRect.setAttribute('class', 'topola-export-bg');
-    bgRect.setAttribute('x', '0');
-    bgRect.setAttribute('y', '0');
-    bgRect.setAttribute('width', String(width));
-    bgRect.setAttribute('height', String(height));
+    bgRect.setAttribute('x', String(x));
+    bgRect.setAttribute('y', String(y));
+    bgRect.setAttribute('width', String(userWidth));
+    bgRect.setAttribute('height', String(userHeight));
     bgRect.setAttribute('fill', options.backgroundColor);
 
     // Insert after leading <style>/<defs> elements so CSS stays first and

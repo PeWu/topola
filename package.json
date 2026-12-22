@@ -45,6 +45,7 @@
     "server": "browser-sync start --server demo --files demo",
     "start": "concurrently \"npm run watch\" \"npm run server\"",
     "test": "vitest run",
+    "test:packed": "node tests/packed.mjs",
     "typecheck": "tsc -p tsconfig.tests.json",
     "test:screenshots": "playwright test",
     "watch-test": "vitest",

@@ -31,13 +31,6 @@ const FRAME_MS = 16;
 /** A whole animation (200 ms + 500 ms + 200 ms) and a bit. */
 const ANIMATION_MS = 960;
 
-/**
- * Known issue: in the Circle look the two halves of a couple swap at once when
- * the spouse of the selected person is selected. Pinned down by the test
- * "circle spouse swap"; random walks do not use circles because of it.
- */
-const KNOWN_ISSUE_CIRCLE_SWAP = true;
-
 type Preset = 'detailed' | 'simple' | 'circle';
 type ChartKind = 'hourglass' | 'relatives';
 type Direction = 'down' | 'up' | 'right' | 'left';
@@ -737,13 +730,7 @@ test.describe('Animation smoothness: scripted cases on a small tree', () => {
   test('circle spouse swap', async ({ page }) => {
     await openChart(page, small({ preset: 'circle', direction: 'up' }));
     const report = await run(page, [click('I2')]);
-    // Nothing but the two halves of the couple may jump, and only at the click.
-    const others = report.violations.filter(
-      (v) =>
-        v.kind !== 'jump' || v.frame !== 0 || !v.key.startsWith('person:F1:'),
-    );
-    expect(others).toEqual([]);
-    expect(report.violations.length > 0).toBe(KNOWN_ISSUE_CIRCLE_SWAP);
+    expect(describe(report)).toEqual([]);
   });
 
   test('a person without any relatives', async ({ page }) => {
@@ -828,6 +815,16 @@ interface Walk {
 }
 
 const WALKS: Walk[] = [
+  {
+    name: 'small tree, interrupted circles',
+    tree: SMALL_TREE,
+    seeds: [17],
+    clicks: 20,
+    interruptProb: 0.65,
+    preset: 'circle',
+    chart: 'hourglass',
+    direction: 'up',
+  },
   {
     name: 'small tree, hourglass',
     tree: SMALL_TREE,

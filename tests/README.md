@@ -2,6 +2,8 @@
 
 Automated test suites for Topola 4, powered by **Vitest** (`npm test`) and **Playwright** (`npm run test:screenshots`). `npm run typecheck` type-checks the tests together with the sources (Vitest and Playwright strip types without checking them).
 
+Run `npm run build && npm run test:packed` to check the distributable. This installs the npm tarball in a temporary project, compiles a strict TypeScript consumer, loads all public ESM entry points, and checks Detailed name and event baselines in exported SVGs. It does not publish anything.
+
 ## Suites
 
 | File / Directory | Description |
@@ -12,6 +14,8 @@ Automated test suites for Topola 4, powered by **Vitest** (`npm test`) and **Pla
 | [tests/core/oracle-layout-helpers.ts](core/oracle-layout-helpers.ts) | Shared V3 oracle node-sizing double and bounding-box overlap checker used by the `Hourglass` and `Relatives` layout suites. |
 | [tests/core/hourglass-layout.spec.ts](core/hourglass-layout.spec.ts) | V3 coordinate parity across 296 `Hourglass` / `Descendant` layouts, `maxDescendantGenerations: 0` parity and invariants across all 148 scenarios, 4-direction reflection/transposition invariants, and cycle/missing-ref resilience. |
 | [tests/core/relatives-layout.spec.ts](core/relatives-layout.spec.ts) | V3 coordinate parity on clean ancestor trees, non-overlap & link invariants across 100% of generated topologies, Issue #30 remarried-ancestor tests, and parentless-family regressions. |
+| [tests/core/engine-regressions.spec.ts](core/engine-regressions.spec.ts) | Capped remarriage chains, ambiguous family IDs, and graph calls at layout boundaries. |
+| [tests/core/export-and-circle.spec.ts](core/export-and-circle.spec.ts) | SVG viewport and XML round trips, Circle geometry at reroot, and keyboard focus. |
 | [tests/core/layout-robustness.spec.ts](core/layout-robustness.spec.ts) | Layout invariants beyond coordinates: unique node and link ids (also for numeric ids), collapsing every expander of the oracle scenarios in both charts, cycles, id collisions, inconsistent host graphs, problems reported once, very large blocks, and ancestor lines thousands of generations long. |
 | [tests/core/chart-contracts.spec.ts](core/chart-contracts.spec.ts) | Contracts of the `Chart` for layers, plug-ins and hosts: animation helpers under interrupting updates, layer groups, their paint order and `dispose`, geometry comparison, animated `<svg>` size, config methods and their errors, per-drawing animation, containers, scope classes and `scopeId`, keyboard access, and the text measurer of a document. |
 | [tests/core/chart-animation.spec.ts](core/chart-animation.spec.ts) | Stateful `Chart` diffing, D3 transition lifecycle, mid-flight interrupt-and-glide, `.topola-<id>` style isolation, `document.fonts` auto-remeasurement, and directional expanders. |

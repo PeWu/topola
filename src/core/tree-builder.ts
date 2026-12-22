@@ -165,6 +165,8 @@ export interface AncestorMarriageSeed {
 }
 
 export interface DescendantBuildOptions {
+  /** The direct line is drawn separately in relatives blocks. */
+  hiddenChildId?: string;
   graph: FamilyGraph;
   rootSpec:
     | { kind: 'person'; personId: string }
@@ -282,15 +284,15 @@ function getValidPartners(
   return [father, mother];
 }
 
-function getValidChildren(
+function* getValidChildren(
   graph: FamilyGraph,
   familyId: string,
   problems: Problem[],
-): string[] {
-  const valid: string[] = [];
+  hiddenChildId?: string,
+): Generator<string> {
   const seen = new Set<string>();
   for (const childId of graph.getFamilyChildren(familyId)) {
-    if (seen.has(childId)) continue;
+    if (childId === hiddenChildId || seen.has(childId)) continue;
     seen.add(childId);
     if (!graph.hasPerson(childId)) {
       problems.push({
@@ -300,9 +302,8 @@ function getValidChildren(
       });
       continue;
     }
-    valid.push(childId);
+    yield childId;
   }
-  return valid;
 }
 
 function shouldKeepParentFamily(
@@ -327,8 +328,8 @@ function shouldKeepParentFamily(
   if (!retainParentlessFamilies) {
     return false;
   }
-  const validChildren = getValidChildren(graph, famc, []);
-  return validChildren.length > 1;
+  const [, second] = getValidChildren(graph, famc, []);
+  return second !== undefined;
 }
 
 /**
@@ -511,8 +512,8 @@ export function buildAncestorTree(options: AncestorBuildOptions): {
 
     if (!indiPartner && !spousePartner) {
       if (retainParentlessFamilies) {
-        const validChildren = getValidChildren(graph, familyId, []);
-        if (validChildren.length > 1) {
+        const [, second] = getValidChildren(graph, familyId, []);
+        if (second !== undefined) {
           nodes.push(node);
         }
       }
@@ -558,12 +559,11 @@ export function getSpouseOfPerson(
  * Returns the spouse families of a person that exist and have the person as
  * a partner, each of them once. The others are reported as problems.
  */
-export function getValidSpouseFamilies(
+export function* getValidSpouseFamilies(
   graph: FamilyGraph,
   personId: string,
   problems: Problem[],
-): string[] {
-  const validFams: string[] = [];
+): Generator<string> {
   const seen = new Set<string>();
   for (const famId of graph.getPersonSpouseFamilies(personId)) {
     if (seen.has(famId)) continue;
@@ -585,49 +585,44 @@ export function getValidSpouseFamilies(
       });
       continue;
     }
-    validFams.push(famId);
+    yield famId;
   }
-  return validFams;
 }
 
-function createPersonMarriageNodes(
+function* createPersonMarriageNodes(
   graph: FamilyGraph,
   personId: string,
   rowId: string,
   generation: number,
   isRoot: boolean,
   problems: Problem[],
-): BuiltTreeNode[] {
-  const validFams = getValidSpouseFamilies(graph, personId, problems);
-
-  if (validFams.length === 0) {
-    return [
-      {
-        id: personId,
-        rowId,
-        generation,
-        isRoot,
-        indiId: personId,
-        expanders: {},
-        children: [],
-      },
-    ];
-  }
-
-  return validFams.map((famId) => {
-    const spouseId = getSpouseOfPerson(graph, personId, famId, problems);
-    return {
-      id: famId,
+): Generator<BuiltTreeNode> {
+  let married = false;
+  for (const familyId of getValidSpouseFamilies(graph, personId, problems)) {
+    married = true;
+    const spouseId = getSpouseOfPerson(graph, personId, familyId, problems);
+    yield {
+      id: familyId,
       rowId,
       generation,
       isRoot,
       indiId: personId,
       ...(spouseId !== undefined ? { spouseId } : {}),
-      familyId: famId,
+      familyId,
       expanders: {},
       children: [],
     };
-  });
+  }
+  if (!married)
+    yield {
+      id: personId,
+      rowId,
+      generation,
+      isRoot,
+      indiId: personId,
+      expanders: {},
+      children: [],
+    };
 }
 
 /**
@@ -794,39 +789,30 @@ export function buildDescendantTree(options: DescendantBuildOptions): {
     const item = nextStackItem(stack, activePath);
     if (!item) break;
     const { node, familyId, depth } = item;
-    const validChildren = getValidChildren(graph, familyId, problems);
-    const nonCyclicChildren: string[] = [];
-    for (const childId of validChildren) {
+    // Do not request edges beyond the visible boundary. Within it, keep
+    // checking cycles even for collapsed rows (a cycle alone is not foldable).
+    if (maxGenerations !== undefined && depth >= maxGenerations) continue;
+    const folded = collapsed?.has(`${node.id}:children`);
+    if (budget?.reached && !folded) continue;
+    const childRowId = `${rowPrefix}:${depth + 1}`;
+    const childGen = baseGeneration + depth + 1;
+    for (const childId of getValidChildren(
+      graph,
+      familyId,
+      problems,
+      options.hiddenChildId,
+    )) {
       if (activePath.has(`p:${childId}`)) {
         problems.push({
           code: 'CYCLE_DETECTED',
           message: `Cycle detected while expanding descendant "${childId}" of family "${familyId}".`,
           entityId: childId,
         });
-      } else {
-        nonCyclicChildren.push(childId);
+        continue;
       }
-    }
-    if (nonCyclicChildren.length === 0) {
-      continue;
-    }
-
-    if (maxGenerations !== undefined && depth + 1 > maxGenerations) {
-      // Suppress expander at generation limit boundary
-      continue;
-    }
-
-    if (collapsed?.has(`${node.id}:children`)) {
-      node.expanders.children = 'plus';
-      continue;
-    }
-
-    const childRowId = `${rowPrefix}:${depth + 1}`;
-    const childGen = baseGeneration + depth + 1;
-
-    for (const childId of nonCyclicChildren) {
-      if (budget && budget.reached) {
-        break;
+      if (folded) {
+        node.expanders.children = 'plus';
+        continue;
       }
       const childNodes = createPersonMarriageNodes(
         graph,
@@ -913,6 +899,7 @@ export function buildDescendantTree(options: DescendantBuildOptions): {
           toSlot: 'indiParents',
         });
       }
+      if (budget?.reached) break;
     }
 
     // A family whose children all close a cycle has nothing to collapse.
