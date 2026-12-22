@@ -45,6 +45,26 @@ export {
 } from './fancy.js';
 
 export {
+  DARK_BOTANICAL_THEME,
+  DEFAULT_BOTANICAL_NODE_THEME,
+  DEFAULT_BOTANICAL_THEME,
+  createBotanicalBackgroundLayer,
+  createBotanicalBranchLayer,
+  createBotanicalConfig,
+  createBotanicalLeavesLayer,
+  createBotanicalNodePlugin,
+  createBotanicalTitleLayer,
+  createBotanicalTrunkLayer,
+  formatBotanicalYears,
+  type CreateBotanicalConfigOptions,
+  type BotanicalNodePluginOptions,
+  type BotanicalNodeSpecificTheme,
+  type BotanicalNodeTheme,
+  type BotanicalSpecificTheme,
+  type BotanicalTheme,
+} from './botanical.js';
+
+export {
   DARK_GENERATION_PALETTE,
   DARK_SEX_PALETTE,
   DEFAULT_GENERATION_PALETTE,
