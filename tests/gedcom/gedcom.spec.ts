@@ -233,6 +233,53 @@ describe('GEDCOM parser (topola/gedcom)', () => {
       expect(gedcomToModel('')).toEqual({ indis: [], fams: [] });
     });
 
+    it('rejects or skips long non-GEDCOM lines without catastrophic regex backtracking', () => {
+      const start = performance.now();
+      for (const badFirst of [
+        '1'.repeat(20_000),
+        '0'.repeat(20_000),
+        'a' + ' '.repeat(20_000),
+        '1 @' + 'a'.repeat(20_000),
+      ]) {
+        expect(() => gedcomToModel(badFirst)).toThrow(/^Invalid GEDCOM/);
+      }
+      for (const badLine of [
+        '1'.repeat(20_000),
+        '0'.repeat(20_000),
+        'a' + ' '.repeat(20_000),
+        '1 @' + 'a'.repeat(20_000),
+      ]) {
+        expect(gedcomToModel(`0 HEAD\n${badLine}\n`)).toEqual({
+          indis: [],
+          fams: [],
+        });
+      }
+      expect(performance.now() - start).toBeLessThan(1000);
+
+      // Preserve fallback matching for leading-zero levels.
+      let err: unknown;
+      try {
+        gedcomToModel('0001 NAME John /Doe/');
+      } catch (e) {
+        err = e;
+      }
+      expect((err as Error).message).toMatch(/^Invalid GEDCOM/);
+      expect((err as Error).cause).toBeInstanceOf(Error);
+
+      let errZero: unknown;
+      try {
+        gedcomToModel('000 HEAD');
+      } catch (e) {
+        errZero = e;
+      }
+      expect((errZero as Error).message).toMatch(/^Invalid GEDCOM/);
+      expect((errZero as Error).cause).toBeUndefined();
+
+      const model = gedcomToModel('0 @I1@ INDI\n0001 NAME Jane /Doe/\n');
+      expect(model.indis[0]?.firstName).toBe('Jane');
+      expect(model.indis[0]?.lastName).toBe('Doe');
+    });
+
     it('says that text without any GEDCOM line is not GEDCOM, and takes an empty file', () => {
       for (const text of [
         'hello world',

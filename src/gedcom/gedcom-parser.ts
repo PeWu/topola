@@ -20,7 +20,8 @@ export interface GedcomEntry {
 
 const FIRST_LINE_RE = /^\s*0 (?:@[^@]+@ )?[A-Za-z_][A-Za-z0-9_]*(?:\s|$)/;
 // Line pattern fallback for non-standard GEDCOM lines and error classification.
-const LINE_RE = /\s*(0|[1-9]+[0-9]*) (@[^@]+@ |)([A-Za-z0-9_]+)( [^\n\r]*|)/;
+const LINE_RE =
+  /(?<![0-9])0*([1-9][0-9]*|0) (@[^@]+@ |)([A-Za-z0-9_]+)( [^\n\r]*|)/;
 const PTR_REF_RE = /^@([^@#][^@]*)@$/;
 
 function findTag(
