@@ -56,6 +56,7 @@ export function generateChartCss<TTheme extends CoreTheme = CoreTheme>(
     `${scopeSelector} .expander { fill: ${expanderFill}; stroke: ${expanderStroke}; stroke-width: ${expanderStrokeWidth}px; cursor: pointer; }`,
     `${scopeSelector} .expander .expander-hit { fill: transparent; stroke: none; }`,
     `${scopeSelector} .expander:hover { opacity: 0.82; }`,
+    `${scopeSelector} .person-region:focus:not(:focus-visible), ${scopeSelector} .family-region:focus:not(:focus-visible), ${scopeSelector} .expander:focus:not(:focus-visible) { outline: none; }`,
     `${scopeSelector} .person-region:focus-visible, ${scopeSelector} .family-region:focus-visible, ${scopeSelector} .expander:focus-visible { outline: 2px solid #3b82f6; outline-offset: 2px; }`,
   ];
 
