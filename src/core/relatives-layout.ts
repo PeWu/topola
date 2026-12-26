@@ -147,6 +147,7 @@ export function buildRelativesStage1(
     graph: FamilyGraph;
     maxAncestorGenerations?: number | undefined;
     maxDescendantGenerations?: number | undefined;
+    repeatedFamilies?: 'expand' | 'once' | undefined;
     maxNodes?: number | undefined;
     problems: Problem[];
   },
@@ -181,9 +182,16 @@ export function buildRelativesStage1(
 
   const chartIdGen = new IdGenerator();
 
+  // With pedigree collapse (cousin marriages) the same family is reached along
+  // several lines. Its children are drawn once: a family of the direct line in
+  // its own block, any other family where it is met first.
+  const expandedFamilies = new Set<string>();
+  const once = options.repeatedFamilies === 'once';
+
   // 1. Focus person's own descendant block
   const focusDesc = buildDescendantTree({
     graph,
+    ...(once ? { expandedFamilies } : {}),
     rootSpec: { kind: 'person', personId: startIndi },
     baseGeneration,
     maxGenerations: maxDescendantGenerations,
@@ -341,6 +349,12 @@ export function buildRelativesStage1(
   const blocksBySkeletonId = new Map<string, SkeletonBlockDescriptor>();
   let blockCounter = 0;
 
+  // The direct line, which only its own block may draw below a root.
+  const reservedFamilies = new Set<string>();
+  for (const n of [...focusNodes, ...ancSkeleton.nodes]) {
+    if (n.familyId) reservedFamilies.add(n.familyId);
+  }
+
   /** Builds the block of a skeleton node, after those of its children. */
   const buildBlock = (sNode: BuiltTreeNode): void => {
     const meta = metaMap.get(sNode.id);
@@ -369,6 +383,7 @@ export function buildRelativesStage1(
     const descBlock = buildDescendantTree({
       graph,
       hiddenChildId: directChildId,
+      ...(once ? { reservedFamilies, expandedFamilies } : {}),
       rootSpec: { kind: 'customRoots', roots: seeds },
       baseGeneration: blockGen,
       // This subtree starts meta.depth generations above the selected root.

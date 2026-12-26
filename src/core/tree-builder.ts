@@ -167,6 +167,13 @@ export interface AncestorMarriageSeed {
 export interface DescendantBuildOptions {
   /** The direct line is drawn separately in relatives blocks. */
   hiddenChildId?: string;
+  /**
+   * Families that must not be expanded when they are met below a root,
+   * because they have a block of their own (the direct line).
+   */
+  reservedFamilies?: ReadonlySet<string> | undefined;
+  /** Families whose children are drawn already; shared between the trees. */
+  expandedFamilies?: Set<string> | undefined;
   graph: FamilyGraph;
   rootSpec:
     | { kind: 'person'; personId: string }
@@ -794,6 +801,9 @@ export function buildDescendantTree(options: DescendantBuildOptions): {
     if (maxGenerations !== undefined && depth >= maxGenerations) continue;
     const folded = collapsed?.has(`${node.id}:children`);
     if (budget?.reached && !folded) continue;
+    if (options.expandedFamilies?.has(familyId)) continue;
+    if (depth > 0 && options.reservedFamilies?.has(familyId)) continue;
+    options.expandedFamilies?.add(familyId);
     const childRowId = `${rowPrefix}:${depth + 1}`;
     const childGen = baseGeneration + depth + 1;
     for (const childId of getValidChildren(
