@@ -403,6 +403,7 @@ export function computeLayout<TTheme extends CoreTheme = CoreTheme>(
       graph: config.graph,
       maxAncestorGenerations: config.maxAncestorGenerations,
       maxDescendantGenerations: config.maxDescendantGenerations,
+      repeatedFamilies: config.repeatedFamilies,
       maxNodes: config.maxNodes,
       problems: allProblems,
     });

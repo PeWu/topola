@@ -535,6 +535,14 @@ export interface ChartConfig<TTheme extends CoreTheme = CoreTheme> {
    */
   maxDescendantGenerations?: number | undefined;
   /**
+   * What a `relatives` chart does with a family that is reached along several
+   * lines (pedigree collapse, e.g. a marriage of cousins). `expand` draws its
+   * descendants at every occurrence. `once` draws them at one occurrence only;
+   * at the others the couple is drawn without its descendants.
+   * Default: `expand`.
+   */
+  repeatedFamilies?: 'expand' | 'once' | undefined;
+  /**
    * Maximum number of nodes to build in a layout. When reached, further
    * branches are not expanded and a `NODE_LIMIT_REACHED` problem is emitted
    * in `LayoutResult.problems`. Default: unlimited.
