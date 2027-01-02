@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Topola — Pedigree Collapse (Implex) Interactive Preview</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,600;0,700;1,400&display=swap"
+      rel="stylesheet"
+    />
+    <script src="bundle.js"></script>
+    <style>
+      :root {
+        --bg: #f8fafc;
+        --panel: #ffffff;
+        --border: #cbd5e1;
+        --text: #0f172a;
+        --muted: #475569;
+        --accent: #0d9488;
+        --accent-soft: #ccfbf1;
+        --canvas: #ffffff;
+      }
+      body.dark {
+        --bg: #0f172a;
+        --panel: #1e293b;
+        --border: #334155;
+        --text: #f1f5f9;
+        --muted: #94a3b8;
+        --accent: #14b8a6;
+        --accent-soft: #134e4a;
+        --canvas: #0b1120;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: 'Montserrat', system-ui, -apple-system, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+      }
+      header {
+        background: var(--panel);
+        border-bottom: 1px solid var(--border);
+        padding: 12px 18px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+        justify-content: space-between;
+      }
+      header h1 {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 700;
+      }
+      header a {
+        color: var(--accent);
+        font-size: 12px;
+        text-decoration: none;
+      }
+      .toolbar {
+        background: var(--panel);
+        border-bottom: 1px solid var(--border);
+        padding: 10px 18px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px 16px;
+        align-items: center;
+        font-size: 12.5px;
+      }
+      .ctrl {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      label {
+        color: var(--muted);
+        font-weight: 600;
+        font-size: 11.5px;
+      }
+      select,
+      button {
+        font-family: inherit;
+        font-size: 12px;
+        padding: 5px 9px;
+        border-radius: 6px;
+        border: 1px solid var(--border);
+        background: var(--bg);
+        color: var(--text);
+        cursor: pointer;
+      }
+      button.primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #ffffff;
+        font-weight: 600;
+      }
+      .stats {
+        padding: 8px 18px;
+        font-size: 12px;
+        color: var(--muted);
+        display: flex;
+        flex-wrap: wrap;
+        gap: 14px;
+        align-items: center;
+        background: var(--panel);
+        border-bottom: 1px solid var(--border);
+      }
+      .stats strong {
+        color: var(--text);
+      }
+      .toast {
+        margin-left: auto;
+        color: var(--accent);
+        font-weight: 600;
+      }
+      main {
+        flex: 1;
+        overflow: auto;
+        padding: 20px;
+        display: flex;
+        justify-content: center;
+        align-items: flex-start;
+      }
+      .chart-wrap {
+        background: var(--canvas);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 12px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+      }
+      @keyframes implexFlash {
+        0% {
+          filter: drop-shadow(0 0 0px var(--accent));
+        }
+        35% {
+          filter: drop-shadow(0 0 12px var(--accent));
+        }
+        100% {
+          filter: drop-shadow(0 0 0px var(--accent));
+        }
+      }
+      g.node.implex-flash {
+        animation: implexFlash 1.1s ease-out;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <h1>Topola v4 — Pedigree Collapse (Implex) Preview</h1>
+      </div>
+      <div class="ctrl">
+        <a href="index.html">← All Topola Demos</a>
+        <button id="export-btn" class="primary">Download SVG</button>
+      </div>
+    </header>
+
+    <div class="toolbar">
+      <div class="ctrl">
+        <label for="fixture-sel">Sample tree</label>
+        <select id="fixture-sel">
+          <option value="01-shared-grandfather-full-cousins.ged">
+            01 · Full 1st cousins (shared GF+GM)
+          </option>
+          <option value="02-shared-grandfather-half-cousins.ged">
+            02 · Half 1st cousins (remarried GF)
+          </option>
+          <option value="03-grandmother-is-great-grandmother.ged" selected>
+            03 · Husb GM = Wife GGM (same couple)
+          </option>
+          <option value="04-grandmother-is-great-grandmother-remarried.ged">
+            04 · Husb GM = Wife GGM (remarried GM)
+          </option>
+        </select>
+      </div>
+
+      <div class="ctrl">
+        <label for="start-sel">Start person</label>
+        <select id="start-sel"></select>
+      </div>
+
+      <div class="ctrl">
+        <label for="chart-sel">Chart</label>
+        <select id="chart-sel">
+          <option value="relatives">Relatives</option>
+          <option value="hourglass" selected>Hourglass</option>
+        </select>
+      </div>
+
+      <div class="ctrl">
+        <label for="implex-sel">Implex</label>
+        <select id="implex-sel">
+          <option value="prune" selected>prune (Fold &amp; Jump)</option>
+          <option value="expand">expand (default)</option>
+        </select>
+      </div>
+
+      <div class="ctrl">
+        <label for="dir-sel">Direction</label>
+        <select id="dir-sel">
+          <option value="down" selected>down</option>
+          <option value="up">up</option>
+          <option value="right">right</option>
+          <option value="left">left</option>
+        </select>
+      </div>
+
+      <div class="ctrl">
+        <label><input type="checkbox" id="layer-chk" checked /> Implex layer</label>
+      </div>
+      <div class="ctrl">
+        <label><input type="checkbox" id="exp-chk" checked /> Expanders</label>
+      </div>
+      <div class="ctrl">
+        <label><input type="checkbox" id="dark-chk" /> Dark theme</label>
+      </div>
+      <button id="reset-btn">Reset folds</button>
+    </div>
+
+    <div class="stats">
+      <span>Nodes: <strong id="stat-nodes">0</strong></span>
+      <span>Stubs: <strong id="stat-stubs">0</strong></span>
+      <span>Pruned slots: <strong id="stat-pruned">0</strong></span>
+      <span>Duplicate groups: <strong id="stat-groups">0</strong></span>
+      <span>Inline expanded: <strong id="stat-expanded">0</strong></span>
+      <span class="toast" id="toast">
+        Click any person to re-root · click [+] to expand inline · click ↪ badge to jump &amp; highlight
+      </span>
+    </div>
+
+    <main id="scroller">
+      <div class="chart-wrap">
+        <svg id="chart"></svg>
+      </div>
+    </main>
+
+    <script>
+      const DEFAULT_STARTS = {
+        '01-shared-grandfather-full-cousins.ged': 'I1',
+        '02-shared-grandfather-half-cousins.ged': 'I1',
+        '03-grandmother-is-great-grandmother.ged': 'I2',
+        '04-grandmother-is-great-grandmother-remarried.ged': 'I2',
+      };
+
+      let graph = null;
+      let model = null;
+      let chart = null;
+      let collapsed = new Set();
+      let expanded = new Set();
+      let lastLayout = null;
+
+      const fixtureSel = document.getElementById('fixture-sel');
+      const startSel = document.getElementById('start-sel');
+      const chartSel = document.getElementById('chart-sel');
+      const implexSel = document.getElementById('implex-sel');
+      const dirSel = document.getElementById('dir-sel');
+      const layerChk = document.getElementById('layer-chk');
+      const expChk = document.getElementById('exp-chk');
+      const darkChk = document.getElementById('dark-chk');
+      const toast = document.getElementById('toast');
+
+      function showToast(msg) {
+        toast.textContent = msg;
+      }
+
+      function jumpToNode(targetNodeId) {
+        const svg = document.getElementById('chart');
+        const el = svg.querySelector(
+          `g.node[data-node-id="${CSS.escape(targetNodeId)}"]`,
+        );
+        if (!el) return;
+        el.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+        el.classList.remove('implex-flash');
+        void el.getBoundingClientRect();
+        el.classList.add('implex-flash');
+        showToast(`Jumped to canonical node ${targetNodeId}`);
+      }
+
+      function buildConfig() {
+        const dark = darkChk.checked;
+        document.body.classList.toggle('dark', dark);
+        const theme = dark
+          ? {
+              ...topola.DARK_CORE_THEME,
+              ...topola.DARK_DETAILED_PERSON_BOX_THEME,
+              ...topola.DARK_DETAILED_FAMILY_BOX_THEME,
+              ...topola.DARK_IMPLEX_THEME,
+            }
+          : { ...topola.DEFAULT_IMPLEX_THEME };
+
+        const layers = [];
+        if (layerChk.checked) {
+          layers.push(
+            topola.createImplexLayer({
+              showPointers: true,
+              showHoverArcs: true,
+              onBadgeClick: (info) => jumpToNode(info.targetNodeId),
+            }),
+          );
+        }
+
+        return {
+          graph,
+          chart: chartSel.value,
+          direction: dirSel.value,
+          implex: implexSel.value,
+          expanders: expChk.checked,
+          animate: true,
+          nodePlugin: topola.createDetailedNodePlugin({ model: graph }),
+          layers,
+          schemes: [
+            topola.sexScheme(graph, {
+              palette: dark ? topola.DARK_SEX_PALETTE : topola.DEFAULT_SEX_PALETTE,
+            }),
+          ],
+          theme,
+          onPersonClick: ({ id }) => {
+            startSel.value = id;
+            collapsed.clear();
+            expanded.clear();
+            renderChart();
+            showToast(`Re-rooted on ${id}`);
+          },
+          onExpanderClick: ({ nodeId, slot, pruned }) => {
+            if (pruned) {
+              if (pruned.expanded) {
+                expanded.delete(pruned.stableKey);
+                showToast(`Folded pruned slot (${pruned.entityId})`);
+              } else {
+                expanded.add(pruned.stableKey);
+                showToast(`Expanded pruned slot inline (${pruned.entityId})`);
+              }
+            } else {
+              const key = topola.expanderKey(nodeId, slot);
+              if (collapsed.has(key)) collapsed.delete(key);
+              else collapsed.add(key);
+            }
+            renderChart();
+          },
+          onLayout: (layout) => {
+            lastLayout = layout;
+            const stubs = layout.nodes.filter((n) => n.duplicateOf !== undefined).length;
+            let prunedSlots = 0;
+            for (const n of layout.nodes) {
+              if (!n.prunedSlots) continue;
+              for (const info of Object.values(n.prunedSlots)) {
+                if (info && !info.expanded) prunedSlots++;
+              }
+            }
+            const groups = topola.findDuplicateGroups(layout).length;
+            document.getElementById('stat-nodes').textContent = String(layout.nodes.length);
+            document.getElementById('stat-stubs').textContent = String(stubs);
+            document.getElementById('stat-pruned').textContent = String(prunedSlots);
+            document.getElementById('stat-groups').textContent = String(groups);
+            document.getElementById('stat-expanded').textContent = String(expanded.size);
+          },
+        };
+      }
+
+      function renderChart() {
+        if (!graph) return;
+        const viewState = {
+          startIndi: startSel.value,
+          collapsed: new Set(collapsed),
+          expanded: new Set(expanded),
+        };
+        if (!chart) {
+          chart = topola.createChart({
+            svg: '#chart',
+            config: buildConfig(),
+          });
+          chart.update(viewState, { animate: false });
+        } else {
+          chart.setConfig(buildConfig(), viewState);
+        }
+      }
+
+      async function loadFixture(filename) {
+        const res = await fetch(`data/implex/${filename}`);
+        const text = await res.text();
+        model = topola.gedcomToModel(text);
+        graph = topola.createModelGraph(model);
+        collapsed.clear();
+        expanded.clear();
+
+        startSel.innerHTML = '';
+        for (const p of model.indis) {
+          const opt = document.createElement('option');
+          opt.value = p.id;
+          const label = [p.firstName, p.lastName].filter(Boolean).join(' ') || p.id;
+          opt.textContent = `${p.id} · ${label}`;
+          startSel.appendChild(opt);
+        }
+        startSel.value = DEFAULT_STARTS[filename] || model.indis[0].id;
+        renderChart();
+      }
+
+      fixtureSel.addEventListener('change', () => loadFixture(fixtureSel.value));
+      for (const el of [startSel, chartSel, implexSel, dirSel, layerChk, expChk, darkChk]) {
+        el.addEventListener('change', renderChart);
+      }
+      document.getElementById('reset-btn').addEventListener('click', () => {
+        collapsed.clear();
+        expanded.clear();
+        renderChart();
+        showToast('Reset collapsed/expanded state');
+      });
+      document.getElementById('export-btn').addEventListener('click', () => {
+        const svgEl = document.getElementById('chart');
+        const xml = topola.serializeStandaloneSvg(svgEl, {
+          backgroundColor: darkChk.checked ? '#0b1120' : '#ffffff',
+        });
+        const blob = new Blob([xml], { type: 'image/svg+xml' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `topola-implex-${implexSel.value}.svg`;
+        a.click();
+        URL.revokeObjectURL(a.href);
+      });
+
+      loadFixture(fixtureSel.value);
+    </script>
+  </body>
+</html>

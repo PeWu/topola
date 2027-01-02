@@ -860,7 +860,14 @@ export function createChart<TTheme extends CoreTheme = CoreTheme>(
       const isEnter = !state;
       const targetTransform = `translate(${node.x}, ${node.y})`;
 
-      const nodeClass = node.isRoot ? 'node is-root' : 'node';
+      const nodeClass =
+        node.isRoot && node.duplicateOf !== undefined
+          ? 'node is-root is-stub'
+          : node.isRoot
+            ? 'node is-root'
+            : node.duplicateOf !== undefined
+              ? 'node is-stub'
+              : 'node';
       if (!state) {
         const g = doc.createElementNS(SVG_NS, 'g');
         g.setAttribute('class', nodeClass);

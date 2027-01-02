@@ -276,6 +276,12 @@ export function buildLayoutNodes(
       expanderAnchors,
       expanders: { ...bNode.expanders },
       regions,
+      ...(bNode.duplicateOf !== undefined
+        ? { duplicateOf: bNode.duplicateOf }
+        : {}),
+      ...(bNode.prunedSlots !== undefined
+        ? { prunedSlots: { ...bNode.prunedSlots } }
+        : {}),
     };
     out[i] = layoutNode;
   }
@@ -337,13 +343,24 @@ export function checkViewState(viewState: unknown): void {
       'A layout needs a viewState with a start person id: { startIndi }.',
     );
   }
-  const { collapsed } = viewState as { collapsed?: unknown };
+  const { collapsed, expanded } = viewState as {
+    collapsed?: unknown;
+    expanded?: unknown;
+  };
   if (
     collapsed !== undefined &&
     (!collapsed || typeof (collapsed as { has?: unknown }).has !== 'function')
   ) {
     throw new Error(
       'ViewState.collapsed has to be a Set of expander keys (see expanderKey()).',
+    );
+  }
+  if (
+    expanded !== undefined &&
+    (!expanded || typeof (expanded as { has?: unknown }).has !== 'function')
+  ) {
+    throw new Error(
+      'ViewState.expanded has to be a Set of stable keys (see PrunedSlotInfo.stableKey).',
     );
   }
 }
@@ -381,6 +398,7 @@ export function computeLayout<TTheme extends CoreTheme = CoreTheme>(
       graph: config.graph,
       maxAncestorGenerations: config.maxAncestorGenerations,
       maxDescendantGenerations: config.maxDescendantGenerations,
+      implex: config.implex,
       maxNodes: config.maxNodes,
       problems: allProblems,
     });
@@ -403,6 +421,7 @@ export function computeLayout<TTheme extends CoreTheme = CoreTheme>(
       graph: config.graph,
       maxAncestorGenerations: config.maxAncestorGenerations,
       maxDescendantGenerations: config.maxDescendantGenerations,
+      implex: config.implex,
       maxNodes: config.maxNodes,
       problems: allProblems,
     });

@@ -407,6 +407,8 @@ export interface CreateFancyConfigOptions<
   expanders?: boolean | undefined;
   updateSvgSize?: boolean | undefined;
   maxDescendantGenerations?: number | undefined;
+  /** See `ChartConfig.implex`. */
+  implex?: ChartConfig['implex'];
   /** See `ChartConfig.maxNodes`. */
   maxNodes?: number | undefined;
   overrideCss?: string | undefined;
@@ -455,6 +457,7 @@ export function createFancyConfig<TTheme extends CoreTheme = FancyTheme>(
     direction: 'up',
     maxAncestorGenerations: 0,
     maxDescendantGenerations: options.maxDescendantGenerations,
+    implex: options.implex,
     maxNodes: options.maxNodes,
     animate: options.animate ?? false,
     expanders: options.expanders,
