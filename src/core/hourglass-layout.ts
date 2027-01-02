@@ -9,16 +9,19 @@ import {
   buildAncestorTree,
   buildDescendantTree,
   collectBfsNodes,
+  createImplexTracker,
   createNodeBudget,
   getValidSpouseFamilies,
   normalizeBaseGeneration,
   normalizeMaxGenerations,
+  setPrunedSlot,
   toSizeInput,
   type BuiltTreeNode,
 } from './tree-builder.js';
 import type {
   CoreTheme,
   FamilyGraph,
+  ImplexMode,
   LayoutLink,
   MeasuredNode,
   Problem,
@@ -45,6 +48,7 @@ export function buildHourglassStage1(
     graph: FamilyGraph;
     maxAncestorGenerations?: number | undefined;
     maxDescendantGenerations?: number | undefined;
+    implex?: ImplexMode | undefined;
     maxNodes?: number | undefined;
     problems: Problem[];
   },
@@ -57,7 +61,9 @@ export function buildHourglassStage1(
     options.maxDescendantGenerations,
   );
   const budget = createNodeBudget(options.maxNodes);
-  const { startIndi, collapsed } = viewState;
+  const implexTracker =
+    options.implex === 'prune' ? createImplexTracker() : undefined;
+  const { startIndi, collapsed, expanded } = viewState;
   const baseGeneration = normalizeBaseGeneration(viewState.baseGeneration);
 
   if (!graph.hasPerson(startIndi)) {
@@ -88,6 +94,7 @@ export function buildHourglassStage1(
       maxGenerations: maxDescendantGenerations,
       nodeBudget: budget,
       collapsed,
+      ...(implexTracker ? { implexTracker, expanded } : {}),
       idGenerator: descIdGen,
       rowPrefix: 'hourglass',
       markIsRoot: true,
@@ -117,6 +124,7 @@ export function buildHourglassStage1(
     maxGenerations: maxDescendantGenerations,
     nodeBudget: budget,
     collapsed,
+    ...(implexTracker ? { implexTracker, expanded } : {}),
     idGenerator: new IdGenerator(),
     rowPrefix: 'hourglass',
     markIsRoot: true,
@@ -165,6 +173,7 @@ export function buildHourglassStage1(
     nodeBudget: budget,
     rootAlreadyCounted: true,
     collapsed,
+    ...(implexTracker ? { implexTracker, expanded } : {}),
     idGenerator: new IdGenerator(descResult.nodes.map((n) => n.id)),
     rootNodeId: descRoot.id,
     rowPrefix: 'hourglass',
@@ -175,12 +184,18 @@ export function buildHourglassStage1(
   }
   const ancRoot = ancResult.root!;
 
-  // Copy ancestor expanders onto the shared primary root node
+  // Copy ancestor expanders and prunedSlots onto the shared primary root node
   if (ancRoot.expanders.indiParents !== undefined) {
     descRoot.expanders.indiParents = ancRoot.expanders.indiParents;
   }
   if (ancRoot.expanders.spouseParents !== undefined) {
     descRoot.expanders.spouseParents = ancRoot.expanders.spouseParents;
+  }
+  if (ancRoot.prunedSlots?.indiParents !== undefined) {
+    setPrunedSlot(descRoot, 'indiParents', ancRoot.prunedSlots.indiParents);
+  }
+  if (ancRoot.prunedSlots?.spouseParents !== undefined) {
+    setPrunedSlot(descRoot, 'spouseParents', ancRoot.prunedSlots.spouseParents);
   }
 
   const ancBfs = collectBfsNodes(ancRoot);

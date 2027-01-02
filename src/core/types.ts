@@ -16,6 +16,26 @@ export const SLOTS: readonly Slot[] = [
   'children',
 ];
 export type ExpanderState = 'plus' | 'minus';
+export type ImplexMode = 'expand' | 'prune';
+
+/**
+ * Describes a slot whose expansion was suppressed (or force-expanded) by
+ * `ChartConfig.implex: 'prune'`.
+ */
+export interface PrunedSlotInfo {
+  /** Node ID of the canonical expanded occurrence. */
+  readonly targetNodeId: string;
+  /** Person or family ID shared with the canonical occurrence. */
+  readonly entityId: string;
+  /**
+   * Path-stable key built from real entity IDs and slots (independent of
+   * `:1`/`:2` node ID suffixes). Pass it in `ViewState.expanded` to expand
+   * this branch locally on demand.
+   */
+  readonly stableKey: string;
+  /** True when the slot is currently force-expanded via `ViewState.expanded`. */
+  readonly expanded?: boolean | undefined;
+}
 /**
  * Names the expander of a node in a slot: the id of the node, a colon and
  * the slot. `ViewState.collapsed` holds these keys; build them with
@@ -106,6 +126,11 @@ export interface ViewState {
    * of nodes are those of the last layout (`LayoutNode.id`).
    */
   collapsed?: ReadonlySet<ExpanderKey> | undefined;
+  /**
+   * Path-stable keys (`PrunedSlotInfo.stableKey`) of pruned implex branches
+   * that the user explicitly expanded in place. Default: none.
+   */
+  expanded?: ReadonlySet<string> | undefined;
 }
 
 export interface SizeNodeInput {
@@ -476,6 +501,12 @@ export interface ExpanderClickInfo {
   nodeId: string;
   slot: Slot;
   event: MouseEvent;
+  /**
+   * Present when this expander belongs to a slot managed by `implex: 'prune'`
+   * (either currently pruned with `state: 'plus'`, or force-expanded via
+   * `ViewState.expanded` with `pruned.expanded === true`).
+   */
+  pruned?: PrunedSlotInfo | undefined;
 }
 
 /** What `ChartConfig.expanderLabel` receives. */
@@ -534,6 +565,16 @@ export interface ChartConfig<TTheme extends CoreTheme = CoreTheme> {
    * descendants). No expander is drawn where the limit cuts the chart off.
    */
   maxDescendantGenerations?: number | undefined;
+  /**
+   * How to handle people and families reached through multiple lines
+   * (pedigree collapse / implex / repeated families, e.g. cousin marriages).
+   * - `'expand'` (default): draw and expand every occurrence (preserves
+   *   existing layout and node IDs).
+   * - `'prune'`: expand only the shallowest occurrence; later occurrences
+   *   become stubs (or prune only the repeated partner's slot) linked via
+   *   `LayoutNode.duplicateOf` and `LayoutNode.prunedSlots`.
+   */
+  implex?: ImplexMode | undefined;
   /**
    * Maximum number of nodes to build in a layout. When reached, further
    * branches are not expanded and a `NODE_LIMIT_REACHED` problem is emitted
@@ -659,6 +700,10 @@ export interface LayoutNode {
   expanderAnchors: Record<Slot, Point>;
   expanders: Partial<Record<Slot, ExpanderState>>;
   regions: Region[];
+  /** Node ID of the canonical expanded occurrence when pruned by `implex: 'prune'`. */
+  duplicateOf?: string | undefined;
+  /** Slots suppressed (or force-expanded via `ViewState.expanded`) by `implex: 'prune'`. */
+  prunedSlots?: Partial<Record<Slot, PrunedSlotInfo>> | undefined;
 }
 
 export interface LayoutLink {

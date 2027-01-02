@@ -11,12 +11,15 @@ import {
   buildAncestorTree,
   buildDescendantTree,
   collectBfsNodes,
+  createImplexTracker,
   createNodeBudget,
   getSpouseOfPerson,
   getValidSpouseFamilies,
+  hasValidNonCyclicChild,
   normalizeBaseGeneration,
   normalizeMaxGenerations,
   parentChildLinkId,
+  setPrunedSlot,
   toSizeInput,
   type AncestorMarriageSeed,
   type BuiltTreeNode,
@@ -25,6 +28,7 @@ import type {
   BoxExtents,
   CoreTheme,
   FamilyGraph,
+  ImplexMode,
   LayoutLink,
   MeasuredNode,
   Problem,
@@ -77,6 +81,7 @@ function buildAncestorBlockSeeds(
   outerIsLeft: boolean,
   candidateLimit: number,
   problems: Problem[],
+  skipFamilies?: ReadonlyMap<string, string> | undefined,
 ): {
   seeds: AncestorMarriageSeed[];
   owners: Map<string, { ownerId: string; ownerSide: 'indi' | 'spouse' }>;
@@ -117,7 +122,13 @@ function buildAncestorBlockSeeds(
     husbandFamilies.delete(primaryFamId);
     if (wifeId && graph.hasPerson(wifeId)) {
       for (const id of getValidSpouseFamilies(graph, wifeId, problems)) {
-        if (id === primaryFamId || husbandFamilies.has(id)) continue;
+        if (
+          id === primaryFamId ||
+          husbandFamilies.has(id) ||
+          skipFamilies?.has(id)
+        ) {
+          continue;
+        }
         add(id, wifeId, outerIsLeft);
         if (seeds.length >= candidateLimit) break;
       }
@@ -127,6 +138,7 @@ function buildAncestorBlockSeeds(
         ? [...husbandFamilies].reverse()
         : husbandFamilies;
       for (const id of ordered) {
+        if (skipFamilies?.has(id)) continue;
         add(id, husbId, outerIsLeft);
         if (seeds.length >= candidateLimit) break;
       }
@@ -147,6 +159,7 @@ export function buildRelativesStage1(
     graph: FamilyGraph;
     maxAncestorGenerations?: number | undefined;
     maxDescendantGenerations?: number | undefined;
+    implex?: ImplexMode | undefined;
     maxNodes?: number | undefined;
     problems: Problem[];
   },
@@ -159,7 +172,9 @@ export function buildRelativesStage1(
     options.maxDescendantGenerations,
   );
   const budget = createNodeBudget(options.maxNodes);
-  const { startIndi, collapsed } = viewState;
+  const implexTracker =
+    options.implex === 'prune' ? createImplexTracker() : undefined;
+  const { startIndi, collapsed, expanded } = viewState;
   const baseGeneration = normalizeBaseGeneration(viewState.baseGeneration);
 
   if (!graph.hasPerson(startIndi)) {
@@ -189,6 +204,7 @@ export function buildRelativesStage1(
     maxGenerations: maxDescendantGenerations,
     nodeBudget: budget,
     collapsed,
+    ...(implexTracker ? { implexTracker, expanded } : {}),
     idGenerator: chartIdGen,
     rowPrefix: 'rel:focus',
     markIsRoot: true,
@@ -241,6 +257,7 @@ export function buildRelativesStage1(
     nodeBudget: budget,
     rootAlreadyCounted: true,
     collapsed,
+    ...(implexTracker ? { implexTracker, expanded } : {}),
     retainParentlessFamilies: true,
     idGenerator: chartIdGen,
     rootNodeId: focusDesc.primaryRootNode.id,
@@ -260,7 +277,7 @@ export function buildRelativesStage1(
     };
   }
 
-  // Copy ancestor expanders onto focusPrimaryRoot
+  // Copy ancestor expanders and prunedSlots onto focusPrimaryRoot
   if (ancSkeleton.root.expanders.indiParents !== undefined) {
     focusDesc.primaryRootNode.expanders.indiParents =
       ancSkeleton.root.expanders.indiParents;
@@ -268,6 +285,20 @@ export function buildRelativesStage1(
   if (ancSkeleton.root.expanders.spouseParents !== undefined) {
     focusDesc.primaryRootNode.expanders.spouseParents =
       ancSkeleton.root.expanders.spouseParents;
+  }
+  if (ancSkeleton.root.prunedSlots?.indiParents !== undefined) {
+    setPrunedSlot(
+      focusDesc.primaryRootNode,
+      'indiParents',
+      ancSkeleton.root.prunedSlots.indiParents,
+    );
+  }
+  if (ancSkeleton.root.prunedSlots?.spouseParents !== undefined) {
+    setPrunedSlot(
+      focusDesc.primaryRootNode,
+      'spouseParents',
+      ancSkeleton.root.prunedSlots.spouseParents,
+    );
   }
 
   // Each ancestor occurrence has exactly one edge towards the focus.
@@ -341,8 +372,8 @@ export function buildRelativesStage1(
   const blocksBySkeletonId = new Map<string, SkeletonBlockDescriptor>();
   let blockCounter = 0;
 
-  /** Builds the block of a skeleton node, after those of its children. */
-  const buildBlock = (sNode: BuiltTreeNode): void => {
+  /** Builds the block of a skeleton node. */
+  const buildBlock = (sNode: BuiltTreeNode, pushToPostOrder: boolean): void => {
     const meta = metaMap.get(sNode.id);
     if (!meta || !meta.parent || !sNode.familyId) return;
 
@@ -350,6 +381,78 @@ export function buildRelativesStage1(
       meta.parentSlot === 'spouseParents'
         ? meta.parent.spouseId!
         : meta.parent.indiId!;
+
+    const blockGen = baseGeneration - meta.depth;
+    const blockPrefix = `rel:b${blockCounter++}`;
+    const blockMaxGens =
+      maxDescendantGenerations !== undefined
+        ? maxDescendantGenerations + meta.depth
+        : undefined;
+
+    // Repeated ancestor couple in `implex: 'prune'` mode: emit a single stub
+    // block without expanding extra marriages or collateral descendants, unless
+    // the user explicitly force-expanded its children via `ViewState.expanded`.
+    const childStableKey = `${sNode.stablePath ?? sNode.id}:children`;
+    if (
+      implexTracker &&
+      sNode.duplicateOf !== undefined &&
+      !expanded?.has(childStableKey)
+    ) {
+      const stubNode: BuiltTreeNode = {
+        id: sNode.id,
+        rowId: `${blockPrefix}:0`,
+        generation: blockGen,
+        isRoot: false,
+        ...(sNode.indiId !== undefined ? { indiId: sNode.indiId } : {}),
+        ...(sNode.spouseId !== undefined ? { spouseId: sNode.spouseId } : {}),
+        familyId: sNode.familyId,
+        expanders: { ...sNode.expanders },
+        children: [],
+        duplicateOf: sNode.duplicateOf,
+        ...(sNode.prunedSlots !== undefined
+          ? { prunedSlots: { ...sNode.prunedSlots } }
+          : {}),
+        ...(sNode.stablePath !== undefined
+          ? { stablePath: sNode.stablePath }
+          : {}),
+      };
+      if (
+        (blockMaxGens === undefined || blockMaxGens > 0) &&
+        hasValidNonCyclicChild(
+          graph,
+          sNode.familyId,
+          directChildId,
+          undefined,
+          problems,
+        )
+      ) {
+        setPrunedSlot(stubNode, 'children', {
+          targetNodeId: sNode.duplicateOf,
+          entityId: sNode.familyId,
+          stableKey: childStableKey,
+        });
+        stubNode.expanders.children = 'plus';
+      }
+      const descriptor: SkeletonBlockDescriptor = {
+        skeletonId: sNode.id,
+        parentSkeletonId:
+          meta.parent.id === ancSkeleton.root!.id ? null : meta.parent.id,
+        parentSlot: meta.parentSlot,
+        depth: meta.depth,
+        left: meta.left,
+        middle: meta.middle,
+        hierarchyRoot: stubNode,
+        primaryRootNode: stubNode,
+        bfsNodes: [stubNode],
+        extraRootsOuterLeft: [],
+        extraRootsOuterRight: [],
+        indiParentSkeletonId: indiChildBySkeletonId.get(sNode.id),
+        spouseParentSkeletonId: spouseChildBySkeletonId.get(sNode.id),
+      };
+      if (pushToPostOrder) postOrderBlocks.push(descriptor);
+      blocksBySkeletonId.set(sNode.id, descriptor);
+      return;
+    }
 
     const outerIsLeft = meta.left;
     const { seeds, owners } = buildAncestorBlockSeeds(
@@ -362,23 +465,26 @@ export function buildRelativesStage1(
       // Keep one refused candidate to trigger NODE_LIMIT_REACHED exactly once.
       !budget ? Infinity : budget.reached ? 0 : budget.limit - budget.count + 1,
       problems,
+      implexTracker?.seenFamilies,
     );
 
-    const blockGen = baseGeneration - meta.depth;
-    const blockPrefix = `rel:b${blockCounter++}`;
     const descBlock = buildDescendantTree({
       graph,
       hiddenChildId: directChildId,
       rootSpec: { kind: 'customRoots', roots: seeds },
       baseGeneration: blockGen,
       // This subtree starts meta.depth generations above the selected root.
-      maxGenerations:
-        maxDescendantGenerations !== undefined
-          ? maxDescendantGenerations + meta.depth
-          : undefined,
+      maxGenerations: blockMaxGens,
       nodeBudget: budget,
       primaryAlreadyCounted: true,
       collapsed,
+      ...(implexTracker
+        ? {
+            implexTracker,
+            expanded,
+            rootStablePath: sNode.stablePath ?? sNode.id,
+          }
+        : {}),
       idGenerator: chartIdGen,
       rowPrefix: blockPrefix,
       markIsRoot: false,
@@ -387,7 +493,11 @@ export function buildRelativesStage1(
 
     if (!descBlock.hierarchyRoot || !descBlock.primaryRootNode) return;
 
-    // Copy ancestor expanders from skeleton node onto the block's primary couple node
+    // Copy ancestor expanders, stub metadata, and prunedSlots from skeleton
+    // node onto the block's primary couple node.
+    if (sNode.duplicateOf !== undefined) {
+      descBlock.primaryRootNode.duplicateOf = sNode.duplicateOf;
+    }
     if (sNode.expanders.indiParents !== undefined) {
       descBlock.primaryRootNode.expanders.indiParents =
         sNode.expanders.indiParents;
@@ -395,6 +505,20 @@ export function buildRelativesStage1(
     if (sNode.expanders.spouseParents !== undefined) {
       descBlock.primaryRootNode.expanders.spouseParents =
         sNode.expanders.spouseParents;
+    }
+    if (sNode.prunedSlots?.indiParents !== undefined) {
+      setPrunedSlot(
+        descBlock.primaryRootNode,
+        'indiParents',
+        sNode.prunedSlots.indiParents,
+      );
+    }
+    if (sNode.prunedSlots?.spouseParents !== undefined) {
+      setPrunedSlot(
+        descBlock.primaryRootNode,
+        'spouseParents',
+        sNode.prunedSlots.spouseParents,
+      );
     }
 
     // Build root-level marriageLinks for any Issue #30 extra marriages
@@ -487,21 +611,52 @@ export function buildRelativesStage1(
       indiParentSkeletonId: indiChildBySkeletonId.get(sNode.id),
       spouseParentSkeletonId: spouseChildBySkeletonId.get(sNode.id),
     };
-    postOrderBlocks.push(descriptor);
+    if (pushToPostOrder) postOrderBlocks.push(descriptor);
     blocksBySkeletonId.set(sNode.id, descriptor);
   };
 
-  // Post-order: `next` is the child of the node that is walked next.
-  const postOrderTodo: Array<{ sNode: BuiltTreeNode; next: number }> = [
-    { sNode: ancSkeleton.root, next: 0 },
-  ];
-  while (postOrderTodo.length > 0) {
-    const top = postOrderTodo[postOrderTodo.length - 1]!;
-    if (top.next < top.sNode.children.length) {
-      postOrderTodo.push({ sNode: top.sNode.children[top.next++]!, next: 0 });
-    } else {
-      postOrderTodo.pop();
-      buildBlock(top.sNode);
+  if (implexTracker) {
+    // Build blocks in ascending `meta.depth` (parents -> grandparents -> ...)
+    // so shallower branches always claim repeated descendants first, then
+    // assemble `postOrderBlocks` in the post-order Stage 3 positioning expects.
+    const byDepth = Array.from(metaMap.values()).sort(
+      (a, b) => a.depth - b.depth,
+    );
+    for (const meta of byDepth) {
+      buildBlock(meta.node, false);
+    }
+    const postOrderTodo: Array<{ sNode: BuiltTreeNode; next: number }> = [
+      { sNode: ancSkeleton.root, next: 0 },
+    ];
+    while (postOrderTodo.length > 0) {
+      const top = postOrderTodo[postOrderTodo.length - 1]!;
+      if (top.next < top.sNode.children.length) {
+        postOrderTodo.push({
+          sNode: top.sNode.children[top.next++]!,
+          next: 0,
+        });
+      } else {
+        postOrderTodo.pop();
+        const blk = blocksBySkeletonId.get(top.sNode.id);
+        if (blk) postOrderBlocks.push(blk);
+      }
+    }
+  } else {
+    // Post-order: `next` is the child of the node that is walked next.
+    const postOrderTodo: Array<{ sNode: BuiltTreeNode; next: number }> = [
+      { sNode: ancSkeleton.root, next: 0 },
+    ];
+    while (postOrderTodo.length > 0) {
+      const top = postOrderTodo[postOrderTodo.length - 1]!;
+      if (top.next < top.sNode.children.length) {
+        postOrderTodo.push({
+          sNode: top.sNode.children[top.next++]!,
+          next: 0,
+        });
+      } else {
+        postOrderTodo.pop();
+        buildBlock(top.sNode, true);
+      }
     }
   }
 

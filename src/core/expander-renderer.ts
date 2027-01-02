@@ -14,6 +14,7 @@ import type {
   ExpanderState,
   LayoutNode,
   Point,
+  PrunedSlotInfo,
   Slot,
 } from './types.js';
 
@@ -38,6 +39,7 @@ interface ExpanderEntry {
   group: SVGGElement;
   vLine: SVGLineElement;
   state: ExpanderState;
+  pruned: PrunedSlotInfo | undefined;
   transform: string;
   keyboard: boolean;
   label: string;
@@ -95,6 +97,7 @@ function getOrCreateContainerState(
           nodeId: entry.nodeId,
           slot: entry.slot,
           event,
+          ...(entry.pruned !== undefined ? { pruned: entry.pruned } : {}),
         });
         return;
       }
@@ -351,6 +354,7 @@ export function renderExpanders(options: {
         group: g,
         vLine,
         state: d.state,
+        pruned: d.node.prunedSlots?.[d.slot],
         transform: targetTransform,
         keyboard: false,
         label: '',
@@ -371,6 +375,7 @@ export function renderExpanders(options: {
         g.removeAttribute('data-exiting');
         g.style.removeProperty('pointer-events');
       }
+      entry.pruned = d.node.prunedSlots?.[d.slot];
       if (entry.state !== d.state) {
         entry.state = d.state;
         g.setAttribute('data-state', d.state);

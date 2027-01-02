@@ -74,3 +74,16 @@ export {
   sexScheme,
   type SexSchemeOptions,
 } from './schemes.js';
+
+export {
+  DARK_IMPLEX_THEME,
+  DEFAULT_IMPLEX_THEME,
+  createImplexLayer,
+  findDuplicateGroups,
+  type ImplexBadgeClickInfo,
+  type ImplexDuplicateGroup,
+  type ImplexLayerOptions,
+  type ImplexOccurrence,
+  type ImplexSpecificTheme,
+  type ImplexTheme,
+} from './implex.js';

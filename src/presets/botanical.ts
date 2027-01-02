@@ -1901,6 +1901,7 @@ export interface CreateBotanicalConfigOptions<
   expanders?: boolean | undefined;
   updateSvgSize?: boolean | undefined;
   maxDescendantGenerations?: number | undefined;
+  implex?: ChartConfig['implex'];
   maxNodes?: number | undefined;
   overrideCss?: string | undefined;
   textMeasurer?: TextMeasurer | undefined;
@@ -1954,6 +1955,7 @@ export function createBotanicalConfig<
     direction: 'up',
     maxAncestorGenerations: 0,
     maxDescendantGenerations: options.maxDescendantGenerations,
+    implex: options.implex,
     maxNodes: options.maxNodes,
     animate: options.animate ?? false,
     expanders: options.expanders,
