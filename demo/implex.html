@@ -362,8 +362,22 @@
         };
       }
 
+      function syncUrl() {
+        const params = new URLSearchParams();
+        params.set('fixture', fixtureSel.value);
+        if (startSel.value) params.set('start', startSel.value);
+        params.set('chart', chartSel.value);
+        params.set('implex', implexSel.value);
+        if (dirSel.value !== 'down') params.set('dir', dirSel.value);
+        if (!layerChk.checked) params.set('layer', '0');
+        if (!expChk.checked) params.set('expanders', '0');
+        if (darkChk.checked) params.set('dark', '1');
+        history.replaceState(null, '', `?${params.toString()}`);
+      }
+
       function renderChart() {
         if (!graph) return;
+        syncUrl();
         const viewState = {
           startIndi: startSel.value,
           collapsed: new Set(collapsed),
@@ -380,7 +394,7 @@
         }
       }
 
-      async function loadFixture(filename) {
+      async function loadFixture(filename, initialStart) {
         const res = await fetch(`data/implex/${filename}`);
         const text = await res.text();
         model = topola.gedcomToModel(text);
@@ -396,7 +410,11 @@
           opt.textContent = `${p.id} · ${label}`;
           startSel.appendChild(opt);
         }
-        startSel.value = DEFAULT_STARTS[filename] || model.indis[0].id;
+        const preferred =
+          initialStart && model.indis.some((p) => p.id === initialStart)
+            ? initialStart
+            : DEFAULT_STARTS[filename] || model.indis[0].id;
+        startSel.value = preferred;
         renderChart();
       }
 
@@ -423,7 +441,28 @@
         URL.revokeObjectURL(a.href);
       });
 
-      loadFixture(fixtureSel.value);
+      const initParams = new URLSearchParams(window.location.search);
+      const initFixture = initParams.get('fixture');
+      if (initFixture && Object.prototype.hasOwnProperty.call(DEFAULT_STARTS, initFixture)) {
+        fixtureSel.value = initFixture;
+      }
+      const initChart = initParams.get('chart');
+      if (initChart === 'relatives' || initChart === 'hourglass') {
+        chartSel.value = initChart;
+      }
+      const initImplex = initParams.get('implex');
+      if (initImplex === 'prune' || initImplex === 'expand') {
+        implexSel.value = initImplex;
+      }
+      const initDir = initParams.get('dir');
+      if (['down', 'up', 'right', 'left'].includes(initDir)) {
+        dirSel.value = initDir;
+      }
+      if (initParams.get('layer') === '0') layerChk.checked = false;
+      if (initParams.get('expanders') === '0') expChk.checked = false;
+      if (initParams.get('dark') === '1') darkChk.checked = true;
+
+      loadFixture(fixtureSel.value, initParams.get('start'));
     </script>
   </body>
 </html>
